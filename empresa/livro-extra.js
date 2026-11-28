@@ -186,4 +186,16 @@ A.registra('acessos','Auditor',async function(){var c=L(),$=c.$,esc=c.esc,au=awa
   $('u-ok').onclick=function(){c.ok(async function(){var id=await c.DB.buscarUsuario($('u-mail').value);if(!id){c.aviso('Não achei conta com esse e-mail. A pessoa precisa entrar no app uma vez.',true);return}await c.DB.designarAuditor(c.EMP,id,$('u-ate').value,$('u-mot').value);c.aviso('Auditor designado.');c.desenha()})};
   $('u-rev').onclick=function(){c.ok(async function(){var id=await c.DB.buscarUsuario($('u-mail').value);if(!id){c.aviso('Não achei conta com esse e-mail.',true);return}var n=await c.DB.revogarAuditor(c.EMP,id);c.aviso(+n>0?'Acesso revogado.':'Esse e-mail não tinha acesso ativo.');c.desenha()})};
 });
+
+// ===== Tarefas do mês por perfil da empresa e fila por urgência de todas as empresas
+A.registra('tarefas','Tarefas',async function(){var c=L(),$=c.$,esc=c.esc,mes=c.hoje().slice(0,7)+'-01',tf=await c.tenta(function(){return c.DB.tarefas(c.EMP,mes)},[]),fila=await c.tenta(function(){return c.DB.filaTarefas()},[]),hj=c.hoje(),
+  cor=function(s){return s==='atrasada'?'<b style="color:var(--bad,#a00)">atrasada</b>':s==='esta semana'?'<b>esta semana</b>':'no prazo'};
+  $('tela').innerHTML='<h2>Tarefas</h2><p class="sub">Nascem sozinhas do perfil da empresa (folha, empregado, Fator R). Prazo legal já ajustado para dia útil e meta interna 3 dias antes (ajustada para dia útil). Dias e sentido do ajuste: [CONFERIR COM O CONTADOR].</p>'
+   +'<h3>Desta empresa em '+esc(mes.slice(0,7))+'</h3><p><button class="bt pri" id="t-ger">Gerar as tarefas do mês</button> <button class="bt" id="t-atu">Conferir o que já foi feito</button></p>'
+   +c.tabela(['Tarefa','Meta interna','Prazo legal','Situação',''],tf.map(function(x){return [esc(x.titulo),esc(String(x.data_meta).slice(0,10)),x.data_limite_legal?esc(String(x.data_limite_legal).slice(0,10)):'(interna)',esc(x.status)+(x.concluida_automaticamente?' (sozinha)':''),(x.status==='concluida'||x.status==='dispensada')?'':'<button class="bt" data-c="'+esc(x.id)+'">Concluir</button>']}))
+   +'<h3 style="margin-top:14px">Fila por urgência (todas as suas empresas)</h3>'+c.tabela(['Empresa','Tarefa','Meta','Pontos','Situação'],fila.slice(0,40).map(function(x){return [esc(x.razao_social),esc(x.titulo),esc(String(x.data_meta).slice(0,10)),esc(x.pontos),cor(x.situacao)]}),[3]);
+  $('t-ger').onclick=function(){c.ok(async function(){var n=await c.DB.gerarTarefas(c.EMP,mes);c.aviso(n+' tarefa(s) nova(s).');c.desenha()})};
+  $('t-atu').onclick=function(){c.ok(async function(){var n=await c.DB.atualizarTarefas(c.EMP,mes);c.aviso(n+' tarefa(s) concluída(s) sozinha(s) pelo que já está no livro.');c.desenha()})};
+  $('tela').querySelectorAll('button[data-c]').forEach(function(b){b.onclick=function(){c.ok(async function(){await c.DB.concluirTarefa(c.EMP,b.getAttribute('data-c'),false,null);c.desenha()})}});
+});
 })();

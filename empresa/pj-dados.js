@@ -2,6 +2,10 @@
 // Regra: nada de dado clínico de paciente. Erros do banco viram frases em português. RLS e permissões moram no banco; aqui só chamamos.
 // Rascunho: o SQL 048 só existe no PC até o "pode publicar" da frente Empresa; sem ele, o banco real responde "função não existe" e a tela mostra o aviso certo.
 const ERROS_PJ_EXTRA={
+ 'so o contador gera tarefas':'Só o contador gera tarefas.',
+ 'so o contador atualiza tarefas':'Só o contador atualiza tarefas.',
+ 'so o contador conclui tarefa':'Só o contador conclui tarefa.',
+ 'tarefa nao encontrada ou ja encerrada':'Tarefa não encontrada ou já encerrada.',
  'so o admin publica o modelo de contrato':'Só o administrador publica o modelo de contrato.',
  'so o responsavel da empresa aceita o contrato':'Só o responsável da empresa aceita o contrato.',
  'esta versao do contrato foi substituida':'Esta versão do contrato foi substituída: aceite a mais recente.',
@@ -307,6 +311,11 @@ function criaDados(sb){
     async rbt12Historico(emp,mes){const r=ck(await sb.rpc('pj_rbt12_historico',{emp,p_mes:primeiroDia(mes)}));return Array.isArray(r)?r[0]||null:r},
     async defisDados(emp,ano){return ck(await sb.rpc('pj_defis_dados',{emp,p_ano:+ano}))||[]},
     async buscarUsuario(email){return ck(await sb.rpc('pj_buscar_usuario',{p_email:email}))},
+    async gerarTarefas(emp,mes){return ck(await sb.rpc('pj_gerar_tarefas',{emp,p_mes:primeiroDia(mes)}))},
+    async atualizarTarefas(emp,mes){return ck(await sb.rpc('pj_atualizar_tarefas',{emp,p_mes:primeiroDia(mes)}))},
+    async concluirTarefa(emp,id,dispensar,motivo){return ck(await sb.rpc('pj_concluir_tarefa',{emp,p_id:id,p_dispensar:!!dispensar,p_motivo:motivo||null}))},
+    async tarefas(emp,mes){return ck(await sb.from('pj_tarefa').select('id,modelo,titulo,data_limite_legal,data_meta,status,concluida_automaticamente').eq('empresa_id',emp).eq('competencia',primeiroDia(mes)).order('data_meta'))||[]},
+    async filaTarefas(){return ck(await sb.rpc('pj_fila_tarefas'))||[]},
     async registrarNota(emp,nota,itens){return ck(await sb.rpc('pj_registrar_nota',{emp,p_nota:nota,p_itens:itens}))},
     async cancelarNota(emp,documento,motivo){await ck(await sb.rpc('pj_cancelar_documento',{emp,p_documento:documento,p_motivo:String(motivo||'')}));return true},
     async definirRegimeSimples(emp,ano,regime){await ck(await sb.rpc('pj_definir_regime_simples',{emp,p_ano:+ano,p_regime:regime}));return true},
