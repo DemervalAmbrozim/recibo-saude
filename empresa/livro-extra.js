@@ -146,4 +146,44 @@ A.registra('abertura','Balanço de abertura',async function(){var c=L(),$=c.$,es
   $('ab-ok').onclick=function(){c.ok(async function(){var s=linhas.filter(function(l){return l.conta&&l.lado&&+l.valor>0}).map(function(l){return {conta:l.conta,lado:l.lado,valor:+l.valor}});
     await c.DB.implantarSaldos(c.EMP,$('ab-data').value,s);c.aviso('Balanço de abertura implantado.');c.desenha()})};
 });
+
+// ===== Contrato e solicitações ao cliente (protocolo, SLA pausado, notas internas)
+A.registra('cliente','Contrato e solicitações',async function(){var c=L(),$=c.$,esc=c.esc,ano=+c.hoje().slice(0,4),sit=await c.tenta(function(){return c.DB.contratoSituacao(c.EMP,ano)},[]),md=await c.tenta(function(){return c.DB.modelosContrato()},[]),
+  sol=await c.tenta(function(){return c.DB.solicitacoes(c.EMP)},[]),vig={};md.forEach(function(m){if(!vig[m.tipo]||m.versao>vig[m.tipo].versao)vig[m.tipo]=m});
+  var NOME={contrato_servicos:'Contrato de prestação de serviços contábeis',carta_responsabilidade:'Carta de responsabilidade da administração (anual)'};
+  $('tela').innerHTML='<h2>Contrato e solicitações</h2><p class="sub">Antes de escriturar, o responsável da empresa aceita o contrato e, todo ano, a carta de responsabilidade. O aceite guarda nome, CPF, hora, IP e o código (hash) do texto. O texto jurídico é publicado pelo contador responsável; o sistema não escreve contrato. [CONFERIR COM O CONTADOR]</p>'
+   +c.tabela(['Documento','Versão vigente','Situação'],sit.map(function(x){return [esc(NOME[x.tipo]||x.tipo),esc(x.versao_vigente),x.aceito?'aceito em '+esc(String(x.aceito_em).slice(0,10)):'<b style="color:var(--bad,#a00)">falta aceitar</b>']}))
+   +(sit.length?'':'<p class="msg">Nenhum modelo de contrato publicado ainda. O administrador publica o texto aprovado pelo contador responsável.</p>')
+   +'<div class="grid"><label>Documento<select id="k-md">'+Object.keys(vig).map(function(t){return '<option value="'+esc(vig[t].id)+'">'+esc(NOME[t]||t)+' v'+vig[t].versao+'</option>'}).join('')+'</select></label><label>Nome completo do responsável<input id="k-nome" maxlength="120"></label><label>CPF<input id="k-cpf" inputmode="numeric"></label></div><p style="margin-top:8px"><button class="bt pri" id="k-ok">Aceitar o documento selecionado</button></p><div id="k-txt"></div>'
+   +'<h3 style="margin-top:16px">Solicitações ao cliente</h3>'+c.tabela(['Protocolo','Assunto','Situação','Relógio do SLA'],sol.map(function(x){return ['#'+esc(x.protocolo),esc(x.assunto),esc(x.status.replace('_',' ')),x.sla_pausado_desde?'pausado desde '+esc(String(x.sla_pausado_desde).slice(0,10)):(x.status==='resolvida'?'encerrado':'correndo')]}))
+   +'<div class="grid"><label>Assunto<input id="s-ass" maxlength="200"></label><label>Mensagem ao cliente<input id="s-msg" maxlength="500"></label></div><p style="margin-top:8px"><button class="bt pri" id="s-ok">Abrir solicitação (relógio pausa até o cliente responder)</button></p>'
+   +(sol.length?'<div class="grid" style="margin-top:8px"><label>Protocolo<select id="s-pr">'+c.opt(sol.filter(function(x){return x.status!=='resolvida'&&x.status!=='cancelada'}),'protocolo','assunto')+'</select></label><label>Resposta<input id="s-resp" maxlength="500"></label></div><p style="margin-top:6px"><button class="bt" id="s-env">Responder</button> <button class="bt" id="s-int">Nota interna (cliente não vê)</button> <button class="bt" id="s-res">Marcar como resolvida</button></p>':'');
+  function mostraTxt(){var m=md.filter(function(y){return y.id===$('k-md').value})[0];$('k-txt').innerHTML=m?'<details style="margin-top:8px"><summary>Ler o texto (código '+esc(m.hash_sha256.slice(0,12))+'…)</summary><pre style="white-space:pre-wrap">'+esc(m.texto)+'</pre></details>':''}
+  if($('k-md')){$('k-md').onchange=mostraTxt;mostraTxt()}
+  if($('k-ok'))$('k-ok').onclick=function(){c.ok(async function(){var m=md.filter(function(y){return y.id===$('k-md').value})[0];await c.DB.aceitarContrato(c.EMP,$('k-md').value,$('k-nome').value,$('k-cpf').value,m&&m.tipo==='carta_responsabilidade'?ano:null);c.aviso('Aceite registrado.');c.desenha()})};
+  $('s-ok').onclick=function(){c.ok(async function(){var p=await c.DB.abrirSolicitacao(c.EMP,{origem:'duvida',assunto:$('s-ass').value,mensagem:$('s-msg').value});c.aviso('Solicitação aberta. Protocolo #'+p+'.');c.desenha()})};
+  if($('s-env')){$('s-env').onclick=function(){c.ok(async function(){await c.DB.responderSolicitacao(c.EMP,$('s-pr').value,$('s-resp').value,false);c.aviso('Resposta registrada.');c.desenha()})};
+    $('s-int').onclick=function(){c.ok(async function(){await c.DB.responderSolicitacao(c.EMP,$('s-pr').value,$('s-resp').value,true);c.aviso('Nota interna registrada.');c.desenha()})};
+    $('s-res').onclick=function(){c.ok(async function(){await c.DB.resolverSolicitacao(c.EMP,$('s-pr').value);c.aviso('Solicitação resolvida.');c.desenha()})}}
+});
+
+// ===== Histórico dos 12 meses (cliente que veio de outro contador) e dados da DEFIS
+A.registra('historico','Histórico e DEFIS',async function(){var c=L(),$=c.$,esc=c.esc,R=c.R,hoje=c.hoje(),ano=+hoje.slice(0,4),ref=hoje.slice(0,7)+'-01',
+  r=await c.tenta(function(){return c.DB.rbt12Historico(c.EMP,ref)},null),df=await c.tenta(function(){return c.DB.defisDados(c.EMP,ano-1)},[]);
+  $('tela').innerHTML='<h2>Histórico dos 12 meses e DEFIS</h2><p class="sub">Para quem já tinha empresa: cole o histórico do PGDAS-D do contador anterior (um mês por linha: <b>MM/AAAA;receita;folha</b>). Mês já gravado não é sobrescrito. Folha aqui é o que o Fator R conta (salários, pró-labore e encargos pagos).</p>'
+   +'<textarea id="h-txt" rows="6" style="width:100%" placeholder="11/2025;12000,00;3000,00"></textarea><p style="margin-top:8px"><button class="bt pri" id="h-ok">Importar o histórico</button></p>'
+   +(r?'<p class="msg">12 meses antes de '+esc(ref.slice(0,7))+': receita '+R(r.rbt12)+', folha '+R(r.fs12)+', Fator R '+(r.fator_r==null?'sem dado':esc(Math.round(r.fator_r*1000)/10)+'%')+' ('+esc(r.meses_com_dado)+' de 12 meses com dado).</p>':'')
+   +'<h3 style="margin-top:14px">Dados para a DEFIS de '+(ano-1)+' (rascunho)</h3>'+c.tabela(['Item','Valor','Observação'],df.map(function(x){return [esc(x.item),x.valor==null?'':R(x.valor),esc(x.observacao||'')]}),[1]);
+  $('h-ok').onclick=function(){c.ok(async function(){var m=$('h-txt').value.split(/\n/).map(function(l){return l.trim()}).filter(Boolean).map(function(l){var p=l.split(';'),mm=(p[0]||'').trim().match(/^(\d{1,2})\/(\d{4})$/),n=function(v){v=String(v||'0').trim().replace(/\./g,'').replace(',','.');return isNaN(+v)?0:+v};return mm?{mes:mm[2]+'-'+('0'+mm[1]).slice(-2)+'-01',receita:n(p[1]),folha:n(p[2])}:null}).filter(Boolean);
+    if(!m.length){c.aviso('Nenhuma linha no formato MM/AAAA;receita;folha.',true);return}var n=await c.DB.importarHistorico(c.EMP,m);c.aviso(n+' mês(es) importado(s)'+(n<m.length?' ('+(m.length-n)+' já existiam)':'')+'.');c.desenha()})};
+});
+
+// ===== Acessos: auditor somente leitura por prazo
+A.registra('acessos','Auditor',async function(){var c=L(),$=c.$,esc=c.esc,au=await c.tenta(function(){return c.DB.auditores(c.EMP)},[]),hj=c.hoje();
+  $('tela').innerHTML='<h2>Acesso de auditor (somente leitura)</h2><p class="sub">Para fiscalização, perícia ou revisão externa. O auditor lê tudo da empresa e não escreve nada. Vale por no máximo 90 dias e pode ser revogado a qualquer hora. Só o administrador ou o dono designa.</p>'
+   +c.tabela(['Válido até','Motivo','Situação'],au.map(function(x){return [esc(String(x.valido_ate).slice(0,10)),esc(x.motivo),x.revogado_em?'revogado':(String(x.valido_ate).slice(0,10)<hj?'vencido':'<b>ativo</b>')]}))
+   +'<div class="grid"><label>E-mail do auditor (precisa já ter conta)<input id="u-mail" type="email"></label><label>Válido até<input type="date" id="u-ate"></label><label>Motivo<input id="u-mot" maxlength="120"></label></div><p style="margin-top:8px"><button class="bt pri" id="u-ok">Designar</button> <button class="bt" id="u-rev">Revogar este e-mail</button></p>';
+  $('u-ok').onclick=function(){c.ok(async function(){var id=await c.DB.buscarUsuario($('u-mail').value);if(!id){c.aviso('Não achei conta com esse e-mail. A pessoa precisa entrar no app uma vez.',true);return}await c.DB.designarAuditor(c.EMP,id,$('u-ate').value,$('u-mot').value);c.aviso('Auditor designado.');c.desenha()})};
+  $('u-rev').onclick=function(){c.ok(async function(){var id=await c.DB.buscarUsuario($('u-mail').value);if(!id){c.aviso('Não achei conta com esse e-mail.',true);return}var n=await c.DB.revogarAuditor(c.EMP,id);c.aviso(+n>0?'Acesso revogado.':'Esse e-mail não tinha acesso ativo.');c.desenha()})};
+});
 })();
