@@ -137,4 +137,17 @@ function fatorRInicio(fspa,rpar,mesDeAtividade,ano,fs12,rbt12r){const m=Math.flo
   if(fs12===0)return {ok:true,fator:0.01,regra:'§ 7º, IV: FS12 = 0 e RBT12r > 0'};
   return {ok:true,fator:r6(fs12/rbt12r),regra:'§ 7º, III: FS12 / RBT12r'}}
 
-if(typeof module!=='undefined')module.exports={fatorRInicio,anexoSaude,inssEmpregado,holerite,simulaPJ,prazoOpcaoSimples,custosAbertura,PASSOS,proximosPassos,calendario,alertas,fatorRMovel};
+// M39: simulador do pró-labore para o Fator R nos próximos meses. O pró-labore de agora NÃO muda o Fator R deste mês: a janela olha os 12 meses anteriores (2026) ou os 12 antecedentes ao mês anterior (de 2027).
+// folhaHist: folha dos últimos 12 meses (do mais antigo ao mês atual), já com encargos que o contador considerar. receitaMensal e rbt12 ficam constantes na simulação. Compara manter x trocar o pró-labore e mostra o custo (INSS e IRRF do sócio).
+function simulaProLabore({rbt12,receitaMensal,folhaHist,proLaboreAtual,proLaboreNovo,ano=2026,meses=12,dependentes=0}){
+  const e=[];if(!(rbt12>0))e.push('informe o RBT12');if(!(receitaMensal>=0))e.push('informe a receita mensal');if(!Array.isArray(folhaHist)||folhaHist.length!==12)e.push('informe a folha dos últimos 12 meses');
+  if(!(proLaboreAtual>0)||!(proLaboreNovo>0))e.push('informe os dois valores de pró-labore');if(e.length)return {ok:false,erros:e};
+  const tab=a=>efetivaAnexo(tabelaAnexo(a,ano),rbt12),r2=x=>Math.round(x*100)/100,fim=ano>=2027?1:0;
+  const roda=p=>{const ser=folhaHist.slice(),lin=[];for(let k=1;k<=meses;k++){const fs=ser.slice(ser.length-12-fim,ser.length-fim).reduce((a,b)=>a+b,0),fr=fs/rbt12,an=fr>=.28?'III':'V',das=r2(receitaMensal*tab(an));lin.push({mes:k,fatorR:Math.round(fr*1e4)/1e4,anexo:an,das});ser.push(p)}return lin};
+  const A=roda(proLaboreAtual),B=roda(proLaboreNovo),anoF=(()=>{try{tabelaFolha(ano);return ano}catch(x){return 2026}})(),cA=calculaProLabore({proLabore:proLaboreAtual,dependentes},anoF),cB=calculaProLabore({proLabore:proLaboreNovo,dependentes},anoF);
+  if(!cA.ok||!cB.ok)return {ok:false,erros:(cA.erros||[]).concat(cB.erros||[])};
+  const dasA=r2(A.reduce((s,x)=>s+x.das,0)),dasB=r2(B.reduce((s,x)=>s+x.das,0)),encA=r2(cA.inss+cA.irrf),encB=r2(cB.inss+cB.irrf),custoExtra=r2((encB-encA)*meses),economia=r2(dasA-dasB);
+  return {ok:true,manter:A,trocar:B,totais:{dasManter:dasA,dasTrocar:dasB,economiaDas:economia,encargosSocioMes:{manter:encA,trocar:encB},custoExtraEncargos:custoExtra,ganhoLiquido:r2(economia-custoExtra)},
+    aviso:'Simulação com receita e RBT12 constantes (os encargos do sócio usam a tabela da folha mais recente cadastrada, 2026). O pró-labore de hoje só entra no Fator R dos meses seguintes. O pró-labore tem teto no INSS e entra na folha que a norma considera junto com os encargos recolhidos (art. 26 § 1º). [CONFERIR COM O CONTADOR]'}}
+
+if(typeof module!=='undefined')module.exports={simulaProLabore,fatorRInicio,anexoSaude,inssEmpregado,holerite,simulaPJ,prazoOpcaoSimples,custosAbertura,PASSOS,proximosPassos,calendario,alertas,fatorRMovel};

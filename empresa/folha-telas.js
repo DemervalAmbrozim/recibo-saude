@@ -269,6 +269,14 @@
       calc:function(){var fer=TXT('g-f').split(/\s+/).filter(function(x){return /^\d{4}-\d{2}-\d{2}$/.test(x)});
         var r=F().dataDePagamento(TXT('g-c'),{pagamentoRegra:TXT('g-r'),diaFixoPagamento:NUM('g-d'),sabadoDiaUtil:CHK('g-sab'),antecipaNaoUtil:CHK('g-ant')},fer);
         if(!r.ok)return ERROS(r.erros);return '<p>Pagar até <span class="big">'+DT(r.data)+'</span></p>'+(r.limiteLegal?'<p class="sub">Prazo legal: '+DT(r.limiteLegal)+'.</p>':'')+AVISOS(r.alertas)}},
+    prolab:{nome:'Pró-labore e Fator R: simular os próximos 12 meses (manter x trocar)',campos:[
+      ['q2-rbt','RBT12 (receita dos 12 meses anteriores, R$)','240.000','n'],['q2-rec','Receita mensal esperada (R$)','20.000','n'],['q2-fh','Folha dos últimos 12 meses, um valor por mês, do mais antigo ao mais novo (pró-labore e salários, R$)','1.621;1.621;1.621;1.621;1.621;1.621;1.621;1.621;1.621;1.621;1.621;1.621','t'],
+      ['q2-pa','Pró-labore atual (R$)','1.621','n'],['q2-pn','Pró-labore novo que quer testar (R$)','6.500','n'],['q2-an','Ano da apuração','2026','n'],['q2-dep','Dependentes do sócio (IRRF)','0','n']],
+      calc:function(){var h=TXT('q2-fh').split(/[;\n]/).map(function(x){x=x.trim().replace(/\./g,'').replace(',','.');return isNaN(+x)||x===''?null:+x}).filter(function(x){return x!==null});
+        var r=F().simulaProLabore({rbt12:NUM('q2-rbt'),receitaMensal:NUM('q2-rec'),folhaHist:h,proLaboreAtual:NUM('q2-pa'),proLaboreNovo:NUM('q2-pn'),ano:NUM('q2-an')||2026,dependentes:Math.floor(NUM('q2-dep'))});
+        if(!r.ok)return ERROS(r.erros);var t=r.totais;
+        return TAB(['Mês','Fator R se mantiver','Anexo','DAS','Fator R se trocar','Anexo','DAS'],r.manter.map(function(m,i){var n=r.trocar[i];return [String(m.mes),(m.fatorR*100).toFixed(1).replace('.',',')+'%',m.anexo,BR(m.das),(n.fatorR*100).toFixed(1).replace('.',',')+'%',n.anexo,BR(n.das)]}),[0,0,0,1,0,0,1])
+          +'<p><b>Em 12 meses:</b> DAS mantendo '+BR(t.dasManter)+' · DAS trocando '+BR(t.dasTrocar)+' · economia '+BR(t.economiaDas)+' · INSS e IRRF do sócio a mais '+BR(t.custoExtraEncargos)+' · <b>ganho líquido '+BR(t.ganhoLiquido)+'</b></p>'+AVISOS([r.aviso])}},
     custo:{nome:'Custo total do empregado e previsão de 12 meses (simula contratação e reajuste)',campos:[
       ['u-s','Salário (R$)','3.000','n'],['u-dep','Dependentes','0','n'],['u-vt','Custo do vale-transporte (R$/mês)','0','n'],['u-ben','Outros benefícios pagos pela empresa (R$/mês)','0','n'],
       ['u-an','Anexo do Simples da empresa','III','s',[['III','Anexo III (a contribuição patronal já está no DAS)'],['V','Anexo V (a contribuição patronal já está no DAS)'],['IV','Anexo IV (paga a contribuição patronal de 20% fora do DAS)']]],

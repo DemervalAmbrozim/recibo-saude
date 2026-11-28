@@ -78,6 +78,18 @@
     var motivo=(CANCELA[cod]||NAO[cod])+(cm&&MOTIVO[cm]?' (motivo '+cm+': '+MOTIVO[cm]+')':'')+(xm?': '+xm:'')+(tx('nProcAdm')?' (processo '+tx('nProcAdm')+')':'');
     return {ok:true,cancela:cancela,tipoEvento:cod.slice(1),chave:ch,data:/^\d{4}-\d{2}-\d{2}$/.test(dh)?dh:null,motivo:motivo.length<10?motivo+' (evento da NFS-e)':motivo,alerta:cancela?null:'este evento não cancela a nota'};
   }
-  var api={lerNFSe:lerNFSe,paraRegistro:paraRegistro,lerEventoCancelamento:lerEventoCancelamento,parse:parse};
+
+  // Nota TOMADA: serviço contratado pela empresa (ela é o tomador). Devolve o fornecedor (CNPJ e razão social), os valores e as retenções federais destacadas.
+  function lerNotaTomada(xml){
+    var r=lerNFSe(xml);if(!r.ok)return r;
+    var p=parse(xml),inf=f(p.raiz,'infNFSe'),d=f(inf,'DPS/infDPS'),cnpjP=t(d,'prest/CNPJ'),cpfP=t(d,'prest/CPF'),cnpjT=t(d,'toma/CNPJ'),erros=[];
+    if(!/^\d{14}$/.test(cnpjT))erros.push('o tomador da nota não é uma empresa (CNPJ ausente)');
+    if(!/^\d{14}$/.test(cnpjP))erros.push(cpfP?'nota de fornecedor pessoa física não entra como nota tomada':'CNPJ do fornecedor ausente');
+    if(erros.length)return {ok:false,erros:erros};
+    var tpPC=t(d,'valores/trib/tribFed/piscofins/tpRetPisCofins'),ret=function(c){return num(t(d,'valores/trib/tribFed/'+c))||0},pc=tpPC&&tpPC!=='0';
+    return {ok:true,nota:{tomador_cnpj:cnpjT,fornecedor_cnpj:cnpjP,fornecedor_nome:t(d,'prest/xNome')||('Fornecedor '+cnpjP),serie:r.nota.serie,numero:r.nota.numero,chave_acesso:r.nota.chave_acesso,data_emissao:r.nota.data_emissao,data_competencia:r.nota.data_competencia,valor:r.nota.valor_total,
+      iss_retido:r.issRetido,ret_irrf:ret('vRetIRRF'),ret_csll:ret('vRetCSLL'),ret_inss:ret('vRetCP'),ret_pis:pc?(num(t(d,'valores/trib/tribFed/piscofins/vPis'))||0):0,ret_cofins:pc?(num(t(d,'valores/trib/tribFed/piscofins/vCofins'))||0):0},alertas:r.alertas};
+  }
+  var api={lerNotaTomada:lerNotaTomada,lerNFSe:lerNFSe,paraRegistro:paraRegistro,lerEventoCancelamento:lerEventoCancelamento,parse:parse};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else g.NfseXml=api;
 })(typeof window!=='undefined'?window:globalThis);
