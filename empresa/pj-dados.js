@@ -251,6 +251,7 @@ function criaDados(sb){
     async documentosDescartaveis(emp){return ck(await sb.rpc('pj_documentos_descartaveis',{emp}))||[]},
     async descartarDocumento(emp,id,motivo){return ck(await sb.rpc('pj_descartar_documento',{emp,p_id:id,p_motivo:motivo}))},
     async excecoes(){return ck(await sb.rpc('pj_excecoes'))||[]},
+    async limitesSimples(emp,ano){return ck(await sb.rpc('pj_limites_simples',{emp,p_ano:+ano}))||[]},
     async registrarNota(emp,nota,itens){return ck(await sb.rpc('pj_registrar_nota',{emp,p_nota:nota,p_itens:itens}))},
     async cancelarNota(emp,documento,motivo){await ck(await sb.rpc('pj_cancelar_documento',{emp,p_documento:documento,p_motivo:String(motivo||'')}));return true},
     async definirRegimeSimples(emp,ano,regime){await ck(await sb.rpc('pj_definir_regime_simples',{emp,p_ano:+ano,p_regime:regime}));return true},
