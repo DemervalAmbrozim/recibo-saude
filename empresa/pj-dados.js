@@ -341,6 +341,7 @@ function criaDados(sb){
     async pessoasMascaradas(emp){return ck(await sb.rpc('pj_pessoas_mascaradas',{emp}))||[]},
     async reprocessarApuracao(emp,mes,motivo){return ck(await sb.rpc('pj_reprocessar_apuracao',{emp,p_periodo:primeiroDia(mes),p_motivo:motivo}))},
     async reprocessos(emp){return ck(await sb.from('pj_apuracao_reprocesso').select('periodo,status_apuracao,aliquota_antes,aliquota_depois,das_antes,das_depois,diferenca,resultado,motivo,criado_em').eq('empresa_id',emp).order('criado_em',{ascending:false}))||[]},
+    async referencialDePara(emp){return ck(await sb.rpc('pj_referencial_de_para',{emp}))||[]},
     async registrarNota(emp,nota,itens){return ck(await sb.rpc('pj_registrar_nota',{emp,p_nota:nota,p_itens:itens}))},
     async cancelarNota(emp,documento,motivo){await ck(await sb.rpc('pj_cancelar_documento',{emp,p_documento:documento,p_motivo:String(motivo||'')}));return true},
     async definirRegimeSimples(emp,ano,regime){await ck(await sb.rpc('pj_definir_regime_simples',{emp,p_ano:+ano,p_regime:regime}));return true},
