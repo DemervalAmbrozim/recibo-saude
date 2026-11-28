@@ -104,4 +104,12 @@ A.registra('rastro','Rastro',async function(){var c=L(),$=c.$,esc=c.esc,R=c.R,lc
   async function mostra(){var r=await c.DB.rastroLancamento(c.EMP,+$('t-lc').value);$('t-out').innerHTML=c.tabela(['Origem','Referência','Detalhe','Data','Valor'],r.map(function(x){return [esc(x.tipo),esc(x.referencia),esc(x.detalhe),esc(String(x.data||'').slice(0,10)),x.valor==null?'':R(x.valor)]}),[4])}
   if($('t-lc')){$('t-lc').onchange=function(){c.ok(mostra)};c.ok(mostra)}
 });
+
+// ===== Por exceção: uma linha por empresa, só o que exige olhar (o contador audita só as empresas com divergência ou pendência)
+A.registra('excecoes','Por exceção',async function(){var c=L(),$=c.$,esc=c.esc,r=await c.tenta(function(){return c.DB.excecoes()},[]);
+  r=r.slice().sort(function(a,b){return (b.total-a.total)||String(a.razao_social).localeCompare(String(b.razao_social))});var com=r.filter(function(x){return +x.total>0});
+  $('tela').innerHTML='<h2>Painel por exceção</h2><p class="sub">Só as empresas em que você é o contador. Linha zerada = nada a olhar. Mês conferido: o mês anterior. Fechar o mês continua na aba Meses.</p>'
+   +'<p class="msg">'+(r.length?com.length+' de '+r.length+' empresa(s) com algo para olhar.':'Nenhuma empresa sua encontrada.')+'</p>'
+   +c.tabela(['Empresa','Impede fechar','Avisos','Auditor','Anomalias','Extrato sem conciliar','Total'],r.map(function(x){var f=function(v,ruim){return '<b'+(+v&&ruim?' style="color:var(--bad,#a00)"':'')+'>'+esc(v)+'</b>'};return [esc(x.razao_social),f(x.bloqueios,1),f(x.avisos,0),f(x.auditor_ocorrencias,1),f(x.anomalias,0),f(x.extrato_pendente,0),f(x.total,1)]}),[1,2,3,4,5,6]);
+});
 })();

@@ -2,6 +2,15 @@
 // Regra: nada de dado clínico de paciente. Erros do banco viram frases em português. RLS e permissões moram no banco; aqui só chamamos.
 // Rascunho: o SQL 048 só existe no PC até o "pode publicar" da frente Empresa; sem ele, o banco real responde "função não existe" e a tela mostra o aviso certo.
 const ERROS_PJ_EXTRA={
+ 'so o admin ou o dono designa auditor':'Só o administrador ou o dono da empresa designa um auditor.',
+ 'so o admin ou o dono revoga auditor':'Só o administrador ou o dono da empresa revoga um auditor.',
+ 'o acesso de auditor vale de hoje ate 90 dias':'O acesso de auditor vale de hoje até 90 dias.',
+ 'usuario inexistente':'Usuário não encontrado.',
+ 'auditor nao se apaga':'O acesso de auditor não se apaga: revogue.',
+ 'o acesso de auditor so muda':'O acesso de auditor só muda ao ser revogado, uma vez.',
+ 'documento dentro do prazo de guarda':'Esse documento está dentro do prazo de guarda de 5 anos e não pode ser apagado.',
+ 'so o contador descarta documento':'Só o contador descarta documento.',
+ 'documento nao encontrado nesta empresa':'Não encontrei esse documento nesta empresa.',
  'o vencimento nao pode ser antes da competencia':'O vencimento não pode ser antes da competência.',
  'o pagamento nao pode ser antes da competencia':'O pagamento não pode ser antes da competência da despesa.',
  'conta a pagar nao encontrada':'Conta a pagar não encontrada nesta empresa.',
@@ -236,6 +245,12 @@ function criaDados(sb){
     async pagarConta(emp,id,data,contaBanco){return ck(await sb.rpc('pj_pagar_conta',{emp,p_id:id,p_data_pagamento:data,p_conta_banco:contaBanco}))},
     async contasAPagar(emp){return ck(await sb.from('pj_conta_pagar').select('id,fornecedor,documento,vencimento,competencia,valor,conta_despesa,status,data_pagamento').eq('empresa_id',emp).order('vencimento'))||[]},
     async fluxoProjetado(emp,de,ate){return ck(await sb.rpc('pj_fluxo_projetado',{emp,p_de:de,p_ate:ate}))||[]},
+    async designarAuditor(emp,userId,ate,motivo){return ck(await sb.rpc('pj_designar_auditor',{emp,p_user:userId,p_valido_ate:ate,p_motivo:motivo}))},
+    async revogarAuditor(emp,userId){return ck(await sb.rpc('pj_revogar_auditor',{emp,p_user:userId}))},
+    async auditores(emp){return ck(await sb.from('pj_auditor').select('id,user_id,valido_ate,motivo,criado_em,revogado_em').eq('empresa_id',emp).order('criado_em',{ascending:false}))||[]},
+    async documentosDescartaveis(emp){return ck(await sb.rpc('pj_documentos_descartaveis',{emp}))||[]},
+    async descartarDocumento(emp,id,motivo){return ck(await sb.rpc('pj_descartar_documento',{emp,p_id:id,p_motivo:motivo}))},
+    async excecoes(){return ck(await sb.rpc('pj_excecoes'))||[]},
     async registrarNota(emp,nota,itens){return ck(await sb.rpc('pj_registrar_nota',{emp,p_nota:nota,p_itens:itens}))},
     async cancelarNota(emp,documento,motivo){await ck(await sb.rpc('pj_cancelar_documento',{emp,p_documento:documento,p_motivo:String(motivo||'')}));return true},
     async definirRegimeSimples(emp,ano,regime){await ck(await sb.rpc('pj_definir_regime_simples',{emp,p_ano:+ano,p_regime:regime}));return true},
