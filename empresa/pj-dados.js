@@ -2,6 +2,10 @@
 // Regra: nada de dado clínico de paciente. Erros do banco viram frases em português. RLS e permissões moram no banco; aqui só chamamos.
 // Rascunho: o SQL 048 só existe no PC até o "pode publicar" da frente Empresa; sem ele, o banco real responde "função não existe" e a tela mostra o aviso certo.
 const ERROS_PJ_EXTRA={
+ 'so o admin ou o dono registra distrato':'Só o administrador ou o dono da empresa registra o distrato.',
+ 'motivo do distrato com pelo menos 10 caracteres':'Explique o motivo do distrato (pelo menos 10 caracteres).',
+ 'termo do distrato curto demais':'O termo do distrato está curto demais.',
+ 'distrato nao se altera nem se apaga':'O distrato não se altera nem se apaga.',
  'so o contador reprocessa apuracao':'Só o contador reprocessa apuração.',
  'motivo do reprocesso com pelo menos 10 caracteres':'Explique o motivo do reprocesso (pelo menos 10 caracteres).',
  'nao ha apuracao gravada neste mes':'Não há apuração gravada neste mês.',
@@ -344,6 +348,9 @@ function criaDados(sb){
     async referencialDePara(emp){return ck(await sb.rpc('pj_referencial_de_para',{emp}))||[]},
     async faixaSimples(anexo,rbt12,data){const r=ck(await sb.rpc('pj_simples_faixa_em',{p_anexo:anexo,p_rbt12:rbt12,p_data:data}));return Array.isArray(r)?r[0]||null:r},
     async apuracoes(emp){return ck(await sb.from('pj_simples_apuracao').select('id,periodo,status,regime,receita_mes,rbt12,fator_r,anexo,faixa,aliquota_efetiva,valor_das,criado_em').eq('empresa_id',emp).order('periodo',{ascending:false}).order('criado_em',{ascending:false}).limit(60))||[]},
+    async resumoDistrato(emp){return ck(await sb.rpc('pj_resumo_distrato',{emp}))},
+    async registrarDistrato(emp,dataSaida,motivo,termo,revogar){return ck(await sb.rpc('pj_registrar_distrato',{emp,p_data_saida:dataSaida,p_motivo:motivo,p_termo:termo,p_revogar:!!revogar}))},
+    async distratos(emp){return ck(await sb.from('pj_distrato').select('id,data_saida,motivo,termo_sha256,acessos_revogados,criado_em').eq('empresa_id',emp).order('criado_em',{ascending:false}))||[]},
     async registrarNota(emp,nota,itens){return ck(await sb.rpc('pj_registrar_nota',{emp,p_nota:nota,p_itens:itens}))},
     async cancelarNota(emp,documento,motivo){await ck(await sb.rpc('pj_cancelar_documento',{emp,p_documento:documento,p_motivo:String(motivo||'')}));return true},
     async definirRegimeSimples(emp,ano,regime){await ck(await sb.rpc('pj_definir_regime_simples',{emp,p_ano:+ano,p_regime:regime}));return true},
