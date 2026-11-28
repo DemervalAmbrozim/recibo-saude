@@ -2,6 +2,7 @@
 // Regra: nada de dado clínico de paciente. Erros do banco viram frases em português. RLS e permissões moram no banco; aqui só chamamos.
 // Rascunho: o SQL 048 só existe no PC até o "pode publicar" da frente Empresa; sem ele, o banco real responde "função não existe" e a tela mostra o aviso certo.
 const ERROS_PJ_EXTRA={
+ 'so o contador cadastra servico':'Só o contador cadastra serviço.',
  'conta do imobilizado invalida':'Conta do imobilizado inválida: use uma conta 1.2.1.xx que não seja a depreciação acumulada.',
  'pague pelo banco ou lance a pagar':'Pague pelo banco ou lance como conta a pagar a fornecedores.',
  'informe a taxa anual de depreciacao':'Informe a taxa anual de depreciação ou escolha uma classe.',
@@ -270,6 +271,8 @@ function criaDados(sb){
     async lancarDespesaAntecipada(emp,d){return ck(await sb.rpc('pj_lancar_despesa_antecipada',{emp,p_descricao:d.descricao,p_valor:+d.valor,p_data_pagamento:d.dataPagamento,p_meses:+d.meses,p_inicio:d.inicio,p_conta_despesa:d.contaDespesa,p_conta_credito:d.contaCredito}))},
     async apropriarAntecipadas(emp,mes){return ck(await sb.rpc('pj_apropriar_antecipadas',{emp,p_mes:primeiroDia(mes)}))},
     async implantarSaldos(emp,data,saldos){return ck(await sb.rpc('pj_implantar_saldos',{emp,p_data:data,p_saldos:saldos}))},
+    async servicos(emp){return ck(await sb.from('pj_servico_empresa').select('ctribnac,nome,anexo,sujeito_fator_r,iss_fixo,cnae').eq('empresa_id',emp).order('ctribnac'))||[]},
+    async gravarServico(emp,s){return ck(await sb.rpc('pj_gravar_servico',{emp,p_ctribnac:s.ctribnac,p_nome:s.nome,p_anexo:s.anexo,p_fator_r:!!s.fatorR,p_iss_fixo:!!s.issFixo,p_cnae:s.cnae||null}))},
     async registrarNota(emp,nota,itens){return ck(await sb.rpc('pj_registrar_nota',{emp,p_nota:nota,p_itens:itens}))},
     async cancelarNota(emp,documento,motivo){await ck(await sb.rpc('pj_cancelar_documento',{emp,p_documento:documento,p_motivo:String(motivo||'')}));return true},
     async definirRegimeSimples(emp,ano,regime){await ck(await sb.rpc('pj_definir_regime_simples',{emp,p_ano:+ano,p_regime:regime}));return true},

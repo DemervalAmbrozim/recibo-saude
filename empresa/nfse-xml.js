@@ -45,6 +45,9 @@
     var op=t(d,'prest/regTrib/opSimpNac'),ret=t(d,'valores/trib/tribMun/tpRetISSQN'),cstat=t(inf,'cStat');
     if(op==='1')alertas.push('o prestador consta como NÃO optante pelo Simples Nacional nesta nota');
     if(cstat&&['100','102','103','107'].indexOf(cstat)<0)alertas.push('situação da NFS-e '+cstat+': confira se a nota vale');
+    var vIR=num(t(d,'valores/trib/tribFed/vRetIRRF')),vCS=num(t(d,'valores/trib/tribFed/vRetCSLL')),vCP=num(t(d,'valores/trib/tribFed/vRetCP')),tpPC=t(d,'valores/trib/tribFed/piscofins/tpRetPisCofins');
+    if(op!=='1'&&((vIR||0)>0||(vCS||0)>0||(tpPC&&tpPC!=='0')))alertas.push('a nota destaca retenção federal (IRRF, CSLL, PIS ou COFINS) e o prestador é optante pelo Simples: confira, pois a retenção não se aplica e o DAS seria pago por inteiro');
+    if((vCP||0)>0)alertas.push('a nota destaca retenção de INSS (CP): confira se é cessão de mão de obra (Anexo IV)');
     if(erros.length)return {ok:false,erros:erros};
     var nota={tipo_operacao:'servico',incide_simples:op!=='1',serie:serie||'1',numero:nNFSe.replace(/^0+(?=\d)/,''),chave_acesso:/^\d{44,50}$/.test(chave)?chave:null,data_emissao:emi,data_competencia:comp,valor_total:r2(vServ),
       tomador_tipo:cnpjT?'pj':'pf',tomador_cnpj:/^\d{14}$/.test(cnpjT)?cnpjT:null,municipio_ibge:/^\d{7}$/.test(t(d,'cLocEmi'))?t(d,'cLocEmi'):null};
