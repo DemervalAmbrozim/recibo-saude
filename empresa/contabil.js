@@ -12,14 +12,14 @@ const PLANO=[
   ['2.1.2.04','FGTS a recolher','passivo','C'],['2.1.2.05','ISS retido a recolher','passivo','C'],['2.1.2.06','CBS a recolher','passivo','C'],['2.1.2.07','IBS a recolher','passivo','C'],['2.1.3.01','Salários a pagar','passivo','C'],['2.1.3.02','Pró-labore a pagar','passivo','C'],
   ['2.1.3.03','Provisão de férias','passivo','C'],['2.1.3.04','Provisão de 13º salário','passivo','C'],['2.1.3.05','Provisão de FGTS sobre férias e 13º','passivo','C'],['2.1.3.06','Pensão alimentícia a pagar (retida em folha)','passivo','C'],['2.1.3.07','Consignado a repassar (retido em folha)','passivo','C'],['2.1.3.08','Outros descontos de empregados a repassar','passivo','C'],['2.1.4.01','Lucros a distribuir','passivo','C'],['2.1.9.99','Movimentos a classificar (transitória)','passivo','C'],
   ['2.3.1.01','Capital social','pl','C'],['2.3.2.01','Lucros ou prejuízos acumulados','pl','C'],['2.3.3.01','Lucros distribuídos','pl','D'],
-  ['3.1.1.03','Venda de serviços','receita','C'],['3.1.2.01','(-) Simples Nacional sobre a receita','deducao','D'],['3.1.2.02','(-) Cancelamentos e devoluções','deducao','D'],
+  ['3.1.1.03','Venda de serviços','receita','C'],['3.1.2.01','(-) Simples Nacional sobre a receita','deducao','D'],['3.1.2.02','(-) Cancelamentos e devoluções','deducao','D'],['3.1.2.03','(-) Descontos incondicionais concedidos','deducao','D'],
   ['3.2.1.01.001','Pró-labore','despesa','D'],['3.2.1.01.002','Salários e ordenados','despesa','D'],['3.2.1.01.003','FGTS','despesa','D'],['3.2.1.01.004','Férias e 13º salário (provisão)','despesa','D'],
   ['3.2.1.01.005','Vale-transporte (desconto do empregado)','despesa','C'],
   ['3.2.2.01.001','Aluguel','despesa','D'],['3.2.2.01.002','Condomínio','despesa','D'],['3.2.2.01.003','Água','despesa','D'],['3.2.2.01.004','Energia elétrica','despesa','D'],['3.2.2.01.005','Telefone','despesa','D'],
   ['3.2.2.01.006','Gás','despesa','D'],['3.2.2.01.007','Material de limpeza','despesa','D'],['3.2.2.01.008','Material de escritório','despesa','D'],['3.2.2.01.009','Cópias e autenticações','despesa','D'],
   ['3.2.2.01.010','Emolumentos','despesa','D'],['3.2.2.01.011','Anuidade do conselho','despesa','D'],['3.2.2.01.012','Salários e encargos (outros)','despesa','D'],['3.2.2.01.013','Internet','despesa','D'],
   ['3.2.2.03.001','IPTU','despesa','D'],['3.2.2.03.002','ISS','despesa','D'],
-  ['3.2.2.04.001','Tarifas bancárias','despesa','D'],['3.2.2.04.002','Juros e multas','despesa','D'],
+  ['3.2.2.04.001','Tarifas bancárias','despesa','D'],['3.2.2.04.002','Juros e multas','despesa','D'],['3.2.2.04.003','Descontos condicionais concedidos','despesa','D'],['3.2.2.04.004','(-) Juros e rendimentos recebidos','despesa','C'],
   ['3.2.2.05.001','Software e assinaturas','despesa','D'],['3.2.2.05.002','Honorários contábeis','despesa','D'],['3.2.2.05.003','Depreciação','despesa','D'],['3.2.2.05.004','Marketing e publicidade','despesa','D'],
   ['3.2.2.05.005','Material de consumo clínico','despesa','D'],['3.2.2.05.006','Cursos e capacitação','despesa','D'],['3.2.2.05.007','Seguros','despesa','D'],['3.2.2.05.008','Transporte e viagens','despesa','D']
 ];
