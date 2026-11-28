@@ -2,6 +2,7 @@
 // Regra: nada de dado clínico de paciente. Erros do banco viram frases em português. RLS e permissões moram no banco; aqui só chamamos.
 // Rascunho: o SQL 048 só existe no PC até o "pode publicar" da frente Empresa; sem ele, o banco real responde "função não existe" e a tela mostra o aviso certo.
 const ERROS_PJ_EXTRA={
+ 'sem acesso a esta empresa':'Você não tem acesso a esta empresa.',
  'so quem tem a funcao de fechar o mes':'Você não tem a função de fechar o mês nesta empresa. Peça ao administrador.',
  'so quem tem a funcao de aprovar':'Você não tem a função de aprovar nesta empresa. Peça ao administrador.',
  'so o admin concede permissao':'Só o administrador concede permissão.',
@@ -333,6 +334,7 @@ function criaDados(sb){
     async concederPermissao(emp,userId,funcao){return ck(await sb.rpc('pj_conceder_permissao',{emp,p_user:userId,p_funcao:funcao}))},
     async revogarPermissao(emp,userId,funcao){return ck(await sb.rpc('pj_revogar_permissao',{emp,p_user:userId,p_funcao:funcao}))},
     async permissoes(emp){return ck(await sb.from('pj_permissao').select('user_id,funcao,criada_em,revogada_em').eq('empresa_id',emp).order('criada_em',{ascending:false}))||[]},
+    async pessoasMascaradas(emp){return ck(await sb.rpc('pj_pessoas_mascaradas',{emp}))||[]},
     async registrarNota(emp,nota,itens){return ck(await sb.rpc('pj_registrar_nota',{emp,p_nota:nota,p_itens:itens}))},
     async cancelarNota(emp,documento,motivo){await ck(await sb.rpc('pj_cancelar_documento',{emp,p_documento:documento,p_motivo:String(motivo||'')}));return true},
     async definirRegimeSimples(emp,ano,regime){await ck(await sb.rpc('pj_definir_regime_simples',{emp,p_ano:+ano,p_regime:regime}));return true},
