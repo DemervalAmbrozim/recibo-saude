@@ -256,4 +256,14 @@ A.registra('distrato','Distrato',async function(){var c=L(),$=c.$,esc=c.esc,rs=a
     if($('dt-rev').checked&&!window.confirmou){window.confirmou=true;c.aviso('Isto revoga TODOS os acessos de contador, auditor e função desta empresa. Clique de novo em Registrar para confirmar.',true);setTimeout(function(){window.confirmou=false},15000);return}
     window.confirmou=false;await c.DB.registrarDistrato(c.EMP,$('dt-data').value,$('dt-mot').value,$('dt-termo').value,$('dt-rev').checked);c.aviso('Distrato registrado.');c.desenha()})};
 });
+
+// ===== Checklist de virada de ano e de mudança de norma (D3/W5): verificação automática no banco + conferência humana marcada
+A.registra('virada','Virada de ano',async function(){var c=L(),$=c.$,esc=c.esc,ano=+c.hoje().slice(0,4)+1,sel=window.__anoVirada||ano,it=await c.tenta(function(){return c.DB.viradaStatus(sel)},[]);
+  var cor={ok:'<b style="color:var(--ok,#0a6)">ok</b>',feito:'<b style="color:var(--ok,#0a6)">feito</b>',falta:'<b style="color:var(--bad,#a00)">FALTA</b>',pendente:'pendente'};
+  function bloco(q,t){var l=it.filter(function(x){return x.quando===q});return '<h3 style="margin-top:12px">'+t+'</h3>'+c.tabela(['Item','Como','Situação',''],l.map(function(x){return [esc(x.nome),esc(x.orientacao),(cor[x.situacao]||esc(x.situacao))+(x.detalhe?'<br><span class="sub">'+esc(x.detalhe)+'</span>':''),x.automatico?'(sozinho)':(x.situacao==='feito'?'<button class="bt" data-d="'+esc(x.codigo)+'">Desfazer</button>':'<button class="bt pri" data-m="'+esc(x.codigo)+'">Marcar feito</button>')]}))}
+  $('tela').innerHTML='<h2>Virada de ano</h2><p class="sub">O sistema verifica sozinho o que dá (feriados e tabelas do Simples cobrindo o ano); o resto você marca com uma observação. Itens com [CONFERIR COM O CONTADOR] pedem a conferência do Daniel.</p><div class="grid"><label>Ano a conferir<input type="number" id="vr-ano" value="'+esc(sel)+'"></label></div><p style="margin-top:6px"><button class="bt" id="vr-ok">Ver</button></p>'+bloco('virada_ano','Virada de ano')+bloco('mudanca_norma','Quando uma norma muda');
+  $('vr-ok').onclick=function(){window.__anoVirada=+$('vr-ano').value;c.desenha()};
+  $('tela').querySelectorAll('button[data-m]').forEach(function(b){b.onclick=function(){var o=window.prompt?'':'';c.ok(async function(){await c.DB.viradaMarcar(sel,b.getAttribute('data-m'),'conferido em '+c.hoje().split('-').reverse().join('/'));c.desenha()})}});
+  $('tela').querySelectorAll('button[data-d]').forEach(function(b){b.onclick=function(){c.ok(async function(){await c.DB.viradaDesfazer(sel,b.getAttribute('data-d'));c.desenha()})}});
+});
 })();
