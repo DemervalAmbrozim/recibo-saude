@@ -944,7 +944,7 @@ function empTela(){const tem=!!(EX&&EX.cnpj);$('i-emp').hidden=!tem;
     [`Alíquota efetiva do DAS`,(e.ef*100).toFixed(2).replace('.',',')+'%'],
     ...(e.fatorR!=null?[[`Fator R (folha ÷ receita, 12 meses)`,`${(e.fatorR*100).toFixed(1).replace('.',',')}% · Anexo ${e.anexo}`]]:[]),
     ['IR do pró-labore',brl(e.ir)],['Você recebe de pró-labore',brl(e.liquido)]].map(it).join('')
-    +(e.fatorR!=null&&e.anexo==='V'?`<div class="sub">⚠️ Abaixo de 28%: o DAS sobe (Anexo V). Ajustar o pró-labore deste mês para <b>${brl(e.Pfr)}</b> leva o Fator R a 28%. Confirme com o seu contador.</div>`:'')
+    +(e.fatorR!=null&&e.anexo==='V'?`<div class="sub">⚠️ Abaixo de 28%: o DAS sobe (Anexo V). Ajustar o pró-labore deste mês para <b>${brl(e.Pfr)}</b> leva o Fator R a 28% <b>a partir do mês seguinte</b> (o Fator R deste mês já é definido pelos 12 meses anteriores; de 2027 em diante a janela sai um mês mais cedo). Confirme com o seu contador.</div>`:'')
     +(e.fatorR==null?'<div class="sub">Para o Fator R de verdade, cole abaixo a receita e a folha dos últimos 12 meses do sistema do seu contador.</div>':'')
     +(e.primeiroAno?'<div class="sub">Primeiro ano da empresa: a faixa do Simples é proporcional aos meses de atividade.</div>':'');
   $('emp-nfse').value=EX.nfse_acesso||'';$('emp-cert').value=EX.cert_validade||'';$('l-emp-cert').hidden=$('emp-nfse').value!=='a1';
