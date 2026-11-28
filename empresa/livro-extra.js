@@ -210,4 +210,14 @@ A.registra('tarefas','Tarefas',async function(){var c=L(),$=c.$,esc=c.esc,mes=c.
   $('t-atu').onclick=function(){c.ok(async function(){var n=await c.DB.atualizarTarefas(c.EMP,mes);c.aviso(n+' tarefa(s) concluída(s) sozinha(s) pelo que já está no livro.');c.desenha()})};
   $('tela').querySelectorAll('button[data-c]').forEach(function(b){b.onclick=function(){c.ok(async function(){await c.DB.concluirTarefa(c.EMP,b.getAttribute('data-c'),false,null);c.desenha()})}});
 });
+
+// ===== Reprocessar apuração antiga (M7) e pessoas com dados mascarados (visão do auditor)
+A.registra('reproc','Reprocesso e pessoas',async function(){var c=L(),$=c.$,esc=c.esc,R=c.R,rp=await c.tenta(function(){return c.DB.reprocessos(c.EMP)},[]),pe=await c.tenta(function(){return c.DB.pessoasMascaradas(c.EMP)},[]),
+  rot={sem_mudanca:'sem mudança',atualizar_sombra:'atualizar a sombra',retificar:'retificar (apuração oficial)'};
+  $('tela').innerHTML='<h2>Reprocesso e pessoas</h2><h3>Reprocessar uma apuração antiga</h3><p class="sub">Use quando uma tabela legal for corrigida. Recalcula a alíquota e o DAS pela tabela vigente e grava o que mudaria. Não altera a apuração original; se ela for a oficial, quem retifica no PGDAS-D é o contador.</p>'
+   +'<div class="grid"><label>Mês<input type="month" id="rp-mes"></label><label>Motivo (10 caracteres ou mais)<input id="rp-mot"></label></div><p style="margin-top:6px"><button class="bt pri" id="rp-ok">Reprocessar</button></p><div id="rp-res"></div>'
+   +'<h3 style="margin-top:14px">Reprocessos feitos</h3>'+c.tabela(['Mês','Situação','Alíquota antes','Alíquota depois','DAS antes','DAS depois','Diferença','Resultado'],rp.map(function(x){return [esc(String(x.periodo).slice(0,7)),esc(x.status_apuracao),esc(x.aliquota_antes),esc(x.aliquota_depois),R(x.das_antes),R(x.das_depois),R(x.diferenca),esc(rot[x.resultado]||x.resultado)]}),[4,5,6])
+   +'<h3 style="margin-top:14px">Pessoas da empresa (CPF mascarado, como o auditor vê)</h3>'+c.tabela(['Tipo','Nome','CPF','Cargo','Admissão'],pe.map(function(x){return [esc(x.tipo),esc(x.nome),esc(x.cpf),esc(x.cargo||''),esc(x.admissao?String(x.admissao).slice(0,10):'')]}));
+  $('rp-ok').onclick=function(){c.ok(async function(){if(!$('rp-mes').value){c.aviso('Escolha o mês.',true);return}var r=await c.DB.reprocessarApuracao(c.EMP,$('rp-mes').value+'-01',$('rp-mot').value);r=Array.isArray(r)?r[0]:r;c.aviso('Resultado: '+(rot[r.resultado]||r.resultado)+'. DAS antes '+R(r.das_antes)+', depois '+R(r.das_depois)+'.');c.desenha()})};
+});
 })();
