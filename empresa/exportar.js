@@ -30,4 +30,23 @@ function csvPlano(plano,o){o=o||{};const sep=o.sep||';',dp=o.dePara||{};
 // Lê o de-para que o contador preencheu (a mesma planilha de csvPlano devolvida): {codigo_plataforma: codigo_no_seu_sistema}
 function lerDePara(txt){const out={},L=String(txt||'').replace(/^﻿/,'').split(/\r?\n/).filter(x=>x.trim()),sep=(L[0]||'').includes(';')?';':',';
   for(const l of L.slice(1)){const c=l.split(sep).map(x=>x.trim());if(c[0]&&c[1])out[c[0]]=c[1]}return out}
-if(typeof module!=='undefined')module.exports={csvLancamentos,csvPlano,lerDePara};
+// Alterdata Contábil, "Importação Personalizada – Texto" (leiaute PÚBLICO, ajuda.alterdata.com.br, lido em 28/11/2026): uma linha por lançamento, campos entre aspas separados por vírgula, 10 colunas:
+// A cód. lançamento automático, B conta débito, C conta crédito, D data (dd/mm/aaaa), E valor (vírgula decimal), F cód. histórico, G complemento, H centro de custo débito, I centro de custo crédito, J nº documento.
+// Lançamento múltiplo: uma linha por partida com o MESMO nº de documento (débitos = créditos). A Alterdata NÃO informa a codificação do arquivo nem quais colunas são obrigatórias: TESTE com um lote pequeno antes de importar tudo.
+// As contas saem pelo de-para (código do plano da Alterdata do escritório); sem de-para sai o código da plataforma e vai em "avisos".
+function txtAlterdata(lancamentos,plano,o){
+  o=o||{};const dp=o.dePara||{},de=o.de||'',ate=o.ate||'',histCod=o.codigoHistorico==null?'':String(o.codigoHistorico),avisos=[],linhas=[];
+  const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"',conta=k=>dp[k]||k;
+  const L=(lancamentos||[]).filter(l=>(!de||l.data>=de)&&(!ate||l.data<=ate)).sort((a,b)=>a.data<b.data?-1:a.data>b.data?1:a.id-b.id);
+  const semDePara=[...new Set(L.flatMap(l=>l.partidas.map(p=>p.conta)))].filter(k=>!dp[k]);
+  if(semDePara.length)avisos.push('sem de-para (saiu o código da plataforma): '+semDePara.join(', '));
+  avisos.push('A Alterdata não informa a codificação do arquivo nem as colunas obrigatórias: importe primeiro um lote pequeno.');
+  let td=0,tc=0;
+  for(const l of L){
+    const D=l.partidas.filter(p=>p.d>0),C=l.partidas.filter(p=>p.c>0),doc=String(l.id),hist=(l.historico||'').slice(0,200);
+    for(const p of l.partidas){td+=p.d;tc+=p.c}
+    if(D.length===1&&C.length===1&&D[0].d===C[0].c){linhas.push([ '',conta(D[0].conta),conta(C[0].conta),dBRx(l.data),vBR(D[0].d),histCod,hist,'','',doc].map(q).join(','));continue}
+    for(const p of l.partidas)linhas.push(['',p.d>0?conta(p.conta):'',p.c>0?conta(p.conta):'',dBRx(l.data),vBR(p.d||p.c),histCod,hist,'','',doc].map(q).join(','));
+  }
+  return {txt:linhas.join('\r\n')+(linhas.length?'\r\n':''),linhas:linhas.length,lancamentos:L.length,totalDebitos:td/100,totalCreditos:tc/100,fecha:td===tc,avisos}}
+if(typeof module!=='undefined')module.exports={csvLancamentos,csvPlano,lerDePara,txtAlterdata};
