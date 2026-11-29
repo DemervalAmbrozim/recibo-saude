@@ -568,6 +568,10 @@ function textoDias(lista,base){
   lista.forEach(d=>{const k=d.slice(0,7),u=g.at(-1);u&&u.k===k?u.dias.push(d.slice(8)):g.push({k,dias:[d.slice(8)]})});
   const partes=g.map((x,i)=>{const [a,m]=x.k.split('-'),nm=MESES_L[+m-1];return `${e(x.dias)} de ${nm[0].toUpperCase()+nm.slice(1)}${i===g.length-1||g[i+1].k.slice(0,4)!==a?` de ${a}`:''}`});
   return `${base||'Servicos de Fisioterapia'} ${lista.length>1?'nos dias':'no dia'} ${e(partes)}.`}
+// 28/11: o campo de dia(s) já vem com o dia e o mês do pagamento (dia/mês; o app sempre usou a data do pagamento quando o campo ficava vazio). Se ela não mexeu, acompanha a data; se escreveu outros dias, não sobrescreve.
+let diasAuto='';
+function diasAutoValor(){const d=$('data').value,novo=d?`${+d.slice(8,10)}/${+d.slice(5,7)}`:'',at=$('dias-s').value.trim();if(!at||at===diasAuto){$('dias-s').value=novo;diasAuto=novo}}
+function diasAutoTela(){diasAutoValor();diasPrevTela()}
 function diasPrevTela(){const r=diasSessoes($('dias-s').value,$('data').value),b=$('dias-prev');
   if(!$('data').value){b.hidden=true;return}b.hidden=false;
   if(!r.ok){b.innerHTML='<b>Confira os dias:</b> '+esc(r.msg);return}
@@ -624,6 +628,7 @@ $('f-at').onsubmit=async e=>{e.preventDefault();
   if(pn&&!$('pago').checked){avisa('Pacote se lança quando é pago. Marque "Já recebi o pagamento".',true);return}
   const dt0=$('data').value;
   const ds=diasSessoes($('dias-s').value,dt0);
+  if(ds.ok&&ds.lista.length===1&&ds.lista[0]===dt0)ds.lista=[]; // só o dia do pagamento (já vem preenchido): grava como sempre, sem p_dias
   if(!ds.ok){avisa(ds.msg,true);return}
   const r=pn?await sb.rpc('link_pacote',{tok:TOK,p_paciente:pac,p_data:$('data').value,p_valor:v,p_forma:$('forma').value,p_sessoes:pn})
     :await grava(ds.lista.length?'link_atendimento_dias':'link_atendimento',{tok:TOK,p_paciente:pac,p_data:$('data').value,p_valor:v,p_forma:$('forma').value,p_local:$('a-local').value||null,p_pago:$('pago').checked,...(ds.lista.length?{p_dias:ds.lista}:{})},{nome:(D.pacientes.find(x=>x.id===pac)||{}).nome});
@@ -631,7 +636,7 @@ $('f-at').onsubmit=async e=>{e.preventDefault();
   if(r.error){avisa(pn&&semRede(r.error)?'Pacote precisa de internet. Sem internet, lance a sessão como atendimento comum.':'Não consegui salvar. Confira a data e tente de novo.',true);return}
   if(r.fila){$('valor').value='';$('pago').checked=true;pagoTela();await carrega();$('pac').value=pac;contatoTela();avisa('Sem internet: guardado no celular. Vai sozinho quando a internet voltar.');return}
   if(pn){$('pac-n').value='';$('valor').value='';await carrega();posSalvo();avisa(`Pacote de ${pn} sessões salvo. Um recibo só, na data do pagamento.`);return}
-  posSalvo();const pg=$('pago').checked;$('dias-s').value='';diasPrevTela();$('valor').value='';$('pago').checked=true;pagoTela();await carrega();$('pac').value=pac;contatoTela();const cv=pg&&carneVencido(dt0);avisa(pg?(cv?`Atendimento salvo. Atenção: o Carnê-Leão deste mês venceu em ${cv.toLocaleDateString('pt-BR')}; se houver imposto, vai com multa e juros. Veja com o contador.`:'Atendimento salvo.'):'Salvo em "A receber". Marque quando o paciente pagar.');
+  posSalvo();const pg=$('pago').checked;$('dias-s').value='';diasAuto='';diasAutoTela();$('valor').value='';$('pago').checked=true;pagoTela();await carrega();$('pac').value=pac;contatoTela();const cv=pg&&carneVencido(dt0);avisa(pg?(cv?`Atendimento salvo. Atenção: o Carnê-Leão deste mês venceu em ${cv.toLocaleDateString('pt-BR')}; se houver imposto, vai com multa e juros. Veja com o contador.`:'Atendimento salvo.'):'Salvo em "A receber". Marque quando o paciente pagar.');
 };
 
 // ---------- Despesas ----------
@@ -767,7 +772,7 @@ $('b-zap').onclick=()=>{
 };
 
 const opCod=CONTAS.map(([c,n])=>`<option value="${c}">${n}</option>`).join('');$('d-cod').innerHTML=opCod;$('x-cod').innerHTML=opCod;
-$('data').value=$('d-data').value=hojeISO();{const d=new Date();d.setMonth(d.getMonth()-1);$('d-comp').value=iso(d).slice(0,7)}$('i-mes').value=$('d-mes').value=hojeISO().slice(0,7);$('o-regra').textContent=TIPOS.consultorio[2];
+$('data').value=$('d-data').value=hojeISO();diasAutoValor();{const d=new Date();d.setMonth(d.getMonth()-1);$('d-comp').value=iso(d).slice(0,7)}$('i-mes').value=$('d-mes').value=hojeISO().slice(0,7);$('o-regra').textContent=TIPOS.consultorio[2];
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 // Link válido primeiro; sem link, a conta logada; sem nenhum dos dois, o aviso com o caminho para entrar
 // PIN (supabase/014): o código do link vira uma chave deste aparelho depois do PIN; sem a função no banco, segue como antes
@@ -992,11 +997,11 @@ $('b-emp-dmed').onclick=async()=>{const r=await sb.rpc('link_exportar',{tok:TOK}
 
 // Valor em reais: aceita só números, vírgula e ponto (14/11)
 ['valor','d-valor'].forEach(id=>{const e=$(id);if(e)e.addEventListener('input',()=>{const v=e.value.replace(/[^\d.,]/g,'');if(v!==e.value)e.value=v})});
-['dias-s','data','pac-n','valor'].forEach(id=>{const e=$(id);if(e)e.addEventListener('input',diasPrevTela)});
+$('data').addEventListener('input',diasAutoTela);$('data').addEventListener('change',diasAutoTela);['dias-s','data','pac-n','valor'].forEach(id=>{const e=$(id);if(e)e.addEventListener('input',diasPrevTela)});
 
 $('pos-pedir').onclick=()=>{$('pos').hidden=true;$('b-zap').click();
   // 15/11: pedido registrado com relógio de 24 h (supabase/039); se a função ainda não existir, o zap segue normal
-  try{sb.rpc('link_pedir_recibo',{tok:TOK,p_obs:'Pedido pelo app: pedir o recibo agora',p_origem:'app'}).then(r=>{if(!r.error)avisa('Pedido registrado. Você recebe o recibo, ou o motivo de não termos conseguido, em no máximo 24 horas.');else{console.warn('[rs] pedir recibo',r.error);avisa('Não consegui registrar o pedido no app agora. O WhatsApp já foi aberto: mande a mensagem lá para garantir.',true)}})}catch(e){console.warn('[rs] pedir recibo',e)}};
+  try{sb.rpc('link_pedir_recibo',{tok:TOK,p_obs:'Pedido pelo app: pedir o recibo agora',p_origem:'app'}).then(r=>{if(!r.error)avisa('Pedido registrado'+(r.data&&r.data.referencia?' (ref. '+r.data.referencia+')':'')+'. Você recebe o recibo, ou o motivo de não termos conseguido, em no máximo 24 horas.');else{console.warn('[rs] pedir recibo',r.error);avisa('Não consegui registrar o pedido no app agora. O WhatsApp já foi aberto: mande a mensagem lá para garantir.',true)}})}catch(e){console.warn('[rs] pedir recibo',e)}};
 $('pos-ver').onclick=()=>{$('pos').hidden=true;document.querySelector('nav button[data-t=t-ini]').click();setTimeout(()=>$('i-pendcard').scrollIntoView({behavior:'smooth'}),150)};
 $('pos-fecha').onclick=()=>{$('pos').hidden=true};
 
@@ -1005,7 +1010,7 @@ async function recStatus(){try{const r=await sb.rpc('link_status_recibo',{tok:TO
   const f=d=>new Date(d).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
   const T={novo:'Pedido de recibo recebido',conversando:'Pedido de recibo em andamento',emitindo:'Emitindo o seu recibo',feito:'Recibo entregue',nao_consegui:'Ainda não conseguimos emitir',desistiu:'Pedido cancelado'};
   $('rec-t').textContent=T[x.situacao]||'Pedido de recibo';
-  $('rec-d').textContent=x.situacao==='feito'?'Entregue em '+f(x.entregue_em||x.criado_em)+'.':x.situacao==='nao_consegui'?'Motivo: '+(x.motivo||'—'):x.situacao==='desistiu'?'':'Entrega em no máximo 24 horas (até '+f(x.prazo_ate)+').';
+  $('rec-d').textContent=(x.legenda&&x.situacao!=='desistiu'?x.legenda+'. ':'')+(x.situacao==='feito'?(x.legenda?'':'Entregue em '+f(x.entregue_em||x.criado_em)+'.'):x.situacao==='nao_consegui'?'Motivo: '+(x.motivo||'—'):x.situacao==='desistiu'?'':'Entrega em no máximo 24 horas (até '+f(x.prazo_ate)+').'); // legenda com a referência: supabase/113
   $('rec-st').hidden=false}catch(e){console.warn('[rs] lancar.js:1004',e)}}
 
 // ===== 15/11 (supabase/041): serviços à parte e questionário do profissional =====
