@@ -519,15 +519,61 @@ async function lgpdTela(){const c=$('lg-card');if(!c)return;const r=await sb.fro
     return `<div class="item"><div><b>${esc(nome(x.profissional_id))}</b><div class="sub">${T[x.tipo]||esc(x.tipo)} · pedido em ${new Date(x.criado_em).toLocaleDateString('pt-BR')} · ${dias===null?'sem prazo':atraso?'<b>PRAZO ESTOURADO há '+(-dias)+' dia(s)</b>':'faltam '+dias+' dia(s)'}</div></div><button type="button" class="small" data-lgpd="${x.id}">Marcar atendido</button></div>`}).join(''):'<div class="sub">Nenhum pedido aberto.</div>'}
 async function pedTela(){lgpdTela();irEqTela();const f=$('adm-ped-filtro').value;let q=sb.from('pedidos').select('*').order('criado_em',{ascending:false}).limit(100);
   if(f==='aberto')q=q.in('situacao',['novo','conversando','emitindo']);const ft=($('adm-ped-tipo')||{}).value;if(ft)q=q.eq('tipo',ft);const r=await q;if(r.error){$('adm-ped-card').hidden=true;return}
+  if(f==='aberto'){const p=await sb.from('pedido_item').select('pedido_id').eq('situacao','emitido');const falta=[...new Set(((p&&p.data)||[]).map(i=>i.pedido_id))].filter(id=>id&&!r.data.some(x=>x.id===id));
+    if(falta.length){let q2=sb.from('pedidos').select('*').in('id',falta);if(ft)q2=q2.eq('tipo',ft);const mais=await q2;if(mais.data)r.data=r.data.concat(mais.data.filter(x=>!r.data.some(y=>y.id===x.id)))}}
+  await pedItens(r.data.filter(x=>x.tipo==='recibo').map(x=>x.id));
   const nome=id=>(PROFS.find(p=>p.id===id)||{}).nome||'(profissional)',op=v=>Object.entries(PSIT).map(([k,n])=>`<option value="${k}"${k===v?' selected':''}>${n}</option>`).join('');
   $('adm-ped').innerHTML=r.data.length?r.data.map(x=>`<div class="item"><div><b>${esc(nome(x.profissional_id))}</b><div class="meta">${PTIPO[x.tipo]} · pelo ${x.origem} · ${new Date(x.criado_em).toLocaleDateString('pt-BR')}</div>
       ${['recibo','nota'].includes(x.tipo)&&!['feito','nao_consegui','desistiu'].includes(x.situacao)?`<input data-motivo="${x.id}" placeholder="Se não conseguir: motivo e nova previsão (vai ao zap dela)" aria-label="Motivo" style="width:100%;margin-top:6px">`:''}${x.motivo?`<div class="meta">Motivo: ${esc(x.motivo)}</div>`:''}
       ${['recibo','nota'].includes(x.tipo)&&x.prazo_ate&&!['feito','nao_consegui','desistiu'].includes(x.situacao)?`<div class="meta"><b>${(()=>{const h=(new Date(x.prazo_ate)-Date.now())/36e5;return h<0?'PRAZO ESTOURADO há '+Math.ceil(-h)+' h':'Faltam '+Math.floor(h)+' h para o prazo'})()}</b> (até ${new Date(x.prazo_ate).toLocaleString('pt-BR')})</div>`:''}
       ${x.tipo==='servico'?`<div class="meta"><b>${esc(SERVNOME[x.servico]||x.servico||'')}</b>${x.valor!=null?' · '+brl(+x.valor):' · valor sob consulta'}${x.aceite_em?' · aceitou a condição em '+new Date(x.aceite_em).toLocaleDateString('pt-BR'):''}</div>${/^(apoio|redes)/.test(x.servico||'')?`<details class="meta" data-qprof="${x.profissional_id}"><summary>Ver o questionário dela</summary><div data-qbox="${x.profissional_id}" class="sub" style="white-space:pre-wrap">Carregando…</div></details>`:''}`:''}
       ${x.obs&&x.tipo==='suporte'?`<div class="meta" style="white-space:pre-wrap">${esc(x.obs)}</div>`+bibForm(x):''}
-      ${x.media?`<div class="meta">média ${brl(+x.media)}/mês · economia estimada ${brl(+x.economia||0)}/mês</div>`:''}</div>
+      ${x.media?`<div class="meta">média ${brl(+x.media)}/mês · economia estimada ${brl(+x.economia||0)}/mês</div>`:''}${pedItensHtml(x)}</div>
       <div><select data-ped="${x.id}" style="width:auto;padding:6px 8px" aria-label="Situação do pedido">${op(x.situacao)}</select></div></div>`).join('')
     :'<div class="sub">Nenhum pedido aberto.</div>'}
+// ---------- Itens do pedido (supabase/113): registrar a emissão com o PDF, recusar com motivo e mandar os PDFs pelo zap ----------
+const PIS={solicitado:'a emitir',emitido:'emitido, falta enviar',entregue:'entregue',recusado:'recusado'};
+let PITENS={},PFECH={};
+async function pedItens(ids){PITENS={};PFECH={};if(!ids.length)return;
+  const [i,f]=await Promise.all([sb.from('pedido_item').select('*').in('pedido_id',ids).order('data'),sb.from('pedido_fechamento').select('*').in('pedido_id',ids)]);
+  if(i.error){console.warn('[rs] itens do pedido',i.error);return}
+  (i.data||[]).forEach(x=>(PITENS[x.pedido_id]=PITENS[x.pedido_id]||[]).push(x));((f&&f.data)||[]).forEach(x=>PFECH[x.pedido_id]=x)}
+function pedItensHtml(x){const L=PITENS[x.id];if(!L)return '';const f=PFECH[x.id]||{},n=s=>L.filter(i=>s.includes(i.situacao)).length;
+  return `<div class="meta" style="margin-top:8px"><b>${esc(f.referencia||'')}</b> · ${n(['emitido','entregue'])} de ${L.length} emitidos · ${n(['recusado'])} recusado(s) · ${n(['entregue'])} entregue(s)${f.fechamento?' · '+esc(f.fechamento):''}</div>`
+    +L.map(i=>{const semPdf=i.tipo_documento==='recibo'&&(i.situacao==='solicitado'||(i.situacao==='emitido'&&!i.pdf_nome)),quem=esc(i.paciente);
+      return `<div data-pi="${i.id}" style="border-top:1px solid rgba(127,127,127,.3);padding:8px 0"><div>${quem} · ${dBR(i.data)} · ${brl(+(i.valor_emitido||i.valor))}</div>
+        <div class="meta">${PIS[i.situacao]||esc(i.situacao)}${i.pdf_nome?' · '+esc(i.pdf_nome):''}${i.motivo?' · '+esc(i.motivo):''}</div>
+        ${semPdf?`<input type="file" accept="application/pdf" data-pi-pdf="${i.id}" aria-label="PDF do recibo de ${quem}" style="width:100%;margin-top:4px">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px"><input data-pi-valor="${i.id}" inputmode="decimal" placeholder="Valor emitido, só se for outro" aria-label="Valor emitido de ${quem}" style="width:15em"><button type="button" class="small" data-pi-emitir="${i.id}">Registrar emissão</button></div>`:''}
+        ${i.situacao==='solicitado'?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px"><input data-pi-motivo="${i.id}" placeholder="Motivo da recusa (ela recebe)" aria-label="Motivo da recusa de ${quem}" maxlength="300" style="flex:1;min-width:12em"><button type="button" class="small" data-pi-recusar="${i.id}">Recusar</button></div>`:''}</div>`}).join('')
+    +(L.some(i=>i.situacao==='emitido'&&i.pdf_nome)?`<button type="button" class="small" data-pi-enviar="${x.id}" style="margin-top:6px">Enviar os PDFs pelo zap</button><div class="meta">Vão os PDFs guardados do mês desta profissional.</div>`:'')}
+const piCampo=(k,id)=>document.querySelector(`[data-pi-${k}="${id}"]`);
+async function piEmitir(i){const f=piCampo('pdf',i.id).files[0];if(!f){avisa('Escolha o PDF do recibo deste item.',true);return}
+  if(!/\.pdf$/i.test(f.name)){avisa('O arquivo precisa ser PDF.',true);return}
+  const txt=piCampo('valor',i.id).value.trim(),v=txt?(txt.includes(',')?num(txt):Number(txt)):null;
+  if(txt&&!(v>0)){avisa('Valor emitido inválido. Escreva como 180,00.',true);return}
+  const nome=f.name.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w.\-]+/g,'_').slice(-200),mes=i.data.slice(0,7);
+  // dois itens com o mesmo nome de arquivo no mesmo mês: o segundo apagaria o PDF do primeiro
+  const rep=await sb.from('pedido_item').select('id,data').eq('profissional_id',i.profissional_id).eq('pdf_nome',nome);
+  if(falhou(rep,'conferir o nome do PDF'))return;
+  if((rep.data||[]).some(o=>o.id!==i.id&&String(o.data).slice(0,7)===mes)){avisa('Outro recibo deste mês já usa o arquivo '+nome+'. Renomeie o PDF e escolha de novo.',true);return}
+  const u=await sb.storage.from('recibos').upload(`${i.profissional_id}/${mes}/${nome}`,f,{upsert:true,contentType:'application/pdf'});
+  if(falhou(u,'guardar o PDF'))return;
+  const r=await sb.rpc('pedido_item_emitir',{p_item:i.id,p_pdf_nome:nome,p_valor_emitido:v});
+  if(falhou(r,'registrar a emissão (o PDF ficou guardado)'))return;
+  // a tela do fechamento já pode estar com esta profissional: marca o atendimento como emitido para não entrar em outro lote
+  if(i.atendimento_id){const a=await sb.from('atendimentos').select('id,lote_id').eq('id',i.atendimento_id).maybeSingle(),x=S.at.find(y=>y.id===i.atendimento_id);if(x&&a.data&&a.data.lote_id)x.lote_id=a.data.lote_id}
+  await pedTela();avisa('Emissão registrada.')}
+async function piRecusar(i){const m=piCampo('motivo',i.id).value.trim();if(m.length<5){avisa('Escreva o motivo da recusa.',true);return}
+  if(falhou(await sb.rpc('pedido_item_recusar',{p_item:i.id,p_motivo:m}),'recusar o item'))return;await pedTela();avisa('Item recusado com o motivo.')}
+async function piEnviar(pid){const L=(PITENS[pid]||[]).filter(i=>i.situacao==='emitido'&&i.pdf_nome);if(!L.length)return;
+  let n=0,ensaio=false;for(const mes of [...new Set(L.map(i=>i.data.slice(0,7)))]){const r=await sb.functions.invoke('zap',{body:{acao:'pdfs',prof:L[0].profissional_id,mes}});
+    if(r.error||!r.data||r.data.erro||r.data.motivo){avisa('O envio falhou: '+((r.data&&(r.data.erro||r.data.motivo))||'sem resposta'),true);return}
+    ensaio=ensaio||!!r.data.ensaio;n+=r.data.enviados||0}
+  await pedTela();avisa(ensaio?'WhatsApp oficial ainda não ligado: nada foi enviado e os itens seguem como "falta enviar".':`Enviados ${n} PDF(s) pelo WhatsApp.`)}
+document.addEventListener('click',async e=>{const b=e.target,d=b.dataset||{},id=d.piEmitir||d.piRecusar,item=id&&Object.values(PITENS).flat().find(i=>i.id===id);
+  if(!item&&!d.piEnviar)return;b.disabled=true;
+  try{if(d.piEnviar)await piEnviar(d.piEnviar);else if(d.piEmitir)await piEmitir(item);else await piRecusar(item)}finally{b.disabled=false}});
 $('adm-ped-filtro').onchange=pedTela;if($('adm-ped-tipo'))$('adm-ped-tipo').onchange=pedTela;
 // Biblioteca do zap (reunião Daniel 31/10, itens 18-19, supabase/028): a resposta aprovada aqui passa a valer no zap para todas.
 // Pergunta nova ("Biblioteca nova") é preparada com a fonte; uma pessoa aprova. Nada vai à cliente só com a IA.
@@ -583,7 +629,7 @@ document.addEventListener('change',e=>{const t=e.target.dataset||{};
     // SLA 24 h (supabase/039): "feito" grava a entrega; "não consegui" exige o motivo, que a profissional recebe no zap
     if(v==='feito')u.entregue_em=new Date().toISOString();
     if(v==='nao_consegui'){const m=(document.querySelector(`[data-motivo="${t.ped}"]`)||{}).value||'';if(m.trim().length<5){avisa('Escreva o motivo antes (ex.: Receita fora do ar, previsão amanhã 10h).',true);pedTela();return}u.motivo=m.trim()}
-    sb.from('pedidos').update(u).eq('id',t.ped).then(r=>{if(!falhou(r,'mudar o pedido')){avisa('Pedido: '+PSIT[v]+'.');pedTela()}});return}
+    sb.from('pedidos').update(u).eq('id',t.ped).then(r=>{if(r.error&&/pedido nao fecha/.test(r.error.message||'')){avisa('Este pedido ainda não fecha: registre a emissão ou a recusa de cada item abaixo.',true);pedTela();return}if(!falhou(r,'mudar o pedido')){avisa('Pedido: '+PSIT[v]+'.');pedTela()}});return}
 });
 $('b-convidar').onclick=async()=>{const em=$('cv-email').value.trim();if(!mailOk(em)){avisa('E-mail inválido.',true);return}
   const r=await sb.rpc('convidar',{p_email:em,p_papel:$('cv-papel').value});if(falhou(r,'convidar'))return;
