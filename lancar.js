@@ -5,6 +5,7 @@ const sb = supabase.createClient(CONFIG.url, CONFIG.chave);
 const ZAP = '5527999712727'; // WhatsApp da Lado a Lado Saúde até o produto ir ao mercado (decisão de 17/10/2026)
 const guarda={get(){try{return localStorage.getItem('rs_tok')||''}catch(e){return ''}},set(t){try{localStorage.setItem('rs_tok',t)}catch(e){}}};
 let TOK = location.hash.slice(1).replace(/^t=/, '') || guarda.get();
+let ABRE_NOVO=/[?&]novo(=|&|$)/.test(location.search);
 const $=id=>document.getElementById(id);
 const so=s=>String(s||'').replace(/\D/g,'');
 const brl=n=>(+n).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
@@ -74,6 +75,7 @@ async function carrega(){
   if(TOK)guarda.set(TOK);if(location.hash)history.replaceState(null,'',location.pathname);
   if(!off)contaTela();
   $('nome').textContent=D.nome||'Lado a Lado Saúde';$('nav').hidden=false;
+  if(ABRE_NOVO){ABRE_NOVO=false;setTimeout(()=>document.querySelector('nav button[data-t=t-lan]').click())} // 29/11: botão "Abrir formulário" do WhatsApp
   if(!document.querySelector('section:not([hidden])'))mostra('t-ini');
   telaIni();telaLan();telaDesp();telaAg();pacotesTela();indTela();irAnos();
   if(!off&&!window.__planoNuvem){window.__planoNuvem=1;planoNuvem()}
