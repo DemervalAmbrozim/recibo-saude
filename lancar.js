@@ -211,7 +211,7 @@ $('b-meus-rec').onclick=async()=>{const box=$('meus-rec'),b=$('b-meus-rec');b.di
     const pdfs=f.ok?((await f.json()).pdfs||[]):null;
     if(pdfs===null){box.textContent='Não consegui abrir agora. Tente de novo daqui a pouco ou escreva "recibos" no WhatsApp.'}
     else if(!pdfs.length){box.textContent='Ainda não há recibos emitidos. Quando houver, eles aparecem aqui.'}
-    else{const por={};pdfs.forEach(p=>{const m=(String(p.nome).match(/ - (\d{2})-(\d{4}) - /)||[]);const k=m[2]?m[2]+'-'+m[1]:'0000-00';(por[k]=por[k]||[]).push(p)});
+    else{const por={};pdfs.forEach(p=>{const m=(String(p.nome).replace(/_+/g,' ').match(/ - (\d{2})-(\d{4}) - /)||[]);const k=m[2]?m[2]+'-'+m[1]:'0000-00';(por[k]=por[k]||[]).push(p)});
       box.innerHTML=Object.keys(por).sort().reverse().map(k=>`<div class="item"><b>${k==='0000-00'?'Outros':k.split('-').reverse().join('/')}</b></div>`+por[k].map(p=>`<div class="item"><div>${esc(String(p.nome).replace(/\.pdf$/i,'').replace(/^recibos?\/.*\//i,''))}</div><a class="small" href="${esc(p.url)}" target="_blank" rel="noopener" download>Baixar</a></div>`).join('')).join('')}}
   catch(e){box.textContent='Não consegui abrir agora. Tente de novo.'}
   b.disabled=false};
@@ -778,6 +778,8 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(
 // PIN (supabase/014): o código do link vira uma chave deste aparelho depois do PIN; sem a função no banco, segue como antes
 let PIN='';
 async function partida(){const r=await sb.rpc('link_pin_estado',{tok:TOK});
+  // 29/11: link ou chave de aparelho que não vale mais, com a pessoa logada por e-mail: esquece o código guardado e abre a conta dela
+  if(!r.error&&r.data&&r.data.estado==='invalido'){const s=await sb.auth.getSession();if(s.data.session){guarda.set('');TOK='';return carrega()}}
   if(r.error||!r.data||['aparelho','invalido'].includes(r.data.estado))return carrega();
   PIN=r.data.estado;$('pin').hidden=false;$('l-pin-2').hidden=PIN!=='criar';$('pin-2').required=PIN==='criar';
   $('pin-tit').textContent=PIN==='criar'?'Crie seu PIN':'Digite seu PIN';
