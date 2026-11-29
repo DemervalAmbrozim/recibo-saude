@@ -2,6 +2,14 @@
 // Regra: nada de dado clínico de paciente. Erros do banco viram frases em português. RLS e permissões moram no banco; aqui só chamamos.
 // Rascunho: o SQL 048 só existe no PC até o "pode publicar" da frente Empresa; sem ele, o banco real responde "função não existe" e a tela mostra o aviso certo.
 const ERROS_PJ_EXTRA={
+ 'so o contador confere conta':'Só o contador confere conta.',
+ 'a conferencia so avanca':'A conferência só avança. Para voltar a data, reabra a conta com um motivo.',
+ 'reabrir exige uma data anterior':'Para reabrir, escolha uma data anterior à da conferência atual.',
+ 'nao aceita lancamento nessa data':'Essa conta já foi conferida até essa data e não aceita lançamento nela. Reabra a conta, com motivo, se for preciso.',
+ 'conferencia de conta nao se altera nem se apaga':'O histórico das conferências não se altera nem se apaga.',
+ 'so o contador define a conta da rubrica':'Só o contador define a conta da rubrica.',
+ 'conta fora do plano da empresa':'Essa conta não está no plano da empresa.',
+ 'rubrica nao cadastrada na empresa':'Rubrica não cadastrada na empresa.',
  'so a equipe le o checklist':'Só a equipe lê o checklist de virada.',
  'so a equipe marca o checklist':'Só a equipe marca o checklist de virada.',
  'so a equipe desfaz o checklist':'Só a equipe desfaz o checklist de virada.',
@@ -360,6 +368,11 @@ function criaDados(sb){
     async viradaStatus(ano){return ck(await sb.rpc('pj_virada_status',{p_ano:+ano}))||[]},
     async viradaMarcar(ano,codigo,obs){return ck(await sb.rpc('pj_virada_marcar',{p_ano:+ano,p_codigo:codigo,p_obs:obs||null}))},
     async viradaDesfazer(ano,codigo){return ck(await sb.rpc('pj_virada_desfazer',{p_ano:+ano,p_codigo:codigo}))},
+    async folhaSemConta(emp,mes){return ck(await sb.rpc('pj_folha_sem_conta',{emp,p_mes:primeiroDia(mes)}))||[]},
+    async folhaConferencia(emp,mes){const r=ck(await sb.rpc('pj_folha_conferencia',{emp,p_mes:primeiroDia(mes)}));return Array.isArray(r)?r[0]||null:r},
+    async definirContaRubrica(emp,codigo,conta){return ck(await sb.rpc('pj_definir_conta_rubrica',{emp,p_codigo:codigo,p_conta:conta}))},
+    async conferirConta(emp,conta,ate,motivo,reabrir){return ck(await sb.rpc('pj_conferir_conta',{emp,p_conta:conta,p_ate:ate,p_motivo:motivo||null,p_reabrir:!!reabrir}))},
+    async contasConferidas(emp){return ck(await sb.from('pj_conta_conferida').select('id,conta,ate,motivo,reabertura,criado_em').eq('empresa_id',emp).order('id',{ascending:false}))||[]},
     async registrarNota(emp,nota,itens){return ck(await sb.rpc('pj_registrar_nota',{emp,p_nota:nota,p_itens:itens}))},
     async cancelarNota(emp,documento,motivo){await ck(await sb.rpc('pj_cancelar_documento',{emp,p_documento:documento,p_motivo:String(motivo||'')}));return true},
     async definirRegimeSimples(emp,ano,regime){await ck(await sb.rpc('pj_definir_regime_simples',{emp,p_ano:+ano,p_regime:regime}));return true},
