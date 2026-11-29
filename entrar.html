@@ -99,15 +99,18 @@ a{color:var(--accent)}
 
   <!-- 1. E-MAIL: entra por link no e-mail, sem senha -->
   <form id="e-email" class="card" hidden>
-    <h2>Entrar ou criar sua conta</h2>
-    <div class="sub">Já é cliente? Entre com o e-mail do seu cadastro. Primeira vez? Também começa aqui: depois do e-mail você faz o cadastro, em 1 minuto. Chega um link de acesso, sem senha. Pelo celular, toque no link. Pelo computador, digite o código de 6 números que chega no mesmo e-mail.</div>
+    <h2>Entre com o seu e-mail</h2>
+    <div class="sub">Sem senha. Serve para quem já é cliente e para quem está chegando.</div>
+    <ol class="sub" style="margin:0;padding-left:20px;display:grid;gap:4px"><li>Escreva o seu e-mail.</li><li>Toque em <b>Receber e-mail de acesso</b>.</li><li>Abra o e-mail e toque no link, ou digite aqui o código de 6 números.</li></ol>
     <label>E-mail <input id="email" type="email" autocomplete="email" required></label>
-    <div class="sub">Use o e-mail que você abre no celular. O <b>Gmail</b> é o mais prático: liga com a sua Agenda do Google (as consultas viram lançamentos) e serve para o Instagram profissional. Não tem Gmail? Siga com o seu e-mail; a Lado a Lado Saúde cria o Gmail com você na conversa de boas-vindas. Use um e-mail só seu: quem abre o seu e-mail consegue entrar no app.</div>
-    <button class="pri" type="submit">Receber link de acesso</button>
+    <div class="sub">Use um e-mail só seu: quem abre o seu e-mail entra na sua conta.</div>
+    <button class="pri" type="submit">Receber e-mail de acesso</button>
     <div class="msg" id="email-ok" hidden></div>
     <div id="cod-box" hidden><label>Código de 6 números do e-mail (a forma mais fácil no computador) <input id="cod" style="font-size:22px;letter-spacing:6px;text-align:center" inputmode="numeric" autocomplete="one-time-code" maxlength="8" pattern="[0-9]*"></label>
       <button type="button" id="b-cod">Entrar com o código</button></div>
-    <div class="sub">Primeira vez? Você testa grátis, sem cartão: 7 dias, em qualquer plano. Dúvida? <a href="https://wa.me/5527999712727?text=Ol%C3%A1!%20Quero%20saber%20do%20Recibo%20Sa%C3%BAde.">Fale com a Lado a Lado Saúde pelo WhatsApp</a>.</div>
+    <div class="sub">Primeira vez? Depois do e-mail vem o cadastro (1 minuto). <b>7 dias grátis, sem cartão.</b></div>
+    <details class="sub"><summary style="min-height:44px;display:flex;align-items:center;cursor:pointer">Qual e-mail usar?</summary>De preferência o Gmail: dá para ligar a sua Agenda do Google e as consultas viram lançamentos. Não tem? Use o seu; criamos um Gmail com você na conversa de boas-vindas.</details>
+    <div class="sub">Dúvida? <a href="https://wa.me/5527999712727?text=Ol%C3%A1!%20Quero%20saber%20do%20Recibo%20Sa%C3%BAde.">Fale com a gente no WhatsApp</a>.</div>
   </form>
 
   <!-- 2. CADASTRO: só no primeiro acesso -->

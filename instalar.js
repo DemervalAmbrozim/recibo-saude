@@ -7,7 +7,7 @@
   const ios=/iphone|ipad|ipod/i.test(navigator.userAgent),cel=ios||/android/i.test(navigator.userAgent);
   const box=document.createElement('section');box.className='card';box.id='instalar';box.hidden=true;
   box.innerHTML=`<div class="head"><h2>Instale o app no celular</h2><button type="button" class="small" id="ins-nao">Agora não</button></div>
-    <div class="sub" id="ins-txt">Fica um ícone na tela inicial e abre direto, sem procurar o site. Não ocupa espaço: é o mesmo sistema, com os mesmos dados.</div>
+    <div class="sub" id="ins-txt">Cria um ícone na tela inicial. É um toque e você já está no app.</div>
     <button type="button" class="pri" id="ins-sim" hidden>Instalar o app</button>`;
   const cab=document.querySelector('main>header');(cab?cab.after(box):document.body.prepend(box));
   const txt=box.querySelector('#ins-txt'),sim=box.querySelector('#ins-sim');let pedido=null;

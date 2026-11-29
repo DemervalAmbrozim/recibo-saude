@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-1b99spuQ4hV8Qu5ZB/PeCWuvsrnSoHaEzewfyJc1dvM=' 'sha256-SENDvZAqNSMDk7TGQrAW5g3vA4zsWK5SQsFAZLUq4R4=' 'sha256-BPrw50gvdxzfQfDwIGu/ro4TKcgnWKknxmHztXejf5A=' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://yfcogdqahsmaynyggqnk.supabase.co; connect-src 'self' https://yfcogdqahsmaynyggqnk.supabase.co wss://yfcogdqahsmaynyggqnk.supabase.co; font-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-cECcl1pO7fqS485HhPw4VFYhWeYwN9VF/WjPhQmviq8=' 'sha256-SENDvZAqNSMDk7TGQrAW5g3vA4zsWK5SQsFAZLUq4R4=' 'sha256-BPrw50gvdxzfQfDwIGu/ro4TKcgnWKknxmHztXejf5A=' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://yfcogdqahsmaynyggqnk.supabase.co; connect-src 'self' https://yfcogdqahsmaynyggqnk.supabase.co wss://yfcogdqahsmaynyggqnk.supabase.co; font-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Lado a Lado Saúde: recibo do Receita Saúde e Carnê-Leão pelo WhatsApp</title>
 <meta name="description" content="Recibo do Receita Saúde, Carnê-Leão e lembretes pelo WhatsApp para fisioterapeutas, psicólogos e profissionais da saúde. teste grátis, sem cartão.">
@@ -39,6 +39,7 @@ a{color:var(--accent)}
 .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;display:grid;gap:8px;align-content:start;min-width:0}
 .n{font-weight:700;color:var(--accent);font-size:14px}
+.zapfig{display:grid;gap:12px;max-width:440px;width:100%;min-width:0;justify-self:center}.zapfig img{display:block;width:100%;height:auto;border-radius:16px}
 .plano.destaque{border:2px solid var(--accent)}
 .preco{font-size:32px;font-weight:700;font-variant-numeric:tabular-nums}
 .preco small{font-size:15px;color:var(--muted);font-weight:500}
@@ -54,7 +55,14 @@ summary{cursor:pointer;font-weight:600}
 .conta{display:grid;gap:10px}
 .conta label{display:grid;gap:4px;font-weight:600;font-size:14px}
 .conta input{font:inherit;font-size:max(16px,1em);padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);font-variant-numeric:tabular-nums}
-.res{font-size:15px}
+.res{font-size:15px;display:grid;gap:10px}
+.sim-tag{justify-self:start;background:var(--accent);color:var(--card);font-size:12px;font-weight:700;border-radius:99px;padding:4px 10px}
+.sim-v{display:flex;align-items:center;gap:8px;font-size:22px}.conta .sim-v input{font-size:24px;font-weight:700;width:100%;min-width:0}
+.conta input[type=range]{padding:0;border:0;background:none;height:44px;accent-color:var(--accent)}
+.sim-l{border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:8px}.sim-l>div{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.sim-l strong{display:block}.sim-l small{display:block;color:var(--muted);font-size:12px;font-weight:400}.sim-l>div>b{text-align:right;white-space:nowrap}
+.sim-l i{display:block;height:10px;border-radius:99px;background:var(--muted);transition:width .25s}.sim-l.melhor{border:2px solid var(--accent)}.sim-l.melhor i{background:var(--accent)}
+.sim-d{background:var(--soft);border-radius:12px;padding:14px;text-align:center}.sim-d small,.sim-d span{display:block}.sim-d small{color:var(--muted);font-size:13px}.sim-d span{margin-top:6px;font-weight:600}
 .res b{font-size:22px;color:var(--accent);font-variant-numeric:tabular-nums}
 ol.passos{margin:6px 0;padding-left:20px;display:grid;gap:4px}
 @media (max-width:760px){.cnpj{grid-template-columns:1fr}}
@@ -99,6 +107,8 @@ nav.indice a{display:inline-flex;align-items:center;padding:0 6px}
 @keyframes alvo{0%{background:rgba(31,169,113,.28)}100%{background:transparent}}
 @media (prefers-reduced-motion:reduce){:target{animation:none}}
 </style>
+<style>/* 28/11: o botão da empresa sumia no fundo escuro */
+.fecha .acoes-f .cta.sec{color:#fff!important;border:2px solid #7be0bd!important;background:transparent!important}</style>
 </head>
 <body>
 <main>
@@ -112,28 +122,13 @@ nav.indice a{display:inline-flex;align-items:center;padding:0 6px}
       <a class="cta" data-cta="venda-testar" href="entrar.html">Testar grátis</a>
       <p class="sub" style="font-size:14px;margin-top:10px">Sem cartão. Cancela quando quiser.</p>
     </div>
-    <div class="chat" aria-label="Exemplo de conversa no WhatsApp">
-      <div class="b eu">lançar</div>
-      <div class="b nos">Lançar atendimento (1 de 4) · Qual paciente?
-Ana Souza · Maria Silva · + Incluir nova</div>
-      <div class="b eu">Maria Silva</div>
-      <div class="b nos">(2 de 4) Qual o valor? · R$ 180,00 (o último)</div>
-      <div class="b eu">R$ 180,00</div>
-      <div class="b nos">(3 de 4) Como pagou? · Pix · Dinheiro · Cartão</div>
-      <div class="b eu">Pix</div>
-      <div class="b nos">(4 de 4) Quando foi? · Hoje · Ontem</div>
-      <div class="b eu">Hoje</div>
-      <div class="b nos">Confere o lançamento?
-Maria Silva · R$ 180,00 · Pix · hoje
-1. Sim, gravar · 2. Corrigir</div>
-      <div class="b eu">Sim, gravar</div>
-      <div class="b nos">✅ Gravado. No mês: R$ 4.320,00 em 24.</div>
-      <div class="b eu">quanto vou pagar de imposto?</div>
-      <div class="b nos">Carnê-Leão estimado de outubro: R$ 126,42, vence 30/11. A Lado a Lado Saúde manda o DARF pronto.</div>
+    <div class="zapfig">
+      <img src="empresa/img/venda-zap-lancar-v3.webp" width="440" height="550" decoding="async" alt="WhatsApp: ela escreve João 180 pix, confere, responde 1 e o lançamento é gravado">
+      <img src="empresa/img/venda-zap-mes-v3.webp" width="440" height="550" loading="lazy" decoding="async" alt="WhatsApp: ela pede o resumo e vê o recebido no mês, o que falta receber e o Carnê-Leão">
     </div>
   </section>
   <section class="areas7" aria-label="Áreas da saúde atendidas"><p class="t">Para profissionais de 6 áreas da saúde</p><div class="tr"><figure><img src="empresa/img/retrato-fisioterapia.webp" alt="Ilustração: profissional de fisioterapia" width="448" height="576" loading="lazy" decoding="async"><figcaption>Fisioterapia</figcaption></figure><figure><img src="empresa/img/retrato-psicologia.webp" alt="Ilustração: profissional de psicologia" width="448" height="576" loading="lazy" decoding="async"><figcaption>Psicologia</figcaption></figure><figure><img src="empresa/img/retrato-fonoaudiologia.webp" alt="Ilustração: profissional de fonoaudiologia" width="448" height="576" loading="lazy" decoding="async"><figcaption>Fonoaudiologia</figcaption></figure><figure><img src="empresa/img/retrato-terapia-ocupacional.webp" alt="Ilustração: profissional de terapia ocupacional" width="448" height="576" loading="lazy" decoding="async"><figcaption>Terapia ocupacional</figcaption></figure><figure><img src="empresa/img/retrato-medicina.webp" alt="Ilustração: profissional de medicina" width="448" height="576" loading="lazy" decoding="async"><figcaption>Medicina</figcaption></figure><figure><img src="empresa/img/retrato-odontologia.webp" alt="Ilustração: profissional de odontologia" width="448" height="576" loading="lazy" decoding="async"><figcaption>Odontologia</figcaption></figure></div></section>
-  <section class="confia" aria-label="Por que confiar"><span><a href="termos.html">Teste sem cartão: 7 dias</a></span><span><a href="seguranca.html">Contador responsável confere</a></span><span>Nenhum dado clínico: só o necessário para recibo, nota e impostos</span></section>
+  <section class="confia" aria-label="Por que confiar"><span><a href="termos.html">Teste sem cartão: 7 dias</a></span><span>Nenhum dado clínico: só o necessário para recibo, nota e impostos</span></section>
   <nav class="aqui" aria-label="Nesta página"><a href="#como">Como funciona</a><a href="#planos">Planos</a><a href="#servicos">Serviços à parte</a><a href="#cnpj">Abrir CNPJ</a><a href="#quem">Quem está por trás</a><a href="#perguntas">Perguntas</a><a href="#comecar">Começar</a></nav>
 
   <section>
@@ -219,12 +214,14 @@ Maria Silva · R$ 180,00 · Pix · hoje
           <p class="sub" style="font-size:13px">Taxas públicas (Junta Comercial, prefeitura, conselho e certificado digital) são pagas por você, com o valor mostrado antes: em 2026, cerca de R$ 1.000 a R$ 1.500 na Grande Vitória.</p></div>
       </div>
       <form class="card conta" id="f-conta">
-        <h3>Faça a conta</h3>
-        <label>Quanto você recebe por mês, em média? <input id="cj-rec" inputmode="decimal" placeholder="ex.: 6.000" autocomplete="off"></label>
-        <label style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" id="cj-20" style="width:auto"> Contribuo ao INSS pelo plano de 20% (sem marcar: plano simplificado de 11%)</label>
-        <label>Despesas do seu trabalho por mês (aluguel, contas) <input id="cj-desp" inputmode="decimal" placeholder="ex.: 800" autocomplete="off"></label>
-        <div class="res" id="cj-res" aria-live="polite"><span class="sub">Digite a sua média para ver a estimativa.</span></div>
-        <p class="sub" style="font-size:13px">Estimativa de 2026: INSS e Carnê-Leão como pessoa física × Simples Nacional (Anexo III, pró-labore de 28%) com contador. Não conta o ISS. É uma conta para conversar: quem decide o regime é você com o contador.</p>
+        <span class="sim-tag">Simulação na hora</span>
+        <h3>Quanto você pagaria: CPF ou CNPJ?</h3>
+        <label>Quanto você recebe por mês? <span class="sim-v">R$ <input id="cj-rec" inputmode="decimal" value="12.000" autocomplete="off"></span></label>
+        <input type="range" id="cj-faixa" min="3000" max="40000" step="500" value="12000" aria-label="Arraste para mudar o valor recebido por mês">
+        <label>Despesas do trabalho por mês (aluguel, contas) <span class="sim-v">R$ <input id="cj-desp" inputmode="decimal" value="800" autocomplete="off"></span></label>
+        <label style="display:flex;gap:10px;align-items:center;font-weight:400;min-height:44px"><input type="checkbox" id="cj-20" style="width:22px;height:22px"> Pago INSS de 20% (desmarcado: 11%)</label>
+        <div class="res" id="cj-res" aria-live="polite"></div>
+        <details class="sub" style="font-size:13px"><summary style="min-height:44px;display:flex;align-items:center;cursor:pointer">Como calculamos</summary>Estimativa de 2026: INSS e Carnê-Leão como pessoa física × Simples Nacional (Anexo III, pró-labore de 28%) com contador. Não conta o ISS. É uma conta para conversar: quem decide o regime é você com o contador.</details>
       </form>
     </div>
   </section>
@@ -239,8 +236,8 @@ Maria Silva · R$ 180,00 · Pix · hoje
 
   <section id="quem">
     <h2>Quem está por trás</h2>
-    <p class="sub"><b>Demerval Júnior Ambrozim</b> é administrador de empresas, com mais de duas décadas em gestão financeira, planejamento, controladoria, fluxo de caixa e governança, junto a diretorias, gestores e equipes. Na Lado a Lado Saúde essa experiência vira um método simples: controlar o que entra e o que sai, emitir o recibo no prazo e decidir com a conta na mão.</p>
-    <p class="sub">Um <b>contador e uma equipe de contabilidade</b> são os responsáveis técnicos a partir do plano Essencial: respondem pela regra do Carnê-Leão, pela nota fiscal da mensalidade e pela abertura de CNPJ. Uma equipe de produto e tecnologia, com vivência em saúde digital, cuida do app e olha o produto com os olhos de quem usa. E profissionais fundadoras constroem o serviço junto, a partir do uso real. O app, o WhatsApp e a automação fazem o trabalho repetitivo, e nada vai ao Receita Saúde ou ao ar sem a conferência de uma pessoa da equipe.</p>
+    <p class="sub"><b>Demerval Júnior Ambrozim</b>, administrador de empresas, com mais de duas décadas em gestão financeira.</p>
+    <p class="sub">Nada vai ao Receita Saúde sem a conferência de uma pessoa. <a href="seguranca.html">Saiba mais</a></p>
   </section>
 
   <section id="compromissos">
@@ -284,7 +281,7 @@ Maria Silva · R$ 180,00 · Pix · hoje
     <div class="avs-f" aria-hidden="true"><img src="empresa/img/avatar-medicina.webp" alt="" width="160" height="160" loading="lazy" decoding="async"><img src="empresa/img/avatar-odontologia.webp" alt="" width="160" height="160" loading="lazy" decoding="async"><img src="empresa/img/card-fisio.webp" alt="" width="320" height="320" loading="lazy" decoding="async"><span>Para profissionais da saúde que querem tempo de volta</span></div>
     <div class="acoes-f"><a class="cta grande-cta" data-cta="fecha-principal" href="entrar.html">Começar como autônomo(a)</a><a class="cta sec" href="empresa/index.html">Começar com a minha empresa</a></div>
     <p class="sub peq-f">Prefere conversar antes? <a href="https://wa.me/5527999712727">Chame no WhatsApp 27 99971-2727</a></p>
-    <p class="conf-f"><span>✓ Contador responsável confere</span><span>✓ Nenhum dado clínico</span><span>✓ <a href="termos.html">Você cancela quando quiser (veja os termos)</a></span></p>
+    <p class="conf-f"><span>✓ Nenhum dado clínico</span><span>✓ <a href="termos.html">Você cancela quando quiser (veja os termos)</a></span></p>
   </section>
 </main>
 <footer>Lado a Lado Saúde é um serviço da Assessoria Lado a Lado Ltda · CNPJ 34.114.180/0001-54 · WhatsApp 27 99971-2727 · <a href="termos.html">Termos e privacidade</a> · <a href="seguranca.html">Segurança e quem está por trás</a></footer>
@@ -305,12 +302,16 @@ fetch(CONFIG.url+'/rest/v1/planos?select=codigo,mensal',{headers:{apikey:CONFIG.
 // Conta PF × CNPJ: a mesma regra do app (cnpjAviso, regras.js), com 3 meses iguais à média digitada
 const numBR=v=>parseFloat(String(v).replace(/[^\d,.]/g,'').replace(/\./g,'').replace(',','.'))||0;
 function conta(){const R=numBR(document.getElementById('cj-rec').value),dp=numBR(document.getElementById('cj-desp').value),el=document.getElementById('cj-res');
-  if(!(R>0)){el.innerHTML='<span class="sub">Digite a sua média para ver a estimativa.</span>';return}
+  if(!(R>0)){el.innerHTML='<span class="sub">Digite o valor para ver a simulação.</span>';return}
   const ms=['2026-07-15','2026-08-15','2026-09-15'],c=cnpjAviso(ms.map(d=>({data:d,valor:R})),dp>0?ms.map(d=>({data:d,valor:dp,codigo:'P10.01.00002'})):[],'2026-10',document.getElementById('cj-20').checked);
-  const B=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0});
-  el.innerHTML=c.eco>0?`Pessoa física: cerca de <b>${B(c.pf)}</b> por mês de INSS e Carnê-Leão.<br>CNPJ no Simples, com contador: cerca de <b>${B(c.cnpj)}</b>.<br>${c.mostra?'Diferença':'Diferença pequena'}: <b>${B(c.eco)}</b> por mês${c.mostra?'. Vale conversar.':'; por enquanto a pessoa física compensa.'}`
-    :`Com essa média, a pessoa física ainda sai mais barata (cerca de ${B(c.pf)} × ${B(c.cnpj)} por mês). O app avisa se isso mudar.`}
-['cj-rec','cj-desp'].forEach(i=>document.getElementById(i).oninput=conta);document.getElementById('cj-20').onchange=conta;
+  const B=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0}),max=Math.max(c.pf,c.cnpj,1),empresa=c.eco>0,dif=Math.abs(c.pf-c.cnpj);
+  const linha=(nome,sub,v,melhor)=>`<div class="sim-l${melhor?' melhor':''}"><div><span><strong>${nome}</strong><small>${sub}</small></span><b>${B(v)}<small>/mês</small></b></div><i style="width:${Math.max(4,Math.round(v/max*100))}%"></i></div>`;
+  el.innerHTML=linha('Pessoa física (CPF)','INSS e Carnê-Leão',c.pf,!empresa)+linha('Empresa (CNPJ)','Simples, com contador',c.cnpj,empresa)
+    +`<div class="sim-d">Diferença: <b>${B(dif)}</b> por mês <small>${B(dif*12)} em 12 meses, se a média se repetir</small><span>${empresa?(c.mostra?'O CNPJ sai mais barato. Vale conversar.':'Diferença pequena: por enquanto a pessoa física compensa.'):'A pessoa física ainda sai mais barata. O app avisa se isso mudar.'}</span></div>`}
+const faixa=document.getElementById('cj-faixa');
+faixa.oninput=()=>{document.getElementById('cj-rec').value=(+faixa.value).toLocaleString('pt-BR');conta()};
+document.getElementById('cj-rec').oninput=()=>{faixa.value=numBR(document.getElementById('cj-rec').value);conta()};
+document.getElementById('cj-desp').oninput=conta;document.getElementById('cj-20').onchange=conta;conta();
 </script>
 <script>// Indicação: leva o ?ind= da venda para o cadastro
 (()=>{const q=new URLSearchParams(location.search),i=q.get('ind'),o=(q.get('o')||'').toLowerCase().replace(/[^a-z0-9_-]/g,'').slice(0,20),p=[];if(i)p.push('ind='+encodeURIComponent(i));if(o)p.push('o='+o);if(p.length)document.querySelectorAll('a[href="entrar.html"]').forEach(a=>a.href='entrar.html?'+p.join('&'))})();</script>

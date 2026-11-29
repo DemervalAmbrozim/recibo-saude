@@ -90,7 +90,7 @@ fieldset{border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-w
 </head>
 <body>
 <main>
-  <div class="rasc">Versão de teste, antes do lançamento. O banco da frente Empresa já está ligado, e o cadastro vale só para quem recebeu este link.</div>
+  <div class="rasc">Área da empresa em fase piloto. Antes de cadastrar a sua, <a href="https://wa.me/5527999712727?text=Ol%C3%A1!%20Quero%20saber%20da%20%C3%A1rea%20da%20empresa.">fale com a gente no WhatsApp</a>.</div>
   <header class="head">
     <h1 class="marca" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><picture><img class="logo-marca" src="logo-saude-claro.png" alt="" style="height:34px;width:auto;display:block"></picture><span class="vh">Lado a Lado Saúde · </span><span style="font-size:15px;font-weight:600">Minha empresa</span></h1>
     <a class="sub" href="../entrar.html">Sou autônoma</a>
@@ -99,10 +99,11 @@ fieldset{border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-w
 
   <!-- 1. E-MAIL -->
   <form id="e-email" class="card" hidden>
-    <h2>Entrar ou criar sua conta</h2>
-    <div class="sub">Digite seu e-mail. Chega um link de acesso, sem senha. Pelo celular, toque no link. Pelo computador, digite o código de 6 números que chega no mesmo e-mail. Se você já tem conta como autônoma, é a mesma conta.</div>
+    <h2>Entre com o seu e-mail</h2>
+    <div class="sub">Sem senha. Se você já tem conta como autônoma, é a mesma.</div>
+    <ol class="sub" style="margin:0;padding-left:20px;display:grid;gap:4px"><li>Escreva o seu e-mail.</li><li>Toque em <b>Receber e-mail de acesso</b>.</li><li>Abra o e-mail e toque no link, ou digite aqui o código de 6 números.</li></ol>
     <label>E-mail <input id="email" type="email" autocomplete="email" required></label>
-    <button class="pri" type="submit">Receber link de acesso</button>
+    <button class="pri" type="submit">Receber e-mail de acesso</button>
     <div class="msg" id="email-ok" hidden></div>
     <div id="cod-box" hidden><label>Código de 6 números do e-mail (a forma mais fácil no computador) <input id="cod" style="font-size:22px;letter-spacing:6px;text-align:center" inputmode="numeric" autocomplete="one-time-code" maxlength="8" pattern="[0-9]*"></label>
       <button type="button" id="b-cod">Entrar com o código</button></div>
