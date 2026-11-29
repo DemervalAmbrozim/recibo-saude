@@ -60,6 +60,9 @@ a.btn{font-weight:600;border-radius:8px;padding:6px 10px;font-size:13px;border:1
 .meter.warn>i{background:var(--warn)} .meter.bad>i{background:var(--bad)}
 .big{font-size:28px;font-weight:700}
 .msg{font-size:13px;padding:8px 10px;border-radius:8px;background:var(--soft)}
+#aviso{position:fixed;left:12px;right:12px;bottom:12px;z-index:60;max-width:640px;margin:0 auto;font-size:15px;border:2px solid currentColor;box-shadow:0 8px 28px rgba(0,0,0,.35)}
+#cv-ok{border:2px solid currentColor;font-size:15px;overflow-wrap:anywhere}
+.passo{display:inline-block;justify-self:start;font-size:13px;font-weight:700;padding:5px 12px;border-radius:99px;border:2px solid currentColor;margin:0 0 6px}
 .msg.err{background:transparent;border:1px solid var(--bad);color:var(--bad)}
 nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);
   display:grid;grid-auto-flow:column;grid-auto-columns:1fr;
@@ -99,26 +102,30 @@ section button,nav button,summary{min-height:44px}
     <form class="card" id="f-login">
       <h2>Painel da Assessoria</h2>
       <div class="sub">Acesso só da equipe. Quem atende pacientes entra pela <a href="empresa/inicio.html">página inicial</a>.</div>
-      <div class="sub">Digite seu e-mail. Você recebe um link e um código de acesso, sem senha.</div>
+      <div class="sub">A entrada tem <b>2 passos</b>, sem senha:<br><b>1º código</b>: chega no seu <b>e-mail</b>.<br><b>2º código</b>: aparece no <b>aplicativo autenticador</b> do celular.</div>
+      <div class="passo">Passo 1 de 2 · e-mail</div>
       <label>E-mail <input id="l-email" type="email" autocomplete="email" required></label>
       <button class="pri" type="submit">Receber link de acesso</button>
       <div class="sub" id="l-msg"></div>
-      <div id="l-cod-box" hidden style="display:grid;gap:12px"><label>Código de 6 números do e-mail <input id="l-cod" inputmode="numeric" autocomplete="one-time-code" maxlength="8" pattern="[0-9]*"></label>
+      <div id="l-cod-box" hidden style="display:grid;gap:12px"><label>1º código: os 6 números que chegaram no seu <b>e-mail</b> <input id="l-cod" inputmode="numeric" autocomplete="one-time-code" maxlength="8" pattern="[0-9]*"></label>
         <button type="button" id="b-l-cod">Entrar com o código</button></div>
     </form>
   </section>
 
   <!-- 2º FATOR: código do aplicativo autenticador (auditoria S5) -->
   <form id="t-mfa" class="card" hidden>
-    <h2>Código de segurança</h2>
-    <div class="sub">Abra o aplicativo autenticador (Google Authenticator, Microsoft Authenticator ou outro) e digite o código de 6 números da Lado a Lado Saúde.</div>
-    <label>Código <input id="mfa-cod" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required></label>
+    <div class="passo">Passo 2 de 2 · aplicativo autenticador</div>
+    <h2>2º código: o do aplicativo</h2>
+    <div class="msg"><b>Não é o código do e-mail.</b> Esse já passou.</div>
+    <div class="sub">Abra no celular o Google Authenticator ou o Microsoft Authenticator e digite os 6 números que aparecem em <b>Lado a Lado Saúde</b>. Eles mudam a cada 30 segundos.</div>
+    <label>2º código, do aplicativo <input id="mfa-cod" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required></label>
     <button class="pri" type="submit">Confirmar</button>
     <button id="mfa-sair" type="button">Sair</button>
   </form>
 
   <!-- 2º FATOR OBRIGATÓRIO para equipe, contador e auditor (supabase/114) -->
   <section id="t-obrig" class="card" hidden style="display:grid;gap:12px">
+    <div class="passo">Passo 2 de 2 · só na primeira vez</div>
     <h2>Ligue o 2º fator para continuar</h2>
     <div class="sub">Contas da equipe e de contador só abrem com o código de um aplicativo autenticador (Google Authenticator ou Microsoft Authenticator).</div>
     <div id="obrig-lugar"></div>
@@ -336,10 +343,10 @@ section button,nav button,summary{min-height:44px}
       <h2>2º fator de segurança</h2>
       <div class="sub" id="mfa-sit"></div>
       <div id="mfa-novo" hidden style="display:grid;gap:12px">
-        <div class="sub">1. No aplicativo autenticador, adicione uma conta lendo este código (ou digite a chave). 2. Digite o código de 6 números que aparecer.</div>
+        <div class="sub">1. No aplicativo autenticador, adicione uma conta lendo este código (ou digite a chave).<br>2. Digite os 6 números que aparecerem <b>no aplicativo</b> (não o código do e-mail).</div>
         <img id="mfa-qr" alt="Código QR para o aplicativo autenticador" style="width:180px;height:180px;background:#fff;border-radius:8px;padding:6px">
         <input id="mfa-chave" readonly class="mono">
-        <label>Código de 6 números <input id="mfa-cod2" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label>
+        <label>2º código, do aplicativo <input id="mfa-cod2" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label>
         <button class="pri" id="mfa-confirma" type="button">Confirmar e ligar</button>
       </div>
       <div class="btns"><button id="mfa-ligar" type="button">Ligar o 2º fator</button><button id="mfa-desligar" type="button" hidden>Desligar</button></div>
@@ -400,6 +407,10 @@ section button,nav button,summary{min-height:44px}
         <label>Papel <select id="cv-papel"><option value="contador">Contador</option><option value="assessoria">Assessoria</option></select></label>
       </div>
       <button class="pri" id="b-convidar" type="button">Convidar</button>
+      <div class="msg" id="cv-ok" role="status" hidden></div>
+      <button type="button" id="cv-copiar" hidden>Copiar a mensagem para mandar à pessoa</button>
+      <div class="sub"><b>Convites enviados</b> (o e-mail com o passo a passo vai sozinho)</div>
+      <div class="list" id="cv-lista"></div>
     </div>
     <div class="card adm-so">
       <h2>Acesso master</h2>

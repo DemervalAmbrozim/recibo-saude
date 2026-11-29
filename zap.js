@@ -58,7 +58,6 @@ const AJUDA=`Tudo é passo a passo, tocando nas opções:
 • *reforma* (os novos impostos de 2027 e o que muda para você)
 • *plano* (como o ano deve fechar, pelo seu ritmo)
 • *procuração* (passo a passo para a Lado a Lado Saúde emitir por você)
-• *posts* (seus posts do mês, do bônus)
 • *darf* (Carnê-Leão a pagar)
 • *paguei* (marca o DARF do mês passado como pago)
 • *posso deduzir o curso?* (o que abate no livro-caixa)
@@ -465,10 +464,10 @@ Você em ${ano}: ${zBrl(rec)} recebidos (${Math.round(r.p*100)}% da linha). ${r.
   if(/^(fiz|feita|pronto|ja fiz)( a)? procuracao$|^procuracao (feita|pronta|ok)$/.test(t)){if(!api.pedido)return 'Recebido! A Lado a Lado Saúde confere no e-CAC.';
     try{await api.pedido('procuracao',null,null)}catch(e){return zErro(String(e.message||e))}
     return 'Recebido ✅ A Lado a Lado Saúde confere no e-CAC em até 1 dia útil e avisa aqui.'}
-  if(/^(posts?|meus posts|bonus)$/.test(t)){if(!api.posts)return 'Os posts do mês chegam aqui assim que ficarem prontos.';
+  if(/^(posts?|meus posts|bonus)$/.test(t)){if(!api.posts)return 'Não há posts prontos para você aqui. Presença nas redes é um serviço à parte.';
     let l;try{l=await api.posts()}catch(e){return zErro(String(e.message||e))}
     return l&&l.length?`Seus posts de ${l.mes}:\n`+l.map((x,i)=>`${i+1}. ${x.nome}: ${x.url}`).join('\n')+'\nOs links valem 7 dias. Cada post vem com a legenda pronta; confira antes de publicar.'
-      :'Os posts deste mês ainda estão em preparo. Eu mando aqui assim que ficarem prontos.'}
+      :'Não há posts prontos para você aqui. Presença nas redes é um serviço à parte.'}
   if(/^(darf|imposto|carne[ -]?leao)$/.test(t))return zDarf(D,hoje);
   if(/^(ja )?paguei( o)?( darf| carne[ -]?leao| imposto)?( r?\$? ?[\d.,]+)?$|^darf pago$/.test(t))return zPaguei(t,D,api,hoje);
   if(/^(a receber|receber|pendentes?|devendo)$/.test(t))return zReceber(D);

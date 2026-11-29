@@ -18,7 +18,7 @@ const fmtTel=t=>{t=so(t);return t.length===11?t.replace(/(\d{2})(\d{5})(\d{4})/,
 const mailOk=m=>/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m);
 const fmtCpf=c=>{c=so(c);return c.length===11?c.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/,'$1.$2.$3-$4'):c};
 
-function avisa(t,err){const a=$('aviso');a.textContent=t;a.className='msg'+(err?' err':'');a.hidden=false;clearTimeout(avisa.t);avisa.t=setTimeout(()=>a.hidden=true,5000)}
+function avisa(t,err){const a=$('aviso');a.textContent=t;a.className='msg'+(err?' err':'');a.hidden=false;clearTimeout(avisa.t);avisa.t=setTimeout(()=>a.hidden=true,err?12000:8000)}
 async function copia(txt,el){try{await navigator.clipboard.writeText(txt);avisa('Copiado.')}catch(e){if(el){el.focus();el.select()}avisa('Selecionei o texto: use Copiar do próprio celular.')}}
 function baixa(nome,txt){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt+'\r\n'],{type:'text/csv'}));
   a.download=nome;document.body.appendChild(a);a.click();a.remove();}
@@ -100,7 +100,7 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('.tab').forEach(s=>s.hidden=s.id!==b.dataset.t);
   document.querySelectorAll('nav button').forEach(x=>x===b?x.setAttribute('aria-current','page'):x.removeAttribute('aria-current'));
   if(b.dataset.t==='t-fech')S.prof?abrir(S.prof.id):fech();
-  if(b.dataset.t==='t-adm'){cobsCarrega().then(admTela);pedTela()}}); // recarrega: a profissional pode ter lançado pelo link
+  if(b.dataset.t==='t-adm'){cobsCarrega().then(admTela);pedTela();convitesTela()}}); // recarrega: a profissional pode ter lançado pelo link
 // Ao voltar para o app (celular), traz o que entrou pelo link enquanto ele estava aberto
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.prof)abrir(S.prof.id);});
 
@@ -439,7 +439,7 @@ $('t-mfa').onsubmit=async e=>{e.preventDefault();
   const f=await sb.auth.mfa.listFactors(), x=f.data&&f.data.totp[0];
   if(!x){avisa('Nenhum 2º fator ligado nesta conta.',true);return}
   const r=await sb.auth.mfa.challengeAndVerify({factorId:x.id,code:so($('mfa-cod').value)});
-  if(r.error){avisa('Código errado ou vencido. Confira a hora do celular e digite o código novo.',true);return}
+  if(r.error){avisa('Código errado ou vencido. Use os 6 números do APLICATIVO autenticador (não o do e-mail), confira a hora do celular e digite o número novo.',true);return}
   $('mfa-cod').value='';entrar(true);};
 let novoFator=null;
 async function mfaTela(){
@@ -636,9 +636,24 @@ document.addEventListener('change',e=>{const t=e.target.dataset||{};
     if(v==='nao_consegui'){const m=(document.querySelector(`[data-motivo="${t.ped}"]`)||{}).value||'';if(m.trim().length<5){avisa('Escreva o motivo antes (ex.: Receita fora do ar, previsão amanhã 10h).',true);pedTela();return}u.motivo=m.trim()}
     sb.from('pedidos').update(u).eq('id',t.ped).then(r=>{if(r.error&&/pedido nao fecha/.test(r.error.message||'')){avisa('Este pedido ainda não fecha: registre a emissão ou a recusa de cada item abaixo.',true);pedTela();return}if(!falhou(r,'mudar o pedido')){avisa('Pedido: '+PSIT[v]+'.');pedTela()}});return}
 });
-$('b-convidar').onclick=async()=>{const em=$('cv-email').value.trim();if(!mailOk(em)){avisa('E-mail inválido.',true);return}
-  const r=await sb.rpc('convidar',{p_email:em,p_papel:$('cv-papel').value});if(falhou(r,'convidar'))return;
-  $('cv-email').value='';avisa(r.data.replace(/^./,c=>c.toUpperCase())+'.');};
+// Convite (29/11: "não pode passar despercebido"): confirmação fixa na tela, mensagem pronta para copiar e a lista do que já foi enviado
+const CV_PAPEL={contador:'Contador',assessoria:'Assessoria'};
+function cvDiz(t,err){const c=$('cv-ok');c.textContent=t;c.className='msg'+(err?' err':'');c.hidden=false}
+async function cvEnvia(em){try{const {data}=await sb.auth.getSession();const r=await fetch(CONFIG.url+'/functions/v1/convite',{method:'POST',
+  headers:{'Content-Type':'application/json',apikey:CONFIG.chave,Authorization:'Bearer '+data.session.access_token},body:JSON.stringify({email:em})});return r.ok}catch(e){console.warn('[rs] convite',e);return false}}
+async function convitesTela(){const box=$('cv-lista');if(!box)return;const r=await sb.from('convites').select('email,papel,criado_em,usado_em').order('criado_em',{ascending:false});
+  if(r.error){box.innerHTML='<div class="sub">Não consegui carregar a lista de convites agora.</div>';return}
+  const q=d=>new Date(d).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+  box.innerHTML=(r.data||[]).length?r.data.map(c=>`<div class="item" style="grid-template-columns:1fr;gap:2px"><b>${esc(c.email)}</b><div class="sub">${esc(CV_PAPEL[c.papel]||c.papel)} · convidado em ${q(c.criado_em)} · ${c.usado_em?'✅ convite usado em '+q(c.usado_em):'⏳ aguardando a pessoa entrar'}</div></div>`).join(''):'<div class="sub">Nenhum convite ainda.</div>'}
+$('b-convidar').onclick=async()=>{const em=$('cv-email').value.trim().toLowerCase(),papel=$('cv-papel').value,b=$('b-convidar');$('cv-copiar').hidden=true;
+  if(!mailOk(em)){cvDiz('E-mail inválido. Nada foi enviado.',true);avisa('E-mail inválido.',true);return}
+  b.disabled=true;b.textContent='Salvando...';const r=await sb.rpc('convidar',{p_email:em,p_papel:papel});b.disabled=false;b.textContent='Convidar';
+  if(r.error){cvDiz('O convite NÃO foi salvo. Confira a internet e tente de novo.',true);falhou(r,'convidar');return}
+  const hora=new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}),txt=String(r.data||'convite criado');
+  const base=`✅ Convite salvo às ${hora} para ${em} (${CV_PAPEL[papel]||papel}). ${txt.replace(/^./,c=>c.toUpperCase())}.`;cvDiz(base+' Enviando o e-mail...');
+  const saiu=await cvEnvia(em);cvDiz(base+(saiu?' 📧 E-mail com o passo a passo ENVIADO.':' ⚠️ O e-mail NÃO saiu: copie a mensagem abaixo e mande à pessoa.'),!saiu);
+  $('cv-copiar').hidden=false;$('cv-copiar').onclick=()=>copia(`Seu acesso está liberado. Abra ${new URL('painel.html',location.href).href} no Chrome, digite ${em} e toque em "Receber link de acesso". O código chega nesse e-mail (veja também o lixo eletrônico). Depois toque em "Ligar o 2º fator" e use o Google ou Microsoft Authenticator.`);
+  $('cv-email').value='';avisa('Convite salvo.');convitesTela()};
 async function carteira(dar){const em=$('ct-email').value.trim();if(!mailOk(em)){avisa('E-mail do contador inválido.',true);return}
   const r=await sb.rpc('carteira',{p_prof:$('ct-prof').value,p_email:em,p_dar:dar});
   if(r.error){avisa(/nao entrou/.test(r.error.message)?'Esse contador ainda não entrou no painel. Convide e peça para ele entrar uma vez.':'Não consegui mudar a carteira.',true);return}
