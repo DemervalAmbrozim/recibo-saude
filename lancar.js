@@ -146,7 +146,7 @@ async function planoTela(){const r=await sb.rpc('minha_cobranca',{tok:TOK});if(r
   if(PL.fundadora)$('pl-sit').innerHTML+=' <b>Fundadora: 30% de desconto.</b>';
   const ciclo=(document.querySelector('[name=pl-ciclo]:checked')||{}).value||'mensal';
   $('pl-lista').innerHTML=PL.planos.filter(p=>!['empresa','clinica'].includes(p.codigo)).map(p=>{const atual=PL.situacao==='ativa'&&PL.plano===p.codigo,v=ciclo==='anual'?p.anual:p.mensal;
-    return `<div class="item" style="grid-template-columns:1fr;gap:6px"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(p.nome)}</b><b class="num">${brl(v)}<span class="sub">/${ciclo==='anual'?'ano':'mês'}</span></b></div>
+    return `<div class="item" style="grid-template-columns:1fr;gap:6px"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(p.nome)}</b><b class="num">${p.codigo==='contador'?'<span class="sub">a partir de </span>':''}${brl(v)}<span class="sub">/${ciclo==='anual'?'ano':'mês'}</span></b></div>
       <div class="sub">${esc(p.resumo)}</div>${atual?'<div class="sub"><b>Seu plano atual</b></div>':`<button type="button" data-plano="${p.codigo}">${PL.plano_pedido===p.codigo&&c&&c.status!=='paga'?'Ver cobrança':'Quero este'}</button>`}</div>`}).join('')}
 document.querySelectorAll('[name=pl-ciclo]').forEach(r=>r.onchange=planoTela);
 document.addEventListener('click',async e=>{const k=e.target.dataset&&e.target.dataset.plano;if(!k)return;
