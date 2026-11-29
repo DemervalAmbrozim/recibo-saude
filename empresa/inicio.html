@@ -507,7 +507,12 @@ footer{padding-bottom:96px!important}
 </style>
 <style>.zap-av img{display:block;width:22px;height:auto}</style>
 <style>/* 20/11 noite: tela cheia (>=761 px). O bloco da esquerda não pode ficar travado em 700 px (as 3 telas de WhatsApp espremiam o exemplo do recibo a 35 px e as fotos viravam uma tira de 176 px lá embaixo): colunas flexíveis, fotos presas no alto à direita, exemplo do recibo em cima e as 3 telas embaixo. */
-@media (min-width:761px){.heroi{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}.heroi>div:first-child{min-width:0}.heroi .colagem{align-self:start;position:sticky;top:96px}.simples .duo{grid-template-columns:minmax(0,1fr)!important}.simples .duo>*{min-width:0}.simples .duo>figure:first-child{max-width:300px;justify-self:start}}</style>
+@media (min-width:761px){.heroi{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}.heroi>div:first-child{min-width:0}.heroi .colagem{align-self:start;position:sticky;top:96px}.simples .duo{grid-template-columns:minmax(0,1fr)!important}.simples .duo>*{min-width:0}.simples .duo>figure:first-child{max-width:300px;justify-self:start}}
+/* 29/11: no computador as 7 fotos em duas fileiras alinhadas (4 + 3), no alto e inteiras na tela (antes: mosaico escalonado, cortado embaixo) */
+@media (min-width:1000px){.heroi{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.heroi .colagem.arte{align-content:start;justify-content:center;margin-top:6px}
+.arte .mosaico{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:10px;width:100%}.arte .mosaico>.col{display:contents}
+.arte .mosaico .rt{grid-column:span 2;min-width:0}.arte .mosaico>.col:nth-child(2)>.rt:nth-child(3){grid-column:2/span 2}
+.arte .mosaico .rt figcaption{left:3px;right:3px;top:3px;padding:3px 2px;letter-spacing:-.3px}}</style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
