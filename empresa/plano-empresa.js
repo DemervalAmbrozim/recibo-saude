@@ -53,7 +53,7 @@ function planoEmpresa({hist,ano,hoje,orcRec={},salarioMinimo=1621,sazonal=true})
   let acum=0,passaPorte=null,passaSimples=null;for(const m of mensal){acum+=m.receita;if(!passaPorte&&acum>LIM_PORTE)passaPorte=m;if(!passaSimples&&acum>LIM_SIMPLES)passaSimples=m}
   const rbtFim=pe2(Math.max(maxRbt,recAno));
   // pró-labore sugerido para o próximo mês aberto (mantém Fator R em 28%)
-  const nProx=Math.min(mAtual===13?12:mAtual,12),jj=(()=>{let r=0,f=0,p=peSoma(ano,nProx,-1-atraso);for(let i=0;i<11;i++){const v=val(p.a,p.n);r+=v.receita;f+=v.folha;p=peSoma(p.a,p.n,-1)}return {r,f}})();
+  const nProx=Math.min(mAtual===13?12:mAtual,12),jj=(()=>{let r=0,f=0,p=peSoma(ano,nProx,-1);for(let i=0;i<11;i++){const v=val(p.a,p.n);r+=v.receita;f+=v.folha;p=peSoma(p.a,p.n,-1)}return {r,f}})();
   const vProx=val(ano,nProx);
   const pl=typeof proLaboreParaFatorR==='function'?proLaboreParaFatorR({receita11:jj.r,folha11:jj.f,receitaMes:vProx.receita,folhaOutrasMes:0,salarioMinimo,alvo:0.28}):null;
   // lucro que pode retirar sem imposto no ano (estimativa; sem escrituração contábil completa vale a presunção)
@@ -64,7 +64,7 @@ function planoEmpresa({hist,ano,hoje,orcRec={},salarioMinimo=1621,sazonal=true})
   const economiaAnexo=mensal.filter(m=>m.tipo!=='real'&&m.anexo==='V').reduce((s,m)=>s+Math.max(0,m.das-m.dasNoOutro),0);
   return {ok:true,ano,mAtual,base:{receita:baseRec,folha:baseFol,meses:ult3},usouSaz,temEstimado,mensal,eventos,recAno,folAno,dasAno,dasReal,dasProj:pe2(dasAno-dasReal),
     limites:{maxRbt,maxRbtMes:maxRbtMes&&maxRbtMes.mes,rbtFim,porte:rbtFim>LIM_PORTE?'EPP':'ME',passaPorte:passaPorte&&passaPorte.mes,passaSimples:passaSimples&&passaSimples.mes,pctSimples:rbtFim/LIM_SIMPLES},
-    proLabore:pl?{...pl,mes:peK(ano,nProx)}:null,lucro,orc:{temOrc,orcAno},anexoAgora:{mes:anexoAgora.mes,anexo:anexoAgora.anexo,fatorR:anexoAgora.fatorR},mesesAnexoV:mesesV,economiaAnexo:pe2(economiaAnexo)}}
+    proLabore:pl?{...pl,mes:peK(ano,nProx),afeta:(()=>{let x=peSoma(ano,nProx,1);if(x.a>=2027)x=peSoma(ano,nProx,2);return peK(x.a,x.n)})()}:null,lucro,orc:{temOrc,orcAno},anexoAgora:{mes:anexoAgora.mes,anexo:anexoAgora.anexo,fatorR:anexoAgora.fatorR},mesesAnexoV:mesesV,economiaAnexo:pe2(economiaAnexo)}}
 
 // Histórico mês a mês lido do LIVRO CONTÁBIL (21/11/2026): receita bruta e despesas de pessoal (pró-labore, salários, FGTS e demais encargos de folha) pela DRE de cada mês.
 // livro = criaLivro() (contabil.js). deMes/ateMes = 'AAAA-MM'. Meses sem nenhum lançamento ficam de fora (o plano os completa pela média e avisa).
@@ -86,7 +86,7 @@ function planoEmpresaTexto(P){
   const fr=(P.anexoAgora.fatorR*100).toFixed(1).replace('.',',');
   let r2=P.anexoAgora.anexo==='III'?`Sim, hoje você está no Anexo III (Fator R de ${fr}%, acima de 28%).`:`Ainda não: você está no Anexo V (Fator R de ${fr}%, abaixo de 28%).`;
   if(ev)r2+=' '+ev.texto;
-  let det2='';if(P.proLabore){det2=`Para manter o Fator R em 28% em ${peMES[+P.proLabore.mes.slice(5)-1]}, a folha do mês (pró-labore mais salários) precisaria ser de cerca de ${tx(P.proLabore.proLabore)}${P.proLabore.noMinimo?' (já no mínimo)':''}.`;
+  let det2='';if(P.proLabore){det2=`Para o DAS de ${peMES[+P.proLabore.afeta.slice(5)-1]} de ${P.proLabore.afeta.slice(0,4)} ficar no Anexo III, a folha de ${peMES[+P.proLabore.mes.slice(5)-1]} (pró-labore mais salários) precisaria ser de cerca de ${tx(P.proLabore.proLabore)}${P.proLabore.noMinimo?' (já no mínimo)':''}.`;
     if(P.economiaAnexo>0)det2+=` Ficar no Anexo V nos próximos meses custa cerca de ${tx(P.economiaAnexo)} a mais de DAS.`}
   q.push({p:'Estou no Anexo certo (Fator R)?',r:r2,detalhe:det2});
   // 3) limite

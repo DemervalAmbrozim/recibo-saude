@@ -34,8 +34,8 @@ function calculaFolha(emp,mov={},ano=2026){
   if(!(S>0))erros.push('salário inválido');
   if(![180,200,220].includes(div)&&!(div>0&&div<=300))erros.push('divisor de jornada inválido');
   if(S>0&&S<T.sm&&!emp.jornadaParcial)erros.push('salário abaixo do mínimo ('+T.sm+'): só para jornada parcial proporcional ou piso diferente por convenção');
-  const m={diasFerias:0,heNormais:0,heDescanso:0,horasNoturnas:0,faltasDias:0,dsrPerdidos:0,atrasoHoras:0,comissao:0,diasUteis:25,diasDescanso:5,outrosProventos:[],outrosDescontos:[],...mov};
-  for(const k of['diasFerias','heNormais','heDescanso','horasNoturnas','faltasDias','dsrPerdidos','atrasoHoras','comissao'])if(!(m[k]>=0))erros.push('valor negativo ou inválido em '+k);
+  const m={diasFerias:0,heNormais:0,heDescanso:0,horasNoturnas:0,faltasDias:0,dsrPerdidos:0,atrasoHoras:0,comissao:0,diasForaContrato:0,diasUteis:25,diasDescanso:5,outrosProventos:[],outrosDescontos:[],...mov};
+  for(const k of['diasFerias','heNormais','heDescanso','horasNoturnas','faltasDias','dsrPerdidos','atrasoHoras','comissao','diasForaContrato'])if(!(m[k]>=0))erros.push('valor negativo ou inválido em '+k);
   if(m.diasUteis<=0||m.diasDescanso<0||m.diasUteis+m.diasDescanso<28||m.diasUteis+m.diasDescanso>31)erros.push('dias úteis + descanso devem fechar o mês (28 a 31)');
   if(m.faltasDias>31)erros.push('faltas acima de 31 dias');
   if(erros.length)return {ok:false,erros};
@@ -57,6 +57,7 @@ function calculaFolha(emp,mov={},ano=2026){
   add(D,'102','DSR perdido por falta',m.dsrPerdidos+' dias',dDsr,{base:true});
   add(D,'103','Atrasos e saídas antecipadas',m.atrasoHoras+' h',dAtraso,{base:true});
   add(D,'104','Dias de férias (pagos no recibo de férias)',m.diasFerias+' dias',S/30*m.diasFerias,{base:true});
+  add(D,'105','Dias fora do contrato (admissão no mês)',m.diasForaContrato+' dias',S/30*m.diasForaContrato,{base:true});
   const redBase=D.filter(x=>x.base).reduce((s,x)=>s+x.valor,0);
   const bruto=r2f(tributavel-redBase),baseINSS=Math.max(0,bruto),baseFGTS=baseINSS;
   let inss=inssFolha(baseINSS,ano),inssOutroVinculo=null;

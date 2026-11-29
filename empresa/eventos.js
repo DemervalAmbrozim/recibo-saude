@@ -13,16 +13,16 @@ function planoEvento(tipo,d={}){
   const passos=[],avisos=[],fora=[];
   const add=(...p)=>p.forEach(x=>passos.push(x));
   if(rendeiMaisDe4800)fora.push('Receita acima de R$ 4,8 milhões: fora do escopo por enquanto (Simples); o contador decide o regime.');
-  if(empregados>3)fora.push('Mais de 3 empregados: fora do escopo por enquanto.');
+  if(empregados>3)avisos.push('Mais de 3 empregados: folha com valor combinado antes.');
   if(tipo==='entrada_socio'){
     add(PS('Advogado/contador','Minuta da alteração contratual com o novo sócio, participação e administração'),
         PS('Sócios','Assinatura da alteração (assinatura eletrônica com certificado ICP-Brasil é aceita quando o órgão do registro permite)',{conferir:true}),
         PS('Contador',`Registro no ${orgao} e atualização do CNPJ (quadro societário) na Receita`),
-        PS('App','Cadastrar o sócio, a participação e o pró-labore; recalcular o Fator R do mês (regra em contab.js)'),
+        PS('App','Cadastrar o sócio, a participação e o pró-labore; recalcular o Fator R do mês'),
         PS('Contador','Conselho profissional do novo sócio: registro da empresa e responsável técnico, se o conselho exigir',{conferir:true}),
         PS('Contador','Nova procuração eletrônica/SERPRO se mudar quem outorga',{conferir:true}));
     if(socios+1>2)avisos.push('Com 3 ou mais sócios, conferir se o contrato prevê quórum de deliberação.');
-    avisos.push('O novo sócio entra no informe de rendimentos e no IRPF dele (socios.js) a partir do mês da entrada.');
+    avisos.push('O novo sócio entra no informe de rendimentos e no IRPF dele a partir do mês da entrada.');
   }else if(tipo==='saida_socio'){
     add(PS('Advogado/contador','Alteração contratual de retirada (ou distrato, se a sociedade acabar com a saída) com apuração de haveres e quitação'),
         PS('Contador','Balanço de determinação (balanço na data da saída) para apurar o que o sócio recebe',{conferir:true}),
@@ -35,8 +35,8 @@ function planoEvento(tipo,d={}){
     add(PS('Advogado/contador','Redigir a alteração (capital, objeto, administração, nome empresarial)'),
         PS('Sócios',`Assinar e registrar no ${orgao}`),
         PS('Contador','Atualizar CNPJ na Receita, município (inscrição e alvará) e conselho profissional',{conferir:true}),
-        PS('App','Atualizar o cadastro da empresa e refazer o diagnóstico fiscal (diagnostico.js)'));
-    avisos.push('Mudança de objeto ou de CNAE pode mudar o Anexo do Simples e o ISS: rodar cnae.js antes de assinar.');
+        PS('App','Atualizar o cadastro da empresa e refazer o diagnóstico fiscal'));
+    avisos.push('Mudança de objeto ou de CNAE pode mudar o Anexo do Simples e o ISS: consultar o CNAE na aba 13 antes de assinar.');
   }else if(tipo==='mudanca_endereco'){
     add(PS('Contador','Alteração contratual do endereço (se constar no contrato) e registro'),
         PS('Contador','Atualizar CNPJ na Receita, inscrição municipal e alvará do novo município/bairro',{conferir:true}),
@@ -44,19 +44,19 @@ function planoEvento(tipo,d={}){
         PS('App','Atualizar o endereço no cadastro, nos recibos e nas notas'));
     avisos.push('Mudar de município pode trocar o local do ISS e a alíquota: o contador confere antes de emitir a primeira nota no endereço novo.');
   }else if(tipo==='mudanca_cnae'){
-    add(PS('App','Rodar cnae.js: Anexo do Simples, Fator R e ISS da nova atividade, com os avisos'),
+    add(PS('App','Consultar o CNAE na aba 13: Anexo do Simples, Fator R e ISS da nova atividade, com os avisos'),
         PS('Contador','Atualizar atividades no CNPJ e no município e conferir se o conselho aceita a atividade',{conferir:true}),
         PS('Advogado/contador','Alteração do objeto social, se o contrato listar atividades'));
     avisos.push('Atividade nova pode sair do Simples ou mudar de anexo: não emitir nota da atividade nova antes de o contador confirmar.');
   }else{
-    if(empregados>0)add(PS('App','ANTES de tudo: rescisão de cada empregado (folha.js, rescisão), pagamento no prazo e guias de FGTS e INSS'));
+    if(empregados>0)add(PS('App','ANTES de tudo: rescisão de cada empregado (rescisão na folha), pagamento no prazo e guias de FGTS e INSS'));
     add(PS('App','Fechar o mês: DAS e PGDAS-D até a data da baixa, balancete e DRE final'),
         PS('Contador','Declaração final do Simples (DEFIS de extinção, ou o formato novo no PGDAS-D a partir de 2027): conferir o leiaute e o prazo',{conferir:true}),
         PS('Sócios','Distrato social e registro no '+orgao),
         PS('Contador','Baixa do CNPJ na Receita, no município (inscrição e alvará), no conselho e no CNES',{conferir:true}),
         PS('Contador','Certidões negativas federal, estadual e municipal antes do pedido, quando exigidas',{conferir:true}),
         PS('App','Gerar o pacote final: balanço, informes dos sócios e arquivo guardado por 5 anos'));
-    if(temSaldoBanco)avisos.push('Há saldo em banco: distribuir ao sócio como lucro isento só até o limite do lucro apurado (lucros.js); o que passar vira outra tributação e o contador decide.');
+    if(temSaldoBanco)avisos.push('Há saldo em banco: distribuir ao sócio como lucro isento só até o limite do lucro apurado; o que passar vira outra tributação e o contador decide.');
     avisos.push('Baixa não apaga dívida: pendência continua e pode ser cobrada dos sócios; guardar os documentos por pelo menos 5 anos (conferir com o contador).');
     if(socioConselho)avisos.push('Comunicar o conselho profissional; atenção à anuidade e à inscrição de pessoa física, que continuam.');
   }
