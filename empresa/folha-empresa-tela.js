@@ -8,12 +8,46 @@ const num=v=>{const s=String(v==null?'':v).trim();if(!s)return 0;const n=Number(
 const BR=d=>String(d||'').split('-').reverse().join('/');
 const vazio=()=>({empresa:{razao:'',cnpj:''},funcionarios:[],socios:[],rubricas:[],meses:{},venc:{},seq:1});
 let E=vazio(),passo=0,sel=0,edit=null,editS=null,podeGravar=true;
-try{const x=JSON.parse(localStorage.getItem(CH)||'null');if(x&&x.funcionarios)E=Object.assign(vazio(),x)}catch(e){podeGravar=false}
-function grava(){try{localStorage.setItem(CH,JSON.stringify(E));podeGravar=true}catch(e){podeGravar=false}status()}
+function leLocal(){try{const x=JSON.parse(localStorage.getItem(CH)||'null');if(x&&x.funcionarios)return Object.assign(vazio(),x)}catch(e){podeGravar=false}return vazio()}
+E=leLocal();
+// Banco (SQL 117): BANCO preenchido quando há login; EMP = empresa escolhida (vazio = ensaio local). Nada da empresa fica guardado no navegador.
+let BANCO=null,EMP='',versao=0,salvo='',gravando=false,pendente=false,textoBanco='',novaVersao=false;
+const CHE='folhaEmpresaEscolhida';
+// meses só abertos para olhar não contam como alteração
+function limpo(){const c=JSON.parse(JSON.stringify(E));for(const k of Object.keys(c.meses)){const m=c.meses[k];if(!m.fechada&&!(m.feriados||[]).length&&!Object.keys(m.lancamentos||{}).length&&!(m.reaberturas||[]).length&&!Object.keys(m.fatorR||{}).length)delete c.meses[k]}return c}
+function grava(){if(EMP){salvaBanco();return}try{localStorage.setItem(CH,JSON.stringify(E));podeGravar=true}catch(e){podeGravar=false}status()}
+const hora=()=>new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+const traduz=e=>typeof traduzErroPj==='function'?traduzErroPj(e):String(e&&e.message||e);
+async function salvaBanco(){pendente=true;if(gravando)return;gravando=true;const emp=EMP;
+  try{while(pendente&&EMP===emp){pendente=false;const c=limpo(),t=JSON.stringify(c);if(t===salvo)continue;textoBanco='gravando...';status();
+      versao=await BANCO.gravar(emp,versao,c);salvo=t;textoBanco='salvo no banco às '+hora();novaVersao=false}}
+  catch(e){if(/alterada por outra pessoa/.test(String(e.message))){await carrega(emp);msg(traduz(e))}else{pendente=true;textoBanco='NÃO SALVO';msg('Não gravei: '+traduz(e)+' Toque em Atualizar ou tente de novo.')}}
+  finally{gravando=false;status()}}
+async function carrega(emp){const r=await BANCO.ler(emp);if(EMP!==emp)return;
+  E=Object.assign(vazio(),r?r.estado:{});if(!E.empresa.razao){const x=BANCO.empresas.find(k=>k.id===emp);E.empresa={razao:x?x.razao_social:'',cnpj:x&&x.cnpj||''}}
+  versao=r?r.versao:0;salvo=r?JSON.stringify(limpo()):'';pendente=false;novaVersao=false;textoBanco=r?'carregado do banco':'ainda sem lançamentos no banco';desenha()}
+async function escolhe(emp){EMP=emp;try{localStorage.setItem(CHE,emp||'ensaio')}catch(e){podeGravar=false}sel=0;edit=editS=null;msg('');
+  $('apagar').hidden=!!emp;$('atualizar').hidden=!emp;
+  $('aviso-modo').innerHTML=emp?'<b>Folha compartilhada de teste.</b> Os dados ficam no banco e são vistos pelo dono, pela equipe e pelo contador designado. Nada vai ao governo e esta ainda não é a folha oficial. Os valores são estimativas para o contador conferir.':'<b>Ensaio.</b> Os dados ficam só neste navegador: nada vai ao banco nem ao governo. Os valores são estimativas para o contador conferir.';
+  if(!emp){E=leLocal();desenha();return}
+  try{await carrega(emp)}catch(e){EMP='';$('onde').value='';await escolhe('');msg('Não consegui abrir a empresa: '+traduz(e))}}
+// outra pessoa gravou: carrega sozinho se ninguém está digitando; senão, avisa
+async function confere(){if(!EMP||gravando||pendente||document.hidden)return;try{const r=await BANCO.versao(EMP);if(!r||r.versao<=versao||gravando)return;
+    const a=document.activeElement,digitando=a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.id!=='comp'&&a.id!=='onde',sujo=passo===3&&mudouLanc();
+    if(digitando||sujo){if(!novaVersao){novaVersao=true;msg('Outra pessoa alterou esta folha. Toque em Atualizar antes de continuar.')}return}
+    await carrega(EMP);msg('Folha atualizada com a alteração da outra pessoa.',true)}catch(e){textoBanco='sem conexão com o banco';status()}}
+async function iniciaBanco(){const o=$('onde-info');let b;
+  try{b=await window.folhaBanco.ligar()}catch(e){o.textContent='Não consegui conectar ao banco agora: '+traduz(e);return}
+  if(b.modo!=='ok'){o.innerHTML=b.modo==='sem-login'?'Para trabalhar na folha compartilhada, <a href="../painel.html">entre no painel com o seu e-mail e o 2º fator</a> e volte a esta página.':b.modo==='sem-2fator'?'Confirme o código do 2º fator no <a href="../painel.html">painel</a> e volte a esta página.':b.modo==='sem-empresa'?'Sua conta não tem empresa liberada para a folha.':'Sem conexão com o banco: modo ensaio.';return}
+  BANCO=b;const s=$('onde');s.innerHTML=b.empresas.map(e=>'<option value="'+esc(e.id)+'">'+esc(e.razao_social||'Empresa sem nome')+' (no banco)</option>').join('')+'<option value="">Ensaio só neste navegador</option>';
+  let ant=null;try{ant=localStorage.getItem(CHE)}catch(e){ant=null}
+  s.value=ant==='ensaio'?'':b.empresas.some(e=>e.id===ant)?ant:b.empresas[0].id;s.disabled=false;o.textContent='';
+  s.addEventListener('change',()=>{if(EMP&&(gravando||pendente)){s.value=EMP;msg('Aguarde a gravação terminar para trocar de empresa.');return}escolhe(s.value)});
+  await escolhe(s.value);setInterval(confere,15000);document.addEventListener('visibilitychange',confere)}
 const comp=()=>$('comp').value;
 const mes=()=>E.meses[comp()]||(E.meses[comp()]={feriados:[],lancamentos:{},fechada:null,reaberturas:[],fatorR:{}});
 const fechada=()=>!!mes().fechada;
-function status(){$('status').textContent=(E.empresa.razao||'Empresa sem nome')+' · '+E.funcionarios.length+' funcionário(s) · mês '+(fechada()?'FECHADO':'aberto')+(podeGravar?'':' · este navegador não está guardando os dados')}
+function status(){const f=!!(E.meses[comp()]||{}).fechada;$('status').textContent=(E.empresa.razao||'Empresa sem nome')+' · '+E.funcionarios.length+' funcionário(s) · mês '+(f?'FECHADO':'aberto')+(EMP?' · '+textoBanco:podeGravar?'':' · este navegador não está guardando os dados')}
 function msg(t,ok){$('msg').innerHTML=t?'<div class="alerta'+(ok?'':' crit')+'">'+esc(t)+'</div>':''}
 const tab=(h,L,n)=>'<div class="tbl"><table><tr>'+h.map((x,i)=>'<th'+(n&&n[i]?' class="n"':'')+'>'+esc(x)+'</th>').join('')+'</tr>'+L.map(r=>'<tr>'+r.map((x,i)=>'<td'+(n&&n[i]?' class="n"':'')+'>'+x+'</td>').join('')+'</tr>').join('')+'</table></div>';
 const campo=(id,rot,val,extra)=>'<label>'+esc(rot)+'<input id="'+id+'" value="'+esc(val==null?'':val)+'" '+(extra||'')+'></label>';
@@ -74,8 +108,11 @@ const TELAS=[tEmpresa,tPessoas,tRubricas,tLanc,tCalc,tFechar];
 function desenha(){$('passos').innerHTML=NOMES.map((n,i)=>'<button role="tab" type="button" data-p="'+i+'" aria-selected="'+(i===passo)+'">'+n+'</button>').join('');
   try{$('tela').innerHTML=TELAS[passo]()}catch(e){$('tela').innerHTML='';msg('Não consegui montar a tela: '+e.message)}status();
   const s=$('l-func');if(s)s.onchange=()=>{guardaLanc();sel=+s.value;desenha()}}
-function guardaLanc(){if(passo!==3||fechada()||!$('l-heNormais'))return true;const M=mes(),f=E.funcionarios[sel],l=M.lancamentos[f.id]||{};
-  for(const k of['heNormais','heDescanso','horasNoturnas','atrasoHoras','comissao','adiantamento']){const n=num(v('l-'+k));if(isNaN(n)||n<0){msg('Valor inválido em um dos campos.');return false}l[k]=n}
+const CAMPOS_L=['heNormais','heDescanso','horasNoturnas','atrasoHoras','comissao','adiantamento'];
+function mudouLanc(){if(fechada()||!$('l-heNormais'))return false;const f=E.funcionarios[sel],l=(mes().lancamentos[f.id])||{};
+  return CAMPOS_L.some(k=>(num(v('l-'+k))||0)!==(+l[k]||0))||[...document.querySelectorAll('[data-rub]')].some(i=>(num(i.value)||0)!==+(((l.itens||[]).find(x=>x.cod===i.dataset.rub)||{}).valor||0))}
+function guardaLanc(forca){if(passo!==3||fechada()||!$('l-heNormais'))return true;if(!forca&&!mudouLanc())return true;const M=mes(),f=E.funcionarios[sel],l=M.lancamentos[f.id]||{};
+  for(const k of CAMPOS_L){const n=num(v('l-'+k));if(isNaN(n)||n<0){msg('Valor inválido em um dos campos.');return false}l[k]=n}
   const itens=[];for(const i of document.querySelectorAll('[data-rub]')){const n=num(i.value);if(isNaN(n)||n<0){msg('Valor inválido em uma rubrica.');return false}if(n>0)itens.push({cod:i.dataset.rub,valor:n})}
   l.itens=itens;M.lancamentos[f.id]=l;grava();return true}
 const A={
@@ -94,7 +131,7 @@ const A={
   'r-del':d=>{if(Object.values(E.meses).some(m=>Object.values(m.lancamentos).some(l=>(l.itens||[]).some(i=>i.cod===d))))return msg('Rubrica usada em lançamento: apague o valor lançado antes.');E.rubricas=E.rubricas.filter(r=>r.cod!==d);grava()},
   'd-add':k=>{const x=v('d-'+k);if(!x||x.slice(0,7)!==comp())return msg('Escolha uma data dentro do mês.');if(!guardaLanc())return false;const M=mes();let L;if(k==='feriados')L=M.feriados;else{const f=E.funcionarios[sel],l=M.lancamentos[f.id]||(M.lancamentos[f.id]={});L=l[k]||(l[k]=[])}if(!L.includes(x)){L.push(x);L.sort()}grava()},
   'd-del':d=>{const [k,x]=d.split('|');if(!guardaLanc())return false;const M=mes(),L=k==='feriados'?M.feriados:M.lancamentos[E.funcionarios[sel].id][k],i=L.indexOf(x);if(i>=0)L.splice(i,1);grava()},
-  'l-salva':()=>{if(!guardaLanc())return false;const f=E.funcionarios[sel],r=folhaDoFuncionario(f,mes().lancamentos[f.id],comp(),E.rubricas,mes().feriados);if(!r.ok)return msg(f.nome+': '+r.erros.join('; '));msg('Lançamentos de '+f.nome+' salvos. Líquido '+B(r.liquido)+'.',true);if(sel<E.funcionarios.length-1)sel++},
+  'l-salva':()=>{if(!guardaLanc(true))return false;const f=E.funcionarios[sel],r=folhaDoFuncionario(f,mes().lancamentos[f.id],comp(),E.rubricas,mes().feriados);if(!r.ok)return msg(f.nome+': '+r.erros.join('; '));msg('Lançamentos de '+f.nome+' salvos. Líquido '+B(r.liquido)+'.',true);if(sel<E.funcionarios.length-1)sel++},
   'l-ant':()=>{if(!guardaLanc())return false;sel--},
   'v-salva':()=>{for(const id of['esocial','fgts','inss']){const d=Math.floor(num(v('v-dia-'+id)));if(!(d>=1&&d<=31))return msg('Dia de vencimento inválido.');E.venc[id]={dia:d,regra:v('v-reg-'+id)}}grava()},
   'fr-calc':()=>{const r=num(v('fr-rec')),f=num(v('fr-fol'));if(!(r>0)||!(f>=0)||v('fr-fol')==='')return msg('Informe a receita e a folha anteriores.');mes().fatorR={receita12:r,folha11:f};grava()},
@@ -106,9 +143,12 @@ $('tela').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!
 $('passos').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;msg('');if(!guardaLanc())return;passo=+b.dataset.p;desenha()});
 $('comp').value=new Date().toISOString().slice(0,7);
 $('comp').addEventListener('change',()=>{if(!/^\d{4}-\d{2}$/.test(comp()))$('comp').value=new Date().toISOString().slice(0,7);if(comp()<'2026-01'||comp()>'2026-12'){msg('As tabelas de INSS e IRRF cadastradas são de 2026: escolha um mês de 2026.');$('comp').value='2026-11'}else msg('');sel=0;desenha()});
-$('exemplo').addEventListener('click',()=>{if(E.funcionarios.length&&!confirm('Substituir o ensaio atual pelo exemplo?'))return;E=vazio();E.empresa={razao:'Clínica Exemplo Ltda',cnpj:''};
+$('exemplo').addEventListener('click',()=>{if(E.funcionarios.length&&!confirm(EMP?'Substituir a folha compartilhada desta empresa pelo exemplo? A outra pessoa também verá a troca.':'Substituir o ensaio atual pelo exemplo?'))return;const emp0=E.empresa;E=vazio();E.empresa=EMP?emp0:{razao:'Clínica Exemplo Ltda',cnpj:''};
   E.funcionarios=[{id:'f1',nome:'Ana Exemplo',cpf:'529.982.247-25',cargo:'Recepcionista',admissao:'2025-03-01',salario:2200,divisor:220,dependentes:1,vtCusto:200,beneficios:[{nome:'Plano de saúde',custoEmpresa:200,desconto:50}]},{id:'f2',nome:'Bruno Exemplo',cpf:'111.444.777-35',cargo:'Fisioterapeuta',admissao:'2024-08-05',salario:4200,divisor:220,dependentes:0}];
   E.socios=[{id:'s3',nome:'Sócia Exemplo',proLabore:2500,dependentes:0}];E.seq=4;grava();passo=3;sel=0;desenha();msg('Exemplo com dados fictícios carregado.',true)});
 $('apagar').addEventListener('click',()=>{if(!confirm('Apagar todos os dados deste ensaio?'))return;E=vazio();grava();passo=0;sel=0;edit=editS=null;desenha()});
+$('atualizar').addEventListener('click',async()=>{if(!EMP||gravando)return;msg('');try{await carrega(EMP);msg('Folha atualizada.',true)}catch(e){msg('Não consegui atualizar: '+traduz(e))}});
+window.addEventListener('beforeunload',e=>{if(EMP&&(gravando||pendente)){e.preventDefault();e.returnValue=''}});
 desenha();
+iniciaBanco();
 })();

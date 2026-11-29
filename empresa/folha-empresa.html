@@ -45,13 +45,13 @@ section button,nav button,summary{min-height:44px}button.s{font:inherit;padding:
 </head>
 <body>
 <main>
-  <div class="rasc"><b>Ensaio.</b> Os dados ficam só neste navegador: nada vai ao banco nem ao governo. Os valores são estimativas para o contador conferir.</div>
+  <div class="rasc" id="aviso-modo"><b>Ensaio.</b> Os dados ficam só neste navegador: nada vai ao banco nem ao governo. Os valores são estimativas para o contador conferir.</div>
   <header><h1>Folha da empresa</h1><p class="sub"><a href="modulos.html">Voltar aos módulos do contador</a></p></header>
-  <div class="card"><div class="linha" style="margin:0"><label>Competência<input type="month" id="comp"></label><button class="s" id="exemplo" type="button">Preencher com exemplo</button><button class="s" id="apagar" type="button">Apagar o ensaio</button></div><p id="status" class="sub" role="status" aria-live="polite" style="margin-top:8px"></p></div>
+  <div class="card"><div class="linha" style="margin:0 0 10px"><label>Onde trabalhar<select id="onde" disabled><option value="">Ensaio só neste navegador</option></select></label><button class="s" id="atualizar" type="button" hidden>Atualizar</button></div><p id="onde-info" class="sub" role="status"></p><div class="linha" style="margin:0"><label>Competência<input type="month" id="comp"></label><button class="s" id="exemplo" type="button">Preencher com exemplo</button><button class="s" id="apagar" type="button">Apagar o ensaio</button></div><p id="status" class="sub" role="status" aria-live="polite" style="margin-top:8px"></p></div>
   <nav role="tablist" id="passos" aria-label="Passos da folha"></nav>
   <div id="msg" role="alert"></div>
   <div id="tela" class="card"></div>
 </main>
-<script src="../regras.js"></script><script src="contab.js"></script><script src="folha.js"></script><script src="folha-extras.js"></script><script src="folha-faltas.js"></script><script src="esocial-fila.js"></script><script src="vencimentos.js"></script><script src="folha-empresa.js"></script><script src="folha-empresa-tela.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script><script src="../config.js"></script><script src="pj-dados.js"></script><script src="folha-banco.js"></script><script src="../regras.js"></script><script src="contab.js"></script><script src="folha.js"></script><script src="folha-extras.js"></script><script src="folha-faltas.js"></script><script src="esocial-fila.js"></script><script src="vencimentos.js"></script><script src="folha-empresa.js"></script><script src="folha-empresa-tela.js"></script>
 </body>
 </html>
