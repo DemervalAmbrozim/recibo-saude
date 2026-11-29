@@ -57,7 +57,7 @@ const v=id=>$(id)?$(id).value.trim():'';
 const NOMES=['1 Empresa','2 Funcionários e sócios','3 Rubricas','4 Lançamentos do mês','5 Calcular','6 Fechar e apurar'];
 const calc=()=>calculaEmpresa(E,comp());
 const aviso=t=>'<div class="alerta">'+esc(t)+'</div>';
-const travado=()=>fechada()?aviso('Mês fechado em '+mes().fechada.em+'. Para alterar, reabra no passo 6.'):'';
+const travado=()=>fechada()?aviso('Mês fechado em '+mes().fechada.em+'. Para alterar, reabra em Fechar e apurar.'):'';
 
 function tEmpresa(){return '<h2>Empresa</h2><div class="grid">'+campo('e-razao','Razão social',E.empresa.razao)+campo('e-cnpj','CNPJ',E.empresa.cnpj,'inputmode="numeric"')+'</div><div class="linha">'+bt('empresa','Guardar e continuar','p')+'</div>'}
 function tPessoas(){const f=E.funcionarios.find(x=>x.id===edit)||{divisor:220},s=E.socios.find(x=>x.id===editS)||{},ben=(f.beneficios||[]).map(b=>[b.nome,b.custoEmpresa||0,b.desconto||0].join('; ')).join('\n');
@@ -73,7 +73,7 @@ function tRubricas(){const todas=FE_RUBRICAS.concat(E.rubricas),forma={auto:'aut
   +tab(['Código','Rubrica','Tipo','Como entra','INSS','IRRF','FGTS',''],todas.map(r=>{const m=E.rubricas.includes(r);return [esc(r.cod),esc(r.nome),esc(r.tipo),forma[r.forma]||'valor no mês',r.tipo==='provento'||r.inss!=null?sn(r.inss):'-',r.tipo==='provento'||r.irrf!=null?sn(r.irrf):'-',r.tipo==='provento'||r.fgts!=null?sn(r.fgts):'-',m?bt('r-del','Excluir','s',r.cod):'']}))
   +'<h3>Nova rubrica</h3><div class="grid">'+campo('r-cod','Código','','maxlength="12"')+campo('r-nome','Nome','')+lista('r-tipo','Tipo','provento',[['provento','Provento'],['desconto','Desconto']])+'</div><div class="linha">'+['inss','irrf','fgts'].map(k=>'<label class="chk" style="flex:0 0 auto"><input type="checkbox" id="r-'+k+'" checked> Incide '+k.toUpperCase()+'</label>').join('')+'</div>'
   +'<p class="sub">As incidências valem para proventos. Desconto cadastrado aqui só reduz o líquido, não a base. Confira a incidência de cada rubrica nova.</p><div class="linha">'+bt('r-salva','Cadastrar rubrica','p')+bt('ir','Continuar','s',3)+'</div>'}
-function tLanc(){if(!E.funcionarios.length)return '<h2>Lançamentos do mês</h2>'+aviso('Cadastre os funcionários no passo 2.')+'<div class="linha">'+bt('ir','Ir ao passo 2','p',1)+'</div>';
+function tLanc(){if(!E.funcionarios.length)return '<h2>Lançamentos do mês</h2>'+aviso('Cadastre os funcionários em Funcionários e sócios.')+'<div class="linha">'+bt('ir','Ir para Funcionários e sócios','p',1)+'</div>';
   sel=Math.max(0,Math.min(sel,E.funcionarios.length-1));const M=mes(),f=E.funcionarios[sel],l=M.lancamentos[f.id]||{},d=fechada()?'disabled':'';
   const datas=(k,rot)=>'<div><div class="linha"><label>'+rot+'<input type="date" id="d-'+k+'" min="'+comp()+'-01" max="'+comp()+'-31" '+d+'></label>'+(d?'':bt('d-add','Acrescentar','s',k))+'</div><div class="chips">'+((k==='feriados'?M.feriados:l[k]||[]).map(x=>d?'<span class="tag">'+BR(x)+'</span>':bt('d-del',BR(x)+' ✕','s',k+'|'+x)).join('')||'<span class="sub">nenhum</span>')+'</div></div>';
   const rubV=E.rubricas;
@@ -81,7 +81,7 @@ function tLanc(){if(!E.funcionarios.length)return '<h2>Lançamentos do mês</h2>
   +'<div class="linha">'+lista('l-func','Funcionário '+(sel+1)+' de '+E.funcionarios.length,sel,E.funcionarios.map((x,i)=>[i,x.nome+(M.lancamentos[x.id]?' ✓':'')]))+'</div><p class="sub">Salário de '+B(f.salario)+' entra sozinho.</p>'
   +datas('faltas','Falta injustificada')+datas('justificadas','Falta justificada (atestado)')
   +'<div class="grid" style="margin-top:12px">'+[['heNormais','Horas extras 50% (horas)'],['heDescanso','Horas extras 100% (horas)'],['horasNoturnas','Adicional noturno (horas)'],['atrasoHoras','Atrasos (horas)'],['comissao','Comissão (R$)'],['adiantamento','Adiantamento já pago (R$)']].map(c=>campo('l-'+c[0],c[1],l[c[0]]||'','inputmode="decimal" '+d)).join('')+'</div>'
-  +'<h3>Outras rubricas</h3>'+(rubV.length?'<div class="grid">'+rubV.map(r=>{const it=(l.itens||[]).find(i=>i.cod===r.cod);return campo('i-'+r.cod,r.nome+' ('+r.tipo+', R$)',it?it.valor:'','inputmode="decimal" data-rub="'+esc(r.cod)+'" '+d)}).join('')+'</div>':'<p class="sub">Sem rubricas próprias (passo 3).</p>')
+  +'<h3>Outras rubricas</h3>'+(rubV.length?'<div class="grid">'+rubV.map(r=>{const it=(l.itens||[]).find(i=>i.cod===r.cod);return campo('i-'+r.cod,r.nome+' ('+r.tipo+', R$)',it?it.valor:'','inputmode="decimal" data-rub="'+esc(r.cod)+'" '+d)}).join('')+'</div>':'<p class="sub">Sem rubricas próprias (crie em Rubricas).</p>')
   +'<div class="linha">'+(d?'':bt('l-salva',sel<E.funcionarios.length-1?'Salvar e ir ao próximo':'Salvar','p'))+(sel>0?bt('l-ant','Anterior'):'')+bt('ir','Calcular a folha','s',4)+'</div>'}
 function resultado(res){const t=res.totais;
   return res.erros.map(x=>'<div class="alerta crit">'+esc(x)+'</div>').join('')

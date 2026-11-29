@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-WdH61QP5Tow9xUqoPA2pBbUh2roTIcgT9ukIpFdx1wM=' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://yfcogdqahsmaynyggqnk.supabase.co; connect-src 'self' https://yfcogdqahsmaynyggqnk.supabase.co wss://yfcogdqahsmaynyggqnk.supabase.co; font-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-DDz3CRog+61rHVS52kn+8Qq452J0SjfAM56TPNTaFsY=' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://yfcogdqahsmaynyggqnk.supabase.co; connect-src 'self' https://yfcogdqahsmaynyggqnk.supabase.co wss://yfcogdqahsmaynyggqnk.supabase.co; font-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>Módulos do contador, Minha empresa</title>
@@ -39,7 +39,7 @@ label.chk{display:flex;gap:8px;align-items:center;color:var(--fg)}label.chk inpu
 #resumoBox{overflow-x:auto;max-width:100%;border:1px solid var(--line);border-radius:12px;padding:6px;background:#fff;color:#17231e}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-</style>
+html:not(.quadro) #lote,html:not(.quadro) #afast{display:none!important}html.quadro .so-fora{display:none!important}</style>
 <style>@font-face{font-family:"Instrument Sans";src:url(../fonts/InstrumentSans-latin-variable.woff2) format("woff2");font-weight:400 700;font-display:swap}</style>
 <style>/* Auditoria 18/11 (lado interno): alvos de toque de 44 px no painel */
 section button,nav button,summary{min-height:44px}
@@ -53,7 +53,7 @@ section button,nav button,summary{min-height:44px}
   <div class="card" id="cx"><b>Banco da empresa:</b> <span id="cx-st" role="status" aria-live="polite">verificando…</span> <label id="cx-l" hidden style="margin-top:6px">Empresa<select id="cx-emp"></select></label></div>
   <nav role="tablist" id="abas">
     <div class="mod"><span class="modn">Cadastros</span><a class="modl" href="cadastros.html">Clientes, fornecedores e produtos</a><button role="tab" data-t="cna" aria-selected="false">13 CNAE e tributação</button><button role="tab" data-t="soc" aria-selected="false">11 Sócios e informe</button></div>
-    <div class="mod"><span class="modn">Folha</span><a class="modl" href="folha-empresa.html">Folha da empresa (passo a passo)</a><button role="tab" data-t="folha" aria-selected="false">3 Simular folha</button><button role="tab" data-t="vex" aria-selected="false">17 Calculadoras de verbas</button><button role="tab" data-t="esc" aria-selected="false">18 eSocial (fila)</button></div>
+    <div class="mod"><span class="modn">Folha</span><a class="modl" href="folha-modulo.html">Folha: tudo num lugar</a><button hidden role="tab" data-t="folha" aria-selected="false">3 Simular folha</button><button hidden role="tab" data-t="vex" aria-selected="false">17 Calculadoras de verbas</button><button hidden role="tab" data-t="esc" aria-selected="false">18 eSocial (fila)</button></div>
     <div class="mod"><span class="modn">Fiscal</span><button role="tab" data-t="cal" aria-selected="false">8 Vencimentos e obrigações</button></div>
     <div class="mod"><span class="modn">Contábil</span><a class="modl" href="livro.html">Livro contábil</a><button role="tab" data-t="conc" aria-selected="false">4 Conciliação</button><button role="tab" data-t="res" aria-selected="false">5 Resumo do mês</button><button role="tab" data-t="luc" aria-selected="false">6 Lucros</button></div>
     <div class="mod"><span class="modn">Escritório e ciclo da empresa</span><button role="tab" data-t="sim" aria-selected="true">1 Simulação</button><button role="tab" data-t="abre" aria-selected="false">2 Abertura</button><button role="tab" data-t="vir" aria-selected="false">7 Virada e baixa</button><button role="tab" data-t="zap" aria-selected="false">9 Mensagens do zap</button><button role="tab" data-t="pai" aria-selected="false">10 Painel do contador</button><button role="tab" data-t="dia" aria-selected="false">12 Entrada com CNPJ</button><button role="tab" data-t="eve" aria-selected="false">14 Eventos da empresa</button><button role="tab" data-t="pla" aria-selected="false">15 Plano do ano</button><button role="tab" data-t="msg" aria-selected="false">16 Mensagens e documentos</button></div>
@@ -155,7 +155,7 @@ section button,nav button,summary{min-height:44px}
 
   <section id="t-pai"><div class="card"><h2>Painel do contador: fila de prioridades</h2><p class="sub">Carteira de exemplo com 4 clientes e a data de hoje fixa em 18/03/2027. A fila mostra o que olhar primeiro.</p><div id="p-fila" class="tbl"></div>
     <h3>Vencimentos dos próximos 7 dias</h3><div id="p-sem" class="tbl"></div><h3>Tempo e margem do mês</h3><div id="p-ind"></div></div>
-    <div class="card" id="lote"><h2>Folha em lote: todos os clientes numa fila</h2><p class="sub">Exemplo com 4 clientes de teste. Só vem para você o que exige decisão: erros, folhas prontas e quem ainda não respondeu. A folha nunca nasce aprovada; o sistema não paga nada.</p>
+    <div class="card so-fora"><b>Folha em lote e afastamentos</b> agora ficam em <a href="folha-modulo.html#lote">Folha</a>.</div><div class="card" id="lote"><h2>Folha em lote: todos os clientes numa fila</h2><p class="sub">Exemplo com 4 clientes de teste. Só vem para você o que exige decisão: erros, folhas prontas e quem ainda não respondeu. A folha nunca nasce aprovada; o sistema não paga nada.</p>
   <label>Contador que aprova <input id="lt-por" value="Daniel" style="width:140px"></label> <label>Mês <input id="lt-comp" value="2026-12" style="width:90px"></label> <label>Arredondamento do INSS <select id="lt-inss"><option value="total">Somar as faixas e arredondar no fim</option><option value="truncado">Truncar cada faixa (como o eSocial)</option></select></label> <button id="lt-real" type="button">Carregar clientes reais</button> <button id="lt-grava" type="button" hidden>Gravar folhas como sombra</button> <button id="lt-recalc" type="button">Recalcular todas</button> <button id="lt-aprova-tudo" type="button">Aprovar todas as prontas</button> <span id="lt-modo" class="mini">Modo exemplo.</span>
   <div id="lt-tempo" class="mini" role="status"></div><div id="lt-res" class="mini"></div><div id="lt-out" class="tbl"></div><div id="lt-msg" class="mini" role="status"></div><div id="lt-cob"></div></div>
 <div class="card" id="afast" hidden><h2>Lançar afastamento</h2><p class="sub">Só no modo real. Guarda tipo e datas (sem CID). O aviso aparece na fila da folha em lote.</p>
@@ -252,7 +252,7 @@ var tab=function(h,rows,cls){return '<div class="tbl"><table>'+(h?'<tr>'+h.map(f
 function abas(){var B=[].slice.call(document.querySelectorAll('#abas button'));$('abas').setAttribute('aria-label','Seções dos módulos do contador');
   B.forEach(function(b){var id=b.dataset.t;b.id='tab-'+id;b.setAttribute('aria-controls','t-'+id);b.tabIndex=b.getAttribute('aria-selected')==='true'?0:-1;var s=$('t-'+id);if(s){s.setAttribute('role','tabpanel');s.setAttribute('aria-labelledby','tab-'+id)}});
   function ativa(b,foco){B.forEach(function(x){x.setAttribute('aria-selected',x===b);x.tabIndex=x===b?0:-1});document.querySelectorAll('main>section').forEach(function(s){s.classList.toggle('on',s.id==='t-'+b.dataset.t)});if(foco)b.focus();try{history.replaceState(null,'','#'+b.dataset.t)}catch(e){}}
-  B.forEach(function(b){b.onclick=function(){ativa(b,false)};b.onkeydown=function(e){var i=B.indexOf(b),n=null;if(e.key==='ArrowRight')n=B[(i+1)%B.length];else if(e.key==='ArrowLeft')n=B[(i-1+B.length)%B.length];else if(e.key==='Home')n=B[0];else if(e.key==='End')n=B[B.length-1];if(n){e.preventDefault();ativa(n,true)}}})}
+  B.forEach(function(b){b.onclick=function(){ativa(b,false)};b.onkeydown=function(e){var V=B.filter(function(x){return !x.hidden}),i=V.indexOf(b),n=null;if(e.key==='ArrowRight')n=V[(i+1)%V.length];else if(e.key==='ArrowLeft')n=V[(i-1+V.length)%V.length];else if(e.key==='Home')n=V[0];else if(e.key==='End')n=V[V.length-1];if(n){e.preventDefault();ativa(n,true)}}})}
 // 1 simulação
 function sim(){var rec=num('s-rec'),n=+$('s-n').value,emp=[];for(var i=0;i<n;i++)emp.push({salario:Math.max(num('s-sal'),SM)});
   if(!(rec>0)){$('s-out').textContent='Informe a receita.';return}
