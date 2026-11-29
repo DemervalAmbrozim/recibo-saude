@@ -428,7 +428,8 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-off
 /* 29/11: telas em formato de celular, menores, e respiro antes do bloco da contabilidade (outro assunto) */
 .simples .duo>.par{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;max-width:100%;justify-self:stretch;padding:4px 2px 12px;min-width:0}.simples .par figure{background:none;border:0;padding:0;flex:0 0 170px;scroll-snap-align:start}.simples .par-nota{margin:0;color:#fff;font-size:14.5px;line-height:1.4}.simples .par-nota span{display:block;color:#7be0bd;font-size:13px;margin-top:4px}
 .simples .par img{box-sizing:border-box;width:100%;border:4px solid #0b141a;border-radius:22px;box-shadow:0 14px 30px rgba(0,0,0,.35);height:auto}
-.simples .par figcaption{text-align:center;font-size:13px;line-height:1.3;margin-top:8px}.simples .par figcaption b{font-size:13.5px}
+.simples .par figcaption{text-align:center;font-size:13px;line-height:1.3;margin-top:8px}
+@media (min-width:761px){.simples .par figure{flex-basis:260px}.simples .par-nota span{display:none}}.simples .par figcaption b{font-size:13.5px}
 .simples .duo>.zaps{margin-top:36px;padding-top:30px;border-top:1px solid rgba(255,255,255,.28)}
 /* 28/11: em celular estreito a coluna não pode crescer além da tela (a direita saía cortada) */
 @media (max-width:760px){.heroi{grid-template-columns:minmax(0,1fr)!important}.heroi>*,.simples .duo>*{min-width:0}.simples .duo{grid-template-columns:minmax(0,1fr)!important}}
