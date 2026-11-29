@@ -132,7 +132,14 @@ function zReceber(D){const ab=D.atendimentos.filter(x=>x.pago===false);
     :'Ninguém devendo. 👏'}
 
 const zErro=e=>/somente leitura/.test(e)?'Sua conta está só para consulta e não aceita lançamentos. Fale com a Lado a Lado Saúde para continuar.'
-  :/data invalida/.test(e)?'Essa data não dá: lance até um ano para trás e nunca no futuro.':'Não consegui gravar agora. Tente de novo em instantes.';
+  :/data invalida/.test(e)?'Essa data não dá: lance até um ano para trás e nunca no futuro.'
+  // pedido de recibo com lista (supabase/113)
+  :/ja esta no pedido (R-\d{4}-\d{6})/.test(e)?'Esse pagamento já está no pedido '+e.match(/R-\d{4}-\d{6}/)[0]+'. Mande *status* para acompanhar.'
+  :/ja emitido/.test(e)?'Esse pagamento já tem recibo emitido. Para receber o PDF de novo, mande *recibos*.'
+  :/atendimento nao pago/.test(e)?'Esse pagamento está como a receber: marque como recebido antes de pedir o recibo.'
+  :/atendimento invalido/.test(e)?'Não achei esse pagamento na sua conta. Confira no app, na tela de lançar.'
+  :/lista grande demais/.test(e)?'São pagamentos demais de uma vez: peça em partes, até 500 por pedido.'
+  :'Não consegui gravar agora. Tente de novo em instantes.';
 
 // Procuração no e-CAC (revisão item 5): o mesmo passo a passo do app (lancar.html, proc-passos). Ressalva 4 (29/10): o manual Receita Saúde 2.1,
 // pergunta 10, pede o CPF do representante; procurador CNPJ exige e-CNPJ. O CPF não fica no código público: vem do segredo PROCURADOR_CPF (api.procurador).
@@ -502,12 +509,15 @@ Você em ${ano}: ${zBrl(rec)} recebidos (${Math.round(r.p*100)}% da linha). ${r.
     if(!api.pedirRecibo)return 'Para pedir o recibo, abra o app e toque em *Pedir o recibo agora*. Se preferir, mande *suporte*.';
     let r;try{r=await api.pedirRecibo('Pedido pelo zap: '+String(linha||'').slice(0,200))}catch(e){return zErro(String(e.message||e))}
     const quando=r&&r.prazo_ate?new Date(r.prazo_ate).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
-    return `Pedido recebido ✅ Você recebe o recibo, ou o motivo de não termos conseguido, em no máximo 24 horas${quando?' (até '+quando+')':''}. Para acompanhar, mande *status*.`}
+    // supabase/113: o pedido tem número de referência e cobre os pagamentos ainda sem recibo (sem a função nova, os campos não vêm e a frase é a de antes)
+    const cob=r&&r.referencia?` Ref. ${r.referencia}`+(r.totais&&r.totais.qtd_solicitado?`: ${r.totais.qtd_solicitado} pagamento${r.totais.qtd_solicitado>1?'s':''}, ${zBrl(+r.totais.valor_solicitado)}.`:'.'):'';
+    return `Pedido recebido ✅${cob} Você recebe o recibo, ou o motivo de não termos conseguido, em no máximo 24 horas${quando?' (até '+quando+')':''}. Para acompanhar, mande *status*.`}
   if(/^(status|cade( o)? (meu )?recibo|como esta( o)?( meu)? (pedido|recibo))$/.test(t)){
     if(!api.statusRecibo)return 'Veja o andamento no app, na tela de lançar.';
     let r;try{r=await api.statusRecibo()}catch(e){return zErro(String(e.message||e))}
     if(!r)return 'Você ainda não tem pedido de recibo. Mande *pedir recibo* quando quiser.';
     const f=d=>new Date(d).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+    if(r.legenda&&r.situacao!=='desistiu')return r.legenda+'.'+(r.situacao==='feito'?' ✅':r.situacao==='nao_consegui'?' Motivo: '+(r.motivo||'em análise')+'.':' Entrega em no máximo 24 horas'+(r.prazo_ate?' (até '+f(r.prazo_ate)+')':'')+'.'); // supabase/113
     if(r.situacao==='feito')return 'Seu último recibo foi entregue em '+f(r.entregue_em||r.criado_em)+'. ✅';
     if(r.situacao==='nao_consegui')return 'Ainda não conseguimos emitir. Motivo: '+(r.motivo||'em análise')+'.';
     if(r.situacao==='desistiu')return 'O último pedido foi cancelado. Mande *pedir recibo* para abrir outro.';
