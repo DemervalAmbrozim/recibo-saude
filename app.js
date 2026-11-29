@@ -40,7 +40,7 @@ $('b-l-cod').onclick=async()=>{const t=String($('l-cod').value||'').replace(/\D/
   const r=await sb.auth.verifyOtp({email:$('l-email').value.trim(),token:t,type:'email'});
   if(r.error){$('l-msg').textContent=/expired|invalid/i.test(r.error.message)?'Código vencido ou errado. Peça um e-mail novo.':'Não consegui entrar. Confira a internet e tente de novo.';return}
   $('l-cod-box').hidden=true;$('l-msg').textContent='';};
-$('b-sair').onclick=$('mfa-sair').onclick=async()=>{await sb.auth.signOut();location.reload();};
+$('b-sair').onclick=$('mfa-sair').onclick=$('obrig-sair').onclick=async()=>{await sb.auth.signOut();location.reload();};
 
 let entrando=false, EQUIPE=false, ADMIN=false, SEC=false;
 async function entrar(again){
@@ -49,6 +49,11 @@ async function entrar(again){
   const aal=await sb.auth.mfa.getAuthenticatorAssuranceLevel();
   if(aal.data&&aal.data.nextLevel==='aal2'&&aal.data.currentLevel!=='aal2'){$('t-login').hidden=true;$('t-mfa').hidden=false;$('mfa-cod').focus();entrando=false;return}
   $('t-mfa').hidden=true;
+  // equipe, contador e auditor sem o 2º fator: só a tela de ligar (o banco não entrega nada antes disso, supabase/114)
+  const f2=await sb.rpc('falta_2fator');
+  if(f2.data===true){if(!$('t-obrig').hidden){entrando=false;return} // voltar do aplicativo autenticador não apaga o QR
+    $('t-login').hidden=true;$('t-obrig').hidden=false;$('obrig-lugar').appendChild($('c-mfa'));await mfaTela();$('mfa-desligar').hidden=true;entrando=false;return}
+  $('t-obrig').hidden=true;
   const [ac,eq,ad,cl]=await Promise.all([sb.from('acessos').select('papel, profissionais(*)'),sb.rpc('e_equipe'),sb.rpc('e_admin'),sb.rpc('minhas_clinicas')]);
   if(falhou(ac,'abrir seus dados'))return;
   EQUIPE=eq.data===true;ADMIN=ad.data===true;
@@ -442,7 +447,7 @@ async function mfaTela(){
   const ligado=f.data.totp.length>0; // a lista totp só traz os confirmados
   $('mfa-sit').textContent=ligado?'Ligado: o painel pede o código do aplicativo autenticador a cada entrada.'
     :'Desligado. Com ele, quem descobrir a senha do seu e-mail não entra no painel. Obrigatório para a equipe.';
-  $('mfa-ligar').hidden=ligado;$('mfa-desligar').hidden=!ligado;$('mfa-novo').hidden=true;$('adm-mfa').hidden=!(EQUIPE&&!ligado);
+  $('mfa-ligar').hidden=ligado;$('mfa-desligar').hidden=!ligado||EQUIPE||PROFS.some(p=>p.papel==='assessor');$('mfa-novo').hidden=true;$('adm-mfa').hidden=!(EQUIPE&&!ligado);
 }
 $('mfa-ligar').onclick=async()=>{
   const f=await sb.auth.mfa.listFactors(); // cadastro que ficou pela metade impede um novo
@@ -453,7 +458,7 @@ $('mfa-ligar').onclick=async()=>{
 $('mfa-confirma').onclick=async()=>{
   const r=await sb.auth.mfa.challengeAndVerify({factorId:novoFator,code:so($('mfa-cod2').value)});
   if(r.error){avisa('Código errado. Confira a hora do celular e digite o código novo.',true);return}
-  $('mfa-cod2').value='';novoFator=null;mfaTela();avisa('2º fator ligado. Sem o celular com o aplicativo, só o suporte técnico destrava a entrada.');};
+  $('mfa-cod2').value='';novoFator=null;if(!$('t-obrig').hidden){location.reload();return}mfaTela();avisa('2º fator ligado. Sem o celular com o aplicativo, só o suporte técnico destrava a entrada.');};
 $('mfa-desligar').onclick=async()=>{if(!confirm('Desligar o 2º fator? O painel volta a abrir só com o link do e-mail.'))return;
   const f=await sb.auth.mfa.listFactors(), x=f.data&&f.data.totp[0];if(!x)return;
   if(falhou(await sb.auth.mfa.unenroll({factorId:x.id}),'desligar o 2º fator'))return;await sb.auth.refreshSession();mfaTela();avisa('2º fator desligado.');};

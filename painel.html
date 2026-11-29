@@ -117,6 +117,14 @@ section button,nav button,summary{min-height:44px}
     <button id="mfa-sair" type="button">Sair</button>
   </form>
 
+  <!-- 2º FATOR OBRIGATÓRIO para equipe, contador e auditor (supabase/114) -->
+  <section id="t-obrig" class="card" hidden style="display:grid;gap:12px">
+    <h2>Ligue o 2º fator para continuar</h2>
+    <div class="sub">Contas da equipe e de contador só abrem com o código de um aplicativo autenticador (Google Authenticator ou Microsoft Authenticator).</div>
+    <div id="obrig-lugar"></div>
+    <button id="obrig-sair" type="button">Sair</button>
+  </section>
+
   <!-- ATENDIMENTOS -->
   <section id="t-atend" class="tab" hidden style="display:grid;gap:16px">
     <form class="card" id="f-atend">

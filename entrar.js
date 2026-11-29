@@ -34,7 +34,8 @@ async function inicio(){
     if(typeof CONFIG!=='undefined'&&CONFIG.empresa){try{const t=await sb.rpc('pj_sou_titular');if(t.data&&t.data.titular&&!t.data.autonoma_ativa){location.replace('empresa/cliente.html');return}}catch(e){console.warn('[rs] entrar.js:34',e)}}
     location.replace('lancar.html');return}
   const eq=await sb.rpc('e_equipe');
-  if(eq.data){mostra('e-equipe');return}
+  const f2=await sb.rpc('falta_2fator');
+  if(eq.data||f2.data===true){mostra('e-equipe');return}
   $('c-email').textContent=r.data.email||'';mostra('e-cad');
 }
 
