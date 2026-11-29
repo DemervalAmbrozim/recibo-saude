@@ -145,7 +145,7 @@ async function planoTela(){const r=await sb.rpc('minha_cobranca',{tok:TOK});if(r
     :'Escolha um plano para voltar a lançar. Nada foi apagado.';
   if(PL.fundadora)$('pl-sit').innerHTML+=' <b>Fundadora: 30% de desconto.</b>';
   const ciclo=(document.querySelector('[name=pl-ciclo]:checked')||{}).value||'mensal';
-  $('pl-lista').innerHTML=PL.planos.filter(p=>p.codigo!=='empresa').map(p=>{const atual=PL.situacao==='ativa'&&PL.plano===p.codigo,v=ciclo==='anual'?p.anual:p.mensal;
+  $('pl-lista').innerHTML=PL.planos.filter(p=>!['empresa','clinica'].includes(p.codigo)).map(p=>{const atual=PL.situacao==='ativa'&&PL.plano===p.codigo,v=ciclo==='anual'?p.anual:p.mensal;
     return `<div class="item" style="grid-template-columns:1fr;gap:6px"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(p.nome)}</b><b class="num">${brl(v)}<span class="sub">/${ciclo==='anual'?'ano':'mês'}</span></b></div>
       <div class="sub">${esc(p.resumo)}</div>${atual?'<div class="sub"><b>Seu plano atual</b></div>':`<button type="button" data-plano="${p.codigo}">${PL.plano_pedido===p.codigo&&c&&c.status!=='paga'?'Ver cobrança':'Quero este'}</button>`}</div>`}).join('')}
 document.querySelectorAll('[name=pl-ciclo]').forEach(r=>r.onchange=planoTela);
@@ -165,8 +165,8 @@ document.addEventListener('click',async e=>{const k=e.target.dataset&&e.target.d
 // ---------- Procuração, pacote Vire CNPJ e preferências (supabase/016; revisão de 28/10/2026) ----------
 let EX=null,CONTA=null;const guardaLocal={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 async function extrasTela(plano){const r=await sb.rpc('meus_extras',{tok:TOK});if(r.error||!r.data)return;EX=r.data;if(EX.drive_contas)$('drive-url').value=EX.drive_contas;empTela();try{proximaAcao();trilhaTela()}catch(e){console.warn('[rs] lancar.js:165',e)}
-  // Procuração: quem emite sozinha (Essencial) não precisa; conferida some
-  $('i-proc').hidden=EX.procuracao==='conferida'||plano==='essencial';
+  // Procuração: todo plano precisa (nós emitimos); conferida some
+  $('i-proc').hidden=EX.procuracao==='conferida';
   const env=EX.procuracao==='enviada';$('b-proc').hidden=env;$('proc-passos').open=!env&&!$('proc-passos').dataset.visto;
   $('proc-sit').textContent=env?`Recebemos o seu aviso${EX.procuracao_em?' em '+new Date(EX.procuracao_em).toLocaleDateString('pt-BR'):''}. A Lado a Lado Saúde confere no e-CAC em até 1 dia útil.`
     :'Com ela a Lado a Lado Saúde emite os seus recibos no Receita Saúde. Leva 5 minutos e não precisa passar senha.';
@@ -427,7 +427,7 @@ $('pl-limpa').onclick=()=>{const ano=String(new Date().getFullYear());orcGrava(a
 // Cada passo se marca SOZINHO com o que o app já sabe (atendimento lançado, procuração, recibo, orçado, plano); só o "mandar oi" é manual.
 // Aparece no Início para conta nova (até 30 dias) e some quando tudo está feito ou quando ela esconde.
 function trilhaPassos(){
-  const pg=pagos(),ano=String(new Date().getFullYear()),emite=!(CONTA&&CONTA.plano==='essencial');
+  const pg=pagos(),ano=String(new Date().getFullYear()),emite=true; // 29/11: em todos os planos nós emitimos
   const temRecibo=D.atendimentos.some(x=>x.emitido),procOk=EX&&(EX.procuracao==='enviada'||EX.procuracao==='conferida');
   const teste=CONTA&&CONTA.situacao==='teste';
   const L=[

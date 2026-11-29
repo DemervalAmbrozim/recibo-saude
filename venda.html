@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-cECcl1pO7fqS485HhPw4VFYhWeYwN9VF/WjPhQmviq8=' 'sha256-SENDvZAqNSMDk7TGQrAW5g3vA4zsWK5SQsFAZLUq4R4=' 'sha256-BPrw50gvdxzfQfDwIGu/ro4TKcgnWKknxmHztXejf5A=' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://yfcogdqahsmaynyggqnk.supabase.co; connect-src 'self' https://yfcogdqahsmaynyggqnk.supabase.co wss://yfcogdqahsmaynyggqnk.supabase.co; font-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-3DCUyD1UosgtSHddbK+gl7ykb0ADIfkQT8rpf3rB8Kk=' 'sha256-SENDvZAqNSMDk7TGQrAW5g3vA4zsWK5SQsFAZLUq4R4=' 'sha256-BPrw50gvdxzfQfDwIGu/ro4TKcgnWKknxmHztXejf5A=' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://yfcogdqahsmaynyggqnk.supabase.co; connect-src 'self' https://yfcogdqahsmaynyggqnk.supabase.co wss://yfcogdqahsmaynyggqnk.supabase.co; font-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Lado a Lado Saúde: recibo do Receita Saúde e Carnê-Leão pelo WhatsApp</title>
 <meta name="description" content="Recibo do Receita Saúde, Carnê-Leão e lembretes pelo WhatsApp para fisioterapeutas, psicólogos e profissionais da saúde. teste grátis, sem cartão.">
@@ -168,7 +168,7 @@ nav.indice a{display:inline-flex;align-items:center;padding:0 6px}
     <div class="grid3" style="margin-top:16px">
       <div class="card"><span class="n">app gratuito da Receita</span><h3>Você mesma emite e confere</h3><p class="sub">Grátis: emite um por um no gov.br, ou monta você mesma um arquivo para emitir em lote, e o Carnê-Leão e o DARF ficam por sua conta. <b>Aqui</b>, nós montamos o arquivo, emitimos pela sua procuração e o DARF chega pronto.</p></div>
       <div class="card"><span class="n">apps de controle</span><h3>Organizam e avisam o prazo</h3><p class="sub">Geram relatório e arquivo, e, nas páginas que li em 09/11/2026, não informam emitir o recibo no Receita Saúde. <b>Aqui</b>, o contador é responsável a partir do plano Essencial.</p></div>
-      <div class="card"><span class="n">sistemas de clínica e contabilidade de CNPJ</span><h3>Recibo próprio ou só para empresa</h3><p class="sub">Os sistemas de clínica que lemos fazem agenda e prontuário com recibo do próprio sistema, que não substitui o do Receita Saúde. A contabilidade online atende CNPJ (a partir de R$ 129,90). <b>Aqui</b>, a pessoa física é o foco, e quando o CNPJ compensar o app avisa.</p></div>
+      <div class="card"><span class="n">sistemas de clínica e contabilidade de CNPJ</span><h3>Recibo próprio ou só para empresa</h3><p class="sub">Os sistemas de clínica que lemos fazem agenda e prontuário com recibo do próprio sistema, que não substitui o do Receita Saúde. A maior parte das contabilidades online que lemos atende só empresa (CNPJ). <b>Aqui</b>, a pessoa física é o foco, e quando o CNPJ compensar o app avisa.</p></div>
       <div class="card"><span class="n">contador só para o Carnê-Leão e o IR</span><h3>R$ 200 a R$ 500</h3><p class="sub">É o que um contador da Grande Vitória cobra da pessoa física com pouco movimento; nos casos trabalhosos passa de R$ 1.000 (contador consultado em out/2026). <b>Aqui</b>, a partir de R$ 79.</p></div>
     </div>
   </section>
@@ -177,15 +177,13 @@ nav.indice a{display:inline-flex;align-items:center;padding:0 6px}
     <h2>Planos</h2>
     <div class="ciclo" role="group" aria-label="Forma de pagamento"><button type="button" data-c="mensal" aria-pressed="true">Mensal</button><button type="button" data-c="anual" aria-pressed="false">Anual: paga 10, leva 12</button></div>
     <div class="grid3" id="planos-lista">
-      <div class="card plano" data-p="essencial"><h3>Essencial</h3><div class="preco"><span>R$ 79</span><small>/mês</small></div><p class="sub">Para quem quer o controle e emite sozinha.</p>
-        <ul class="ok"><li>Contador responsável desde o 1º dia</li><li>App e WhatsApp para lançar</li><li>Carnê-Leão e DARF calculados</li><li>Arquivo dos recibos para importar</li><li>Lembretes de fim de mês e vencimento</li></ul></div>
-      <div class="card plano destaque" data-p="completo"><span class="tag">o mais escolhido</span><h3>Completo</h3><div class="preco"><span>R$ 149</span><small>/mês</small></div><p class="sub">A gente faz por você.</p>
-        <ul class="ok"><li>Tudo do Essencial, com o contador</li><li>Emitimos todos os recibos no Receita Saúde</li><li>PDFs devolvidos no WhatsApp</li><li>Fechamento do mês e DARF prontos</li><li>Suporte no WhatsApp em 1 dia útil</li></ul></div>
-      <div class="card plano" data-p="contador"><h3>Completo + Contador</h3><div class="preco"><span>R$ 249</span><small>/mês</small></div><p class="sub">O contador também faz a sua declaração.</p>
-        <ul class="ok"><li>Tudo do Completo</li><li>Declaração do IR anual</li><li>Revisão do ano e PF × CNPJ</li><li>Orientação da reforma de 2027</li></ul></div>
+      <div class="card plano" data-p="essencial"><h3>Essencial</h3><div class="preco"><span>R$ 79</span><small>/mês</small></div><p class="sub">A gente emite por você, até 60 recibos por mês.</p>
+        <ul class="ok"><li>Contador responsável desde o 1º dia</li><li>App e WhatsApp para lançar</li><li>Emitimos até 60 recibos por mês no Receita Saúde</li><li>PDFs devolvidos no WhatsApp</li><li>Carnê-Leão e DARF calculados</li><li>Lembretes de fim de mês e vencimento</li></ul></div>
+      <div class="card plano destaque" data-p="completo"><span class="tag">agenda cheia</span><h3>Completo</h3><div class="preco"><span>R$ 149</span><small>/mês</small></div><p class="sub">Para quem passa de 60 recibos por mês.</p>
+        <ul class="ok"><li>Tudo do Essencial, com o contador</li><li>Emitimos até 240 recibos por mês</li><li>Fechamento do mês e DARF prontos</li><li>Suporte no WhatsApp em 1 dia útil</li></ul></div>
+      <div class="card plano" data-p="contador"><h3>Completo + Contador</h3><div class="preco"><span>R$ 249</span><small>/mês</small></div><p class="sub">Para quem passa de 240 recibos por mês. O contador faz a sua declaração.</p>
+        <ul class="ok"><li>Tudo do Completo</li><li>Emitimos até 480 recibos por mês; acima disso, R$ 2,00 por recibo</li><li>Declaração do IR anual</li><li>Revisão do ano e PF × CNPJ</li><li>Orientação da reforma de 2027</li></ul></div>
     </div>
-    <div class="card plano" data-p="leve" style="margin-top:14px"><h3>Leve: só o app</h3><div class="preco"><span>R$ 29</span><small>/mês</small></div><p class="sub">Para quem quer só organizar e calcular, e emite e importa sozinha.</p>
-      <ul class="ok"><li>App para lançar atendimentos e despesas</li><li>Carnê-Leão calculado</li><li>Arquivo dos recibos para importar</li><li>Sem contador responsável e sem emissão por nós: dá para subir de plano a qualquer momento</li></ul></div>
     <p class="sub" style="margin-top:14px"><b>Plano anual:</b> inclui o fechamento do ano e o relatório organizado do ano. Entrou de outubro a dezembro? Fazemos o <b>acerto do ano</b> antes do 1º fechamento (extrato do banco e recibos já emitidos, conferidos por nós): incluído no anual, R$ 97 uma vez no mensal.</p>
     <p class="sub" style="margin-top:14px">Todos com teste grátis (7 dias, em qualquer plano) e, de bônus, revisão do seu Instagram e LinkedIn (entregue em até 7 dias da assinatura) com 4 posts prontos por mês da sua especialidade, sem promessa de resultado e dentro das regras do seu conselho; no teste grátis vai 1 post de amostra. <b>Fundadoras:</b> as 10 primeiras têm 30% de desconto por 12 meses.</p>
   </section>
@@ -290,7 +288,7 @@ nav.indice a{display:inline-flex;align-items:center;padding:0 6px}
 <script src="regras.js"></script>
 <script>
 // Preços: tabela planos do banco (pública); se não responder, ficam os escritos na página
-let PRECOS={leve:29,essencial:79,completo:149,contador:249,empresa:299},CICLO='mensal';
+let PRECOS={essencial:79,completo:149,contador:249,empresa:299},CICLO='mensal';
 const brl=v=>'R$ '+(Number.isInteger(+v)?(+v).toLocaleString('pt-BR'):(+v).toLocaleString('pt-BR',{minimumFractionDigits:2}));
 function mostra(){document.querySelectorAll('.plano').forEach(c=>{const m=PRECOS[c.dataset.p];if(!m)return;
   const an=CICLO==='anual'&&c.dataset.p!=='empresa'; // Empresa: mensal, com 12 meses de plano
