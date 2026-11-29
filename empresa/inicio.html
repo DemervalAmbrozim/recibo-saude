@@ -425,6 +425,11 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-off
 .simples .tres .mini-mes{display:block;width:min(100%,260px);height:auto;margin-top:8px;border-radius:10px;background:#fff}
 .simples .vai-tres{display:inline-block;margin-top:12px;color:#7be0bd;font-weight:700;text-decoration:none;padding:8px 2px}
 @media (min-width:761px){.simples .duo{grid-template-columns:.8fr 1.2fr!important;align-items:start}}
+/* 29/11: telas em formato de celular, menores, e respiro antes do bloco da contabilidade (outro assunto) */
+.simples .duo>.par{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;max-width:100%;justify-self:stretch;padding:4px 2px 12px;min-width:0}.simples .par figure{background:none;border:0;padding:0;flex:0 0 170px;scroll-snap-align:start}.simples .par-nota{margin:0;color:#fff;font-size:14.5px;line-height:1.4}.simples .par-nota span{display:block;color:#7be0bd;font-size:13px;margin-top:4px}
+.simples .par img{box-sizing:border-box;width:100%;border:4px solid #0b141a;border-radius:22px;box-shadow:0 14px 30px rgba(0,0,0,.35);height:auto}
+.simples .par figcaption{text-align:center;font-size:13px;line-height:1.3;margin-top:8px}.simples .par figcaption b{font-size:13.5px}
+.simples .duo>.zaps{margin-top:36px;padding-top:30px;border-top:1px solid rgba(255,255,255,.28)}
 /* 28/11: em celular estreito a coluna não pode crescer além da tela (a direita saía cortada) */
 @media (max-width:760px){.heroi{grid-template-columns:minmax(0,1fr)!important}.heroi>*,.simples .duo>*{min-width:0}.simples .duo{grid-template-columns:minmax(0,1fr)!important}}
 </style>
@@ -446,10 +451,9 @@ footer{padding-bottom:150px!important}
 .zap-pilar{margin:0;font-size:15px;font-weight:800;color:#fff;padding:6px 12px;border-radius:99px;justify-self:start}
 .z-a{background:#0b4a8a}.z-b{background:#00875f}.z-c{background:#0f7a8c}
 .zap-cx{background:#efeae2;border-radius:16px;overflow:hidden;border:1px solid rgba(255,255,255,.25);height:300px;display:flex;flex-direction:column;box-shadow:0 8px 22px rgba(0,0,0,.28)}
-.zap-topo{display:flex;gap:8px;align-items:center;background:#0b6b57;color:#fff;padding:8px 10px;flex:none}
+.zap-topo{display:flex;gap:8px;align-items:center;background:#fff;color:#111b21;padding:10px;flex:none;border-bottom:1px solid #e9edef}
 .zap-topo small{display:block;font-size:12px;opacity:.9}.zap-topo b{font-size:13px}
 .zap-av{width:30px;height:30px;border-radius:50%;background:#fff;color:#0b6b57;display:grid;place-items:center;font-weight:800;font-size:10px;flex:none}
-.zap-sim{background:#fff3c4;color:#5b4300;font-size:12px;text-align:center;padding:4px 8px;flex:none}
 .zap-corpo{padding:10px;overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:8px;background:#efeae2;scrollbar-width:thin}
 .zap-corpo:focus-visible{outline:3px solid #0b6b57;outline-offset:-3px}
 .zb{max-width:92%;padding:6px 9px 4px;border-radius:9px;font-size:12.5px;line-height:1.35;color:#111b21;box-shadow:0 1px 1px rgba(0,0,0,.12);overflow-wrap:anywhere}
@@ -525,13 +529,14 @@ footer{padding-bottom:96px!important}
     <div>
       <p class="sub" style="margin:0 0 6px;font-weight:700;letter-spacing:.3px">Recibo • Contabilidade • Gestão • Tecnologia</p>
       <h1 class="abre">Para profissionais da saúde PF (pessoa física) e com CNPJ (empresa)</h1>
-      <p class="lead" style="font-size:19px;margin:0;max-width:62ch">Você atende os pacientes com carinho e cuidado e nós estaremos <strong>lado a lado</strong> realizando a <strong>gestão</strong> desde a sua <strong>agenda</strong>, <strong>registro do atendimento</strong> (se precisar), <strong>emissão do recibo no Receita Saúde</strong> (autônomo) e <strong>notas fiscais</strong> (CNPJ). <span class="mais">Além de cuidarmos das suas <strong>contas</strong>, da <strong>contabilidade</strong> (com o nosso contador responsável), <strong>redes sociais</strong>, <strong>abertura de CNPJ</strong>, <strong>imposto de renda</strong> e <strong>assessoria</strong> para a sua atuação.</span></p>
+      <p class="lead" style="font-size:19px;margin:0;max-width:62ch">Você atende os pacientes com carinho e cuidado e nós estaremos <strong>lado a lado</strong> realizando a <strong>gestão</strong> desde a sua <strong>agenda</strong>, <strong>registro do atendimento</strong> (se precisar), <strong>emissão do recibo no Receita Saúde</strong> (autônomo) e <strong>notas fiscais</strong> (CNPJ). <span class="mais">Além de cuidarmos das suas <strong>contas</strong>, da <strong>contabilidade</strong>, <strong>redes sociais</strong>, <strong>abertura de CNPJ</strong>, <strong>imposto de renda</strong> e <strong>assessoria</strong> para a sua atuação.</span></p>
       <div class="hcta"><a class="cta" data-cta="hero-autonomo" href="../venda.html"><b>Sou profissional autônomo(a)</b><small>Atendo com o meu CPF: recibo e Carnê-Leão</small></a><a class="cta sec" data-cta="hero-empresa" href="index.html"><b>Tenho empresa de saúde (CNPJ)</b><small>Simples Nacional, até 3 funcionários</small></a></div>
       <div class="simples"><p class="sub" style="margin:0 0 8px;font-weight:700;letter-spacing:.3px">Super simples: pelo WhatsApp e pela plataforma web</p>
         <div class="duo">
-          <div class="par"><figure><img src="img/capa-zap-link-v6.webp" width="360" height="450" loading="lazy" decoding="async" alt="WhatsApp: ela escreve novo atendimento e recebe o botão Abrir formulário"><figcaption><b>1 · No WhatsApp</b>Toque em Abrir formulário.</figcaption></figure>
-          <figure><a class="fig-link" data-cta="simples-zap" href="https://wa.me/5527999712727?text=Ol%C3%A1!%20Quero%20ver%20como%20funciona%20o%20recibo%20pelo%20WhatsApp." target="_blank" rel="noopener"><img src="img/capa-app-novo-atendimento-v6.webp" width="360" height="450" loading="lazy" decoding="async" alt="O formulário Novo atendimento aberto por cima da conversa: paciente, data, valor, dia ou dias, forma de pagamento, pacote e o botão salvar"><figcaption><b>2 · Preencha e salve</b>Depois, peça o recibo.<span class="vai"> Falar no WhatsApp →</span></figcaption></a></figure>
-          <figure class="seq"><img src="img/capa-zap-pdf-v5.webp" width="360" height="450" loading="lazy" decoding="async" alt="Conversa no WhatsApp: ela pede o recibo, recebe a referência e, depois, o PDF emitido, em até 24 horas"><figcaption><b>3 · Receba o recibo</b>A gente emite no Receita Saúde e devolve o PDF, para você encaminhar à paciente.</figcaption></figure></div>
+          <div class="par"><figure><img src="img/capa-zap-link-v7.webp" width="250" height="444" loading="lazy" decoding="async" alt="WhatsApp: ela escreve novo atendimento e recebe o botão Abrir formulário"><figcaption><b>1 · Chame no WhatsApp</b></figcaption></figure>
+          <figure><img src="img/capa-app-novo-atendimento-v7.webp" width="250" height="444" loading="lazy" decoding="async" alt="O formulário Novo atendimento aberto por cima da conversa: paciente, data, valor, dia ou dias, forma de pagamento, pacote e o botão salvar"><figcaption><b>2 · Preencha, salve e peça o recibo</b></figcaption></figure>
+          <figure class="seq"><img src="img/capa-zap-pdf-v7.webp" width="250" height="444" loading="lazy" decoding="async" alt="Conversa no WhatsApp: ela pede o recibo, recebe a referência e, depois, o PDF emitido, em até 24 horas"><figcaption><b>3 · Receba o PDF</b></figcaption></figure></div>
+          <p class="par-nota">A gente emite no Receita Saúde e devolve o PDF no seu WhatsApp, para você encaminhar à paciente. <span aria-hidden="true">Arraste as telas para o lado →</span></p>
           <div class="zaps" id="s-tres">
           <h2 class="zaps-h" id="h-zaps">Contabilidade - Gestão - Tecnologia</h2>
           <p class="zaps-sub">Mais Diferenciais <span aria-hidden="true" style="font-family:'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif">👇</span></p>
@@ -539,22 +544,19 @@ footer{padding-bottom:96px!important}
           <div class="zaps-fila" role="list" aria-label="Três telas de WhatsApp com os diferenciais: contabilidade, gestão e tecnologia">
             <article class="zap-tela" role="listitem" data-pilar="Contabilidade">
               <h3 class="zap-pilar z-a">Contabilidade</h3>
-              <div class="zap-cx"><div class="zap-topo"><span class="zap-av" aria-hidden="true"><img src="simbolo-saude-claro.png" alt="" width="22" height="21"></span><span><b>Lado a Lado Saúde</b><small>conta comercial</small></span></div>
-                <div class="zap-sim">ILUSTRAÇÃO · o que está incluído, em formato de conversa</div>
+              <div class="zap-cx"><div class="zap-topo"><span class="zap-av" aria-hidden="true"><img src="simbolo-saude-claro.png" alt="" width="22" height="21"></span><span><b>Lado a Lado Saúde</b></span></div>
                 <div class="zap-corpo" tabindex="0" role="log" aria-label="Mensagens: Contabilidade"><div class="zb b prom"><span>Você não precisa entender de imposto.</span><i>10:02</i></div><div class="zb b"><span><b>✓ A gente emite o seu recibo no Receita Saúde.</b> Sem recibo, a multa é de R$ 100 por mês; aqui a gente emite todo mês. <em>Fonte: IN RFB 2.240/2024, art. 4º.</em></span><i>10:03</i></div><div class="zb b"><span><b>✓ O Carnê-Leão chega calculado,</b> com o DARF pronto antes do vencimento.</span><i>10:04</i></div><div class="zb b"><span><b>✓ No imposto de renda, as suas informações já estão prontinhas:</b> rendimentos, despesas e DARFs do ano. É só entregar e ficar tranquilo(a).</span><i>10:05</i></div><div class="zb b"><span><b>✓ Hora de virar CNPJ?</b> Mostramos a conta na tela e abrimos a sua empresa. Se não compensar, a gente diz.</span><i>10:06</i></div><div class="zb b"><span><b>✓ Feito para profissionais da saúde.</b> A gente fala a língua do Receita Saúde, do Carnê-Leão e do seu conselho, sem presumir consultório nem CNPJ.</span><i>10:07</i></div><div class="zb b"><span>Contabilidade e folha da sua empresa, no mesmo lugar.</span><i>10:08</i></div></div></div>
               <button class="zap-amplia" type="button" data-zap="a" aria-label="Ampliar a conversa de Contabilidade">Ampliar <span aria-hidden="true">⤢</span></button>
             </article>
             <article class="zap-tela" role="listitem" data-pilar="Gestão">
               <h3 class="zap-pilar z-b">Gestão</h3>
-              <div class="zap-cx"><div class="zap-topo"><span class="zap-av" aria-hidden="true"><img src="simbolo-saude-claro.png" alt="" width="22" height="21"></span><span><b>Lado a Lado Saúde</b><small>conta comercial</small></span></div>
-                <div class="zap-sim">ILUSTRAÇÃO · o que está incluído, em formato de conversa</div>
+              <div class="zap-cx"><div class="zap-topo"><span class="zap-av" aria-hidden="true"><img src="simbolo-saude-claro.png" alt="" width="22" height="21"></span><span><b>Lado a Lado Saúde</b></span></div>
                 <div class="zap-corpo" tabindex="0" role="log" aria-label="Mensagens: Gestão"><div class="zb b prom"><span>Seu mês resolvido, sem planilha.</span><i>10:08</i></div><div class="zb b"><span><b>✓ Registre pelo WhatsApp em poucos toques:</b> paciente, valor, forma de pagamento e dia.</span><i>10:09</i></div><div class="zb b"><span><b>✓ Todo mês você vê</b> quanto entrou, quanto saiu, quanto é de imposto e quanto sobra.</span><i>10:10</i></div><div class="zb b"><span><b>✓ Planeje o ano:</b> acompanhe o orçado e o realizado e veja como o ano deve fechar, com a projeção dos próximos meses.</span><i>10:11</i></div><div class="zb b"><span><b>✓ Recibo em até 24 horas,</b> ou o motivo de não termos conseguido.</span><i>10:12</i></div><div class="zb b"><span><b>✓ Seus vencimentos dos próximos 90 dias</b> numa agenda que entra no seu celular.</span><i>10:13</i></div></div></div>
               <button class="zap-amplia" type="button" data-zap="b" aria-label="Ampliar a conversa de Gestão">Ampliar <span aria-hidden="true">⤢</span></button>
             </article>
             <article class="zap-tela" role="listitem" data-pilar="Tecnologia">
               <h3 class="zap-pilar z-c">Tecnologia</h3>
-              <div class="zap-cx"><div class="zap-topo"><span class="zap-av" aria-hidden="true"><img src="simbolo-saude-claro.png" alt="" width="22" height="21"></span><span><b>Lado a Lado Saúde</b><small>conta comercial</small></span></div>
-                <div class="zap-sim">ILUSTRAÇÃO · o que está incluído, em formato de conversa</div>
+              <div class="zap-cx"><div class="zap-topo"><span class="zap-av" aria-hidden="true"><img src="simbolo-saude-claro.png" alt="" width="22" height="21"></span><span><b>Lado a Lado Saúde</b></span></div>
                 <div class="zap-corpo" tabindex="0" role="log" aria-label="Mensagens: Tecnologia"><div class="zb b prom"><span>Automático para você ganhar tempo. Nossa equipe, quando precisar.</span><i>10:15</i></div><div class="zb b"><span><b>✓ WhatsApp ou app,</b> no celular ou no computador. Nada para instalar e nenhuma senha para decorar.</span><i>10:16</i></div><div class="zb b"><span><b>✓ Pensado para a LGPD:</b> só o necessário para recibo, nota e imposto, e nenhum dado clínico. Seus dados são seus: baixe ou exclua quando quiser.</span><i>10:17</i></div><div class="zb b"><span><b>✓ Sem sinal no consultório?</b> Lance do mesmo jeito: sobe sozinho quando a conexão voltar.</span><i>10:18</i></div><div class="zb b"><span><b>✓ Sem fidelidade:</b> pause ou cancele quando quiser, sem prender ninguém.</span><i>10:19</i></div></div></div>
               <button class="zap-amplia" type="button" data-zap="c" aria-label="Ampliar a conversa de Tecnologia">Ampliar <span aria-hidden="true">⤢</span></button>
             </article>
@@ -564,7 +566,7 @@ footer{padding-bottom:96px!important}
         </div>
         <dialog id="zap-modal" aria-label="Conversa ampliada"><div class="zm-barra"><button type="button" class="zm-nav" id="zm-ant" aria-label="Conversa anterior">‹</button><b id="zm-tit"></b><button type="button" class="zm-nav" id="zm-prox" aria-label="Próxima conversa">›</button><button type="button" class="zm-x" id="zm-fecha" aria-label="Fechar">✕</button></div><div id="zm-corpo"></div><p class="zm-nota">Ilustração do que está incluído, em formato de conversa.</p></dialog>
         </div>
-        <p class="nota">Telas simples e intuitivas. Exemplo com dados fictícios.</p></div>
+        <p class="nota">Telas simples e intuitivas.</p></div>
       <div class="chips" aria-label="O que oferecemos"><span><a data-cta="grade-agenda" href="../venda.html#p-registro">Agenda e Atendimento</a></span><span><a data-cta="grade-recibo" href="../venda.html#p-recibo">Emissão do Recibo no Receita Saúde (autônomo)</a></span><span><a data-cta="grade-nota" href="index.html#f-contab">Emissão de Nota Fiscal (empresa)</a></span><span><a data-cta="grade-contas" href="index.html#plano-empresa">Contador, contabilidade e financeiro</a></span><span><a data-cta="grade-folha" href="index.html#f-folha">Folha de pagamento</a></span><span><a data-cta="grade-redes" href="../venda.html#sv-redes">Redes sociais (Instagram, Facebook e LinkedIn) e Perfil no Google</a></span><span><a data-cta="grade-cnpj" href="../venda.html#sv-cnpj">Abertura de CNPJ</a></span><span><a data-cta="grade-ir" href="../venda.html#sv-ir">Imposto de renda</a></span><span><a data-cta="grade-assessoria" href="../venda.html#sv-assessoria">Assessoria/Consultoria de apoio para sua atuação</a></span></div>
     </div>
     <div class="colagem arte">
