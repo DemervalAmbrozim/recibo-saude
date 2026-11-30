@@ -32,7 +32,7 @@ const PASSOS_BAIXA=[
   {id:'b3',titulo:'Emitir as últimas notas e conferir recebimentos a receber',dono:'contador',depende:['b1']},
   {id:'b4',titulo:'Pagar o último DAS e quitar ou parcelar pendências fiscais',dono:'cliente',depende:['b3']},
   {id:'b5',titulo:'Fechar a escrituração e distribuir o lucro até o limite isento; levantar o balanço final',dono:'contador',depende:['b3']},
-  {id:'b6',titulo:'DEFIS de extinção [conferir prazo: CGSN art. 72] e informe de rendimentos dos sócios',dono:'contador',depende:['b4','b5']},
+  {id:'b6',titulo:'DEFIS de extinção (prazo a confirmar com o contador) e informe de rendimentos dos sócios',dono:'contador',depende:['b4','b5']},
   {id:'b7',titulo:'Distrato social na Junta Comercial e baixa do CNPJ (Receita, Estado e Prefeitura)',dono:'contador',depende:['b2','b6']},
   {id:'b8',titulo:'Baixar a inscrição municipal da empresa e cancelar certificado e procurações',dono:'contador',depende:['b7']},
   {id:'b9',titulo:'Voltar ao plano de autônoma: Carnê-Leão, recibos, inscrição de autônomo na prefeitura (ISS fixo) e INSS',dono:'app',depende:['b7']},
@@ -43,7 +43,7 @@ function pendenciasBloqueiam(e){const m=[];
   if((e.empregadosAtivos||0)>0)m.push('há empregados ativos: rescindir antes da baixa');
   if((e.dasEmAberto||0)>0)m.push('há DAS em aberto');
   if(e.defisPendente)m.push('há DEFIS pendente');
-  if(e.parcelamentoAtivo)m.push('há parcelamento ativo: confirmar com o contador se bloqueia a baixa [conferir]');
+  if(e.parcelamentoAtivo)m.push('há parcelamento ativo: confirmar com o contador se bloqueia a baixa (a confirmar com o contador)');
   return m}
 
 if(typeof module!=='undefined')module.exports={classificaAtendimento,resumoVirada,fimSobreposicao,PASSOS_BAIXA,proximosPassosBaixa,pendenciasBloqueiam};

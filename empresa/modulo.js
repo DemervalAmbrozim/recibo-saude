@@ -1,11 +1,11 @@
 // Um módulo numa página só (pedido 29, 29/11/2026): Cadastros > Movimento do mês > Fechamento > Relatórios e envio.
 // Não refaz cálculo nenhum: mostra aqui dentro as telas que já existiam, cada uma só com o pedaço escolhido (mesmo site, mesma sessão).
-// A página diz qual módulo é em <body data-modulo="folha|fiscal|contabil">.
+// A página diz qual módulo é em <body data-modulo="folha|fiscal|contabil|escritorio">.
 (function(){
 'use strict';
 const $=i=>document.getElementById(i);
 const FE=(id,nome,passo)=>({id,nome,pag:'folha-empresa.html',passo});
-const MOD=(id,nome,aba,cartoes,banco)=>({id,nome,pag:'modulos.html',aba,cartoes,banco});
+const MOD=(id,nome,aba,cartoes,banco)=>({id,nome,pag:'telas.html',aba,cartoes,banco});
 const LIV=(id,nome,chave)=>({id,nome,pag:'livro.html',chave,banco:true});
 const CAD=(id,nome)=>({id,nome,pag:'cadastros.html'});
 const MODULOS={folha:{nome:'Folha',etapas:[
@@ -24,8 +24,14 @@ const MODULOS={folha:{nome:'Folha',etapas:[
   {id:'fechamento',nome:'Fechamento',itens:[LIV('conferir','Conferir o livro','auditor'),LIV('excecoes','Por exceção','excecoes'),LIV('meses','Fechar os meses','meses'),LIV('virada-ano','Virada de ano','virada'),LIV('reprocesso','Reprocesso e pessoas','reproc')]},
   {id:'envio',nome:'Relatórios e envio',itens:[MOD('resumo','Resumo do mês','res'),MOD('lucros-prolabore','Lucros e pró-labore','luc'),MOD('exportar','Exportar para outro sistema','cal',['#exp']),
     LIV('livro','Livro','livro'),LIV('relatorios','Balanço e resultado','rel'),LIV('lucros-ano','Lucros e ano','lucros'),LIV('rastro','Rastro','rastro'),LIV('auditor-acesso','Acesso do auditor','acessos')]}]},
+  escritorio:{nome:'Escritório',etapas:[
+  {id:'cadastros',nome:'Cadastros',itens:[MOD('importar','Importar a carteira (planilha)','cal',['#imp']),MOD('carteira','Carteira de clientes','pai',['Carteira no banco'],true),LIV('contrato','Contrato e solicitações','cliente')]},
+  {id:'movimento',nome:'Movimento do mês',itens:[MOD('prioridades','Fila de prioridades','pai',['Painel do contador']),MOD('abertura','Abertura de empresa','abre'),MOD('entrada','Entrada com CNPJ','dia'),MOD('eventos','Eventos da empresa','eve'),
+    MOD('mensagens','Mensagens e documentos','msg'),MOD('zap','Mensagens do WhatsApp','zap'),LIV('tarefas','Tarefas','tarefas')]},
+  {id:'fechamento',nome:'Fechamento',itens:[MOD('virada','Virada e baixa','vir'),LIV('distrato','Distrato','distrato')]},
+  {id:'envio',nome:'Relatórios e envio',itens:[MOD('plano-ano','Plano do ano','pla'),MOD('simulacao','Simulação autônomo ou empresa','sim'),MOD('capacidade','Capacidade do escritório','pai',['#escala']),MOD('trilha','Trilha de auditoria','pai',['#audit'],true)]}]},
   fiscal:{nome:'Fiscal',etapas:[
-  {id:'cadastros',nome:'Cadastros',itens:[MOD('cnae','CNAE e tributação','cna'),CAD('parceiros','Clientes, fornecedores e produtos'),MOD('importar','Importar a carteira (planilha)','cal',['#imp'])]},
+  {id:'cadastros',nome:'Cadastros',itens:[MOD('cnae','CNAE e tributação','cna'),CAD('parceiros','Clientes, fornecedores e produtos')]},
   {id:'movimento',nome:'Movimento do mês',itens:[LIV('notas','Notas e serviços da empresa','notas'),MOD('retencao','Serviços tomados com retenção','cal',['#r2010'])]},
   {id:'fechamento',nome:'Fechamento',itens:[MOD('sem-movimento','Empresa sem movimento','cal',['Empresa sem movimento']),MOD('obrigacoes','Obrigações e fila do dia','cal',['Obrigações acessórias','Fila do dia']),
     LIV('apuracao','Apuração do Simples','apuracao'),LIV('reforma','Simples e reforma (IBS e CBS)','simples')]},
@@ -48,7 +54,7 @@ function desenha(){
 function espera(fn,ms,n){return new Promise(res=>{const fim=Date.now()+ms;(function olha(){if(n!==vez)return res(null);let r=null;try{r=fn()}catch(e){r=null}
   if(r)return res(r);if(Date.now()>fim)return res(null);setTimeout(olha,100)})()})}
 const BASE='html.quadro body{padding:0 2px 16px!important;min-height:0!important}html.quadro main{max-width:none!important}';
-const CSS={'modulos.html':'html.quadro main>*:not(section.on):not(#cx){display:none!important}html.quadro section.on>*:not(.q-on){display:none!important}',
+const CSS={'telas.html':'html.quadro main>*:not(section.on):not(#cx){display:none!important}html.quadro section.on>*:not(.q-on){display:none!important}',
   'folha-empresa.html':'html.quadro header,html.quadro #passos{display:none!important}',
   'livro.html':'html.quadro header,html.quadro #abas{display:none!important}',
   'cadastros.html':'html.quadro header{display:none!important}'};

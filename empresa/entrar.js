@@ -20,7 +20,7 @@ function avisa(t,err){const a=$('aviso');a.textContent=t;a.className='msg'+(err?
 const mostra=id=>['e-email','e-prof','e-emp','e-ok','e-equipe'].forEach(x=>$(x).hidden=x!==id);
 const ERROS={'cpf invalido':'CPF inválido. Confira os números.','cpf ja cadastrado':'Esse CPF já tem conta. Entre com o e-mail usado no cadastro ou fale com a equipe pelo WhatsApp.',
   'nome invalido':'Escreva o nome completo.','whatsapp invalido':'WhatsApp inválido. Use o DDD e o número.','cnpj invalido':'CNPJ inválido. Confira os números.','cnpj ja cadastrado':'Esse CNPJ já está cadastrado. Fale com a equipe pelo WhatsApp.',
-  'razao social invalida':'Escreva a razão social, como no cartão do CNPJ.','precisa aceitar os termos':'Marque que leu e aceita como funciona.','fora do escopo':'Por enquanto atendemos empresas no Simples Nacional com até 3 funcionários. Fale com a equipe para avisarmos quando abrir.',
+  'razao social invalida':'Escreva a razão social, como no cartão do CNPJ.','precisa aceitar os termos':'Marque que leu e aceita como funciona.','fora do escopo':'Por enquanto atendemos empresas no Simples Nacional. Fale com a equipe para avisarmos quando abrir.',
   'cadastre-se como profissional primeiro':'Falta preencher seus dados antes. Volte um passo.'};
 const traduz=m=>{const s=String(m||'');if(/Could not find the function|PGRST202|does not exist|schema cache/i.test(s))return 'O cadastro da empresa ainda não está aberto. Fale com a equipe pelo WhatsApp que a gente cadastra com você.';
   return Object.entries(ERROS).find(([k])=>s.includes(k))?.[1]||'Não consegui cadastrar. Confira a internet e tente de novo.'};
@@ -63,11 +63,11 @@ $('e-prof').onsubmit=async e=>{e.preventDefault();
 const entrada=()=>(document.querySelector('input[name="x-entrada"]:checked')||{}).value||'ja_tenho_cnpj';
 function atualizaEmpresa(){const ponte=entrada()==='ponte';$('x-cnpj-box').hidden=ponte;
   const emp=+$('x-emp').value,reg=$('x-reg').value,mun=$('x-mun').value,av=$('x-aviso');let t='';
-  if(emp>3)t='Mais de 3 funcionários fica fora por enquanto. Fale com a equipe para avisarmos quando abrir.';
+  if(emp>3)t='Com 4 funcionários ou mais, o valor da folha é informado antes da contratação.';
   else if(reg==='presumido')t='Lucro presumido ou real fica fora por enquanto. Fale com a equipe.';
   else if(mun==='outro')t='Atendemos por enquanto a Grande Vitória. Entre na lista de espera falando com a equipe pelo WhatsApp.';
   else if(reg==='mei')t='Atenção: nenhuma profissão de saúde regulamentada cabe no MEI. O contador vai conversar com você sobre o enquadramento.';
-  av.textContent=t;av.hidden=!t;$('e-emp').dataset.bloqueia=(emp>3||reg==='presumido'||mun==='outro')?'1':'';}
+  av.textContent=t;av.hidden=!t;$('e-emp').dataset.bloqueia=(reg==='presumido'||mun==='outro')?'1':'';}
 ['x-emp','x-reg','x-mun'].forEach(i=>$(i).addEventListener('change',atualizaEmpresa));
 document.querySelectorAll('input[name="x-entrada"]').forEach(i=>i.addEventListener('change',atualizaEmpresa));
 $('e-emp').onsubmit=async e=>{e.preventDefault();atualizaEmpresa();

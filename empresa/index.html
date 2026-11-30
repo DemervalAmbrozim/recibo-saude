@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-mazftsh/CUqijmcRvg39aLSXgWU0y4KXP+np1d2EapA=' 'sha256-T6z9afdyN25FzTY1bZmsWR2NJQK0lQKLqWcoJlQnoJk=' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://yfcogdqahsmaynyggqnk.supabase.co; connect-src 'self' https://yfcogdqahsmaynyggqnk.supabase.co wss://yfcogdqahsmaynyggqnk.supabase.co; font-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Lado a Lado Saúde para a sua empresa: contabilidade, folha e gestão</title>
-<meta name="description" content="Contabilidade completa para empresas de saúde no Simples Nacional, com até 3 funcionários: imposto, folha, notas, balanço e um resumo de uma página por mês.">
+<meta name="description" content="Contabilidade completa para empresas de saúde no Simples Nacional, com ou sem funcionários: imposto, folha, notas, balanço e um resumo de uma página por mês.">
 <link rel="icon" href="../icone.svg" type="image/svg+xml">
 <meta name="theme-color" content="#0f6b55">
 <style>
@@ -131,7 +131,7 @@ nav.indice a{display:inline-flex;align-items:center;padding:0 6px}
     <div>
       <p class="sub" style="margin:0 0 6px;font-weight:700;letter-spacing:.3px">Contabilidade • Gestão • Tecnologia</p>
       <h1>Você cuida de quem atende. A gente cuida da sua empresa, lado a lado.</h1>
-      <p class="lead">Você atende com carinho e cuidado, e a gente fica lado a lado na gestão da sua empresa no Simples Nacional, com até 3 funcionários: contabilidade, nota fiscal, imposto e abertura de CNPJ, num lugar só. A maior parte é automática, para você ganhar tempo, e a nossa equipe fica por perto quando precisar.</p>
+      <p class="lead">Você atende com carinho e cuidado, e a gente fica lado a lado na gestão da sua empresa no Simples Nacional, com ou sem funcionários: contabilidade, nota fiscal, imposto e abertura de CNPJ, num lugar só. A maior parte é automática, para você ganhar tempo, e a nossa equipe fica por perto quando precisar.</p>
       <a class="cta" href="entrar.html">Testar sem cartão</a>
       <p class="sub" style="font-size:14px;margin-top:10px">7 dias, em qualquer plano. Sem cartão. Cancela quando quiser.</p>
     </div>
@@ -164,7 +164,7 @@ Estimativa; o contador confere.</div>
       <div class="card"><span class="n">3</span><h3>Presença nas redes</h3><p class="sub">Instagram, Facebook, LinkedIn e o Perfil da sua empresa no Google, com o responsável técnico, dentro das regras do seu conselho. Contratação à parte.</p></div>
       <div class="card"><span class="n">4</span><h3>Plano de evolução e assessoria</h3><p class="sub">Com os números da contabilidade na mão: margem, valor da hora, momento de contratar, o que priorizar. Contratação à parte.</p></div>
       <div class="card"><span class="n">5</span><h3>Imposto de renda</h3><p class="sub">A declaração anual da empresa (DEFIS) está no plano. O imposto de renda de cada sócio é uma declaração própria, contratada à parte.</p></div>
-      <div class="card" id="f-folha"><span class="n">+</span><h3>Folha de pagamento</h3><p class="sub">Até 3 funcionários: holerite, férias, 13º, rescisão, FGTS e eSocial, conferidos pelo contador. No plano Empresa com folha.</p></div>
+      <div class="card" id="f-folha"><span class="n">+</span><h3>Folha de pagamento</h3><p class="sub">Holerite, férias, 13º, rescisão, FGTS e eSocial, conferidos pelo contador. No plano Empresa com folha.</p></div>
     </div>
   </section>
 
@@ -200,7 +200,7 @@ Estimativa; o contador confere.</div>
         <h3>Números do mês</h3>
         <label>Receita por mês (R$)<input id="s-rec" inputmode="decimal" value="10.000" autocomplete="off"></label>
         <label>Despesas por mês (R$)<input id="s-desp" inputmode="decimal" value="1.500" autocomplete="off"></label>
-        <label>Funcionários (0 a 3)<select id="s-n"><option>0</option><option>1</option><option>2</option><option>3</option></select></label>
+        <label>Funcionários (simulação com até 3)<select id="s-n"><option>0</option><option>1</option><option>2</option><option>3</option></select></label>
         <label>Salário de cada funcionário (R$)<input id="s-sal" inputmode="decimal" value="2.200" autocomplete="off"></label>
         <div class="res" id="s-res" aria-live="polite"></div>
       </form>
@@ -215,9 +215,9 @@ Estimativa; o contador confere.</div>
       <div class="card plano" id="plano-empresa"><h3>Empresa</h3><div class="preco"><span data-m="299" data-a="2.990">R$ 299</span><small data-s="/mês">/mês</small></div>
         <ul class="ok"><li>Contabilidade completa, sem funcionário</li><li>DAS, notas, escrituração, conciliação do banco e balanço</li><li>Pró-labore, lucros e DEFIS</li><li>Resumo de uma página por mês</li><li>Contador responsável conferindo</li></ul></div>
       <div class="card plano destaque"><span class="tag">com funcionários</span><h3>Empresa com folha</h3><div class="preco"><span data-m="399" data-a="3.990">R$ 399</span><small data-s="/mês">/mês</small></div>
-        <ul class="ok"><li>Tudo do plano Empresa</li><li>Folha de até 3 funcionários: holerite, férias, 13º e rescisão</li><li>FGTS Digital e eSocial</li><li>Conferência de cada folha pelo contador</li></ul></div>
+        <ul class="ok"><li>Tudo do plano Empresa</li><li>Folha: holerite, férias, 13º e rescisão, com valor informado antes conforme o número de funcionários</li><li>FGTS Digital e eSocial</li><li>Conferência de cada folha pelo contador</li></ul></div>
     </div>
-    <p class="sub" style="font-size:14px;margin-top:12px">Abertura do CNPJ: sem custo de serviço com 12 meses de plano; avulsa, R$ 297. As taxas públicas (Junta Comercial, prefeitura, conselho e certificado digital) são pagas por você, com o valor mostrado antes: em 2026, cerca de R$ 1.000 a R$ 1.500 no primeiro ano na Grande Vitória. Mais de 3 funcionários, filial e outros regimes ficam fora por enquanto.</p>
+    <p class="sub" style="font-size:14px;margin-top:12px">Abertura do CNPJ: sem custo de serviço com 12 meses de plano; avulsa, R$ 297. As taxas públicas (Junta Comercial, prefeitura, conselho e certificado digital) são pagas por você, com o valor mostrado antes: em 2026, cerca de R$ 1.000 a R$ 1.500 no primeiro ano na Grande Vitória. Filial e outros regimes ficam fora por enquanto.</p>
   </section>
 
   <section id="a-parte">
@@ -269,7 +269,7 @@ Estimativa; o contador confere.</div>
     <p class="conf-f"><span>✓ Nenhum dado clínico</span><span>✓ <a href="../termos.html">Você cancela quando quiser (veja os termos)</a></span></p>
   </section>
 </main>
-<footer>Lado a Lado Saúde é um serviço da Assessoria Lado a Lado Ltda · CNPJ 34.114.180/0001-54 · <a href="https://wa.me/5527999712727" rel="noopener">WhatsApp</a> · <a href="../termos.html">Termos e privacidade</a> · <a href="../seguranca.html">Segurança e quem está por trás</a></footer>
+<footer>Lado a Lado Saúde é um serviço da Assessoria Lado a Lado Ltda · CNPJ 34.114.180/0001-54 · Rua Waldemar Siepierski, 200, bairro Rio Branco, Cariacica (ES) · <a href="https://wa.me/5527999712727" rel="noopener">WhatsApp</a> · <a href="../termos.html">Termos e privacidade</a> · <a href="../seguranca.html">Segurança e quem está por trás</a></footer>
 <script src="../regras.js"></script>
 <script src="contab.js"></script>
 <script>

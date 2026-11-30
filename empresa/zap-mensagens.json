@@ -33,7 +33,7 @@
    "quando": "Respondeu 2",
    "de": "auto",
    "nivel": "normal",
-   "texto": "Ótimo! Aqui você vê o plano para empresa e faz o cadastro: {link_empresa}\nÉ para empresa de saúde no Simples Nacional, com até 3 funcionários. O teste é sem cartão: 7 dias, em qualquer plano.",
+   "texto": "Ótimo! Aqui você vê o plano para empresa e faz o cadastro: {link_empresa}\nÉ para empresa de saúde no Simples Nacional, com ou sem funcionários. O teste é sem cartão: 7 dias, em qualquer plano.",
    "respostas": [],
    "regra": "Link só do nosso domínio."
   },
