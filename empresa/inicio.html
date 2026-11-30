@@ -6,7 +6,6 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Lado a Lado Saúde: contabilidade, gestão e tecnologia para quem atende na saúde</title>
 <meta name="description" content="Recibo, imposto de renda, abertura de CNPJ e o seu mês resolvido, pelo WhatsApp e pela plataforma web. Teste grátis por 7 dias, sem cartão.">
-<meta name="robots" content="noindex">
 <link rel="icon" href="../icone.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/InstrumentSans-latin-variable.woff2" as="font" type="font/woff2" crossorigin>
 <meta property="og:type" content="website"><meta property="og:locale" content="pt_BR"><meta property="og:site_name" content="Lado a Lado Saúde">
@@ -527,6 +526,14 @@ footer{padding-bottom:96px!important}
 /* 29/11 (5): os três quadros nivelados (mesma altura, topo e base alinhados); as mensagens se distribuem por igual */
 @media (min-width:1000px){.heroi .zaps .zaps-fila{align-items:stretch!important}.heroi .zaps .zap-tela{display:flex!important;flex-direction:column}
 .heroi .zaps .zap-cx{flex:1 1 auto;display:flex;flex-direction:column}.heroi .zaps .zap-corpo{flex:1 1 auto;justify-content:space-between}}</style>
+<style>/* 29/11: telas legíveis no celular */
+.simples .par img{cursor:zoom-in}.simples .par img:focus-visible{outline:3px solid #7be0bd;outline-offset:2px}
+@media (max-width:999px){.simples .duo>.par{justify-content:flex-start!important}.simples .duo>.par figure,.heroi .simples .duo>.par figure{flex:0 0 min(93%,380px)!important;scroll-snap-align:center}
+.simples .par figcaption,.simples .par figcaption b{font-size:16px!important}.simples .par-nota span{display:block!important;font-size:15px!important}}
+#tela-cheia{border:0;padding:0;margin:0;width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;background:#02123a;overflow:auto;text-align:center}
+#tela-cheia::backdrop{background:#02123a}#tela-cheia img{display:block;width:min(100%,560px);height:auto;margin:0 auto}
+#tc-fecha{position:sticky;top:0;z-index:2;width:100%;min-height:52px;border:0;background:#0f6b55;color:#fff;font:600 17px/1 inherit;cursor:pointer}#tc-leg{color:#fff;font-size:16px;margin:0;padding:12px 16px 24px}
+</style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -556,7 +563,7 @@ footer{padding-bottom:96px!important}
           <div class="par"><figure><img src="img/capa-zap-link-v7.webp" width="250" height="444" loading="lazy" decoding="async" alt="WhatsApp: ela escreve novo atendimento e recebe o botão Abrir formulário"><figcaption><b>1 · Chame no WhatsApp</b></figcaption></figure>
           <figure><img src="img/capa-app-novo-atendimento-v7.webp" width="250" height="444" loading="lazy" decoding="async" alt="O formulário Novo atendimento aberto por cima da conversa: paciente, data, valor, dia ou dias, forma de pagamento, pacote e o botão salvar"><figcaption><b>2 · Preencha, salve e peça o recibo</b></figcaption></figure>
           <figure class="seq"><img src="img/capa-zap-pdf-v7.webp" width="250" height="444" loading="lazy" decoding="async" alt="Conversa no WhatsApp: ela pede o recibo, recebe a referência e, depois, o PDF emitido, em até 24 horas"><figcaption><b>3 · Receba o PDF</b></figcaption></figure></div>
-          <p class="par-nota">A gente emite no Receita Saúde e devolve o PDF no seu WhatsApp, para você encaminhar à paciente. <span aria-hidden="true">Arraste as telas para o lado →</span></p>
+          <p class="par-nota">A gente emite no Receita Saúde e devolve o PDF no seu WhatsApp, para você encaminhar à paciente. <span aria-hidden="true">Arraste para o lado e toque numa tela para ampliar →</span></p>
           <div class="zaps" id="s-tres">
           <h2 class="zaps-h" id="h-zaps">Contabilidade - Gestão - Tecnologia</h2>
           <p class="zaps-sub">Mais Diferenciais <span aria-hidden="true" style="font-family:'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif">👇</span></p>
@@ -736,5 +743,5 @@ function atual(){e.disabled=f.scrollLeft<=4;d.disabled=f.scrollLeft+f.clientWidt
 e.addEventListener('click',function(){f.scrollBy({left:-passo(),behavior:'smooth'})});d.addEventListener('click',function(){f.scrollBy({left:passo(),behavior:'smooth'})});
 f.addEventListener('scroll',atual,{passive:true});addEventListener('resize',atual);atual()})();</script>
 <script src="../perfil.js" defer></script>
-</body>
+<script src="capa-ampliar.js"></script></body>
 </html>
