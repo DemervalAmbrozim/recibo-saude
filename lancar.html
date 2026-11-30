@@ -7,7 +7,7 @@
 <title>Lado a Lado Saúde</title>
 <meta name="robots" content="noindex">
 <link rel="manifest" href="profissional.webmanifest">
-<link rel="apple-touch-icon" href="icone-192.png">
+<link rel="apple-touch-icon" href="icone-saude-apple.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="icon" href="icone.svg" type="image/svg+xml">
 <meta name="theme-color" content="#0f6b55">
@@ -69,6 +69,7 @@ nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px
   padding-bottom:env(safe-area-inset-bottom,0px);padding-left:max(0px,env(safe-area-inset-left,0px));padding-right:max(0px,env(safe-area-inset-right,0px))}
 nav button{border:0;border-radius:0;background:transparent;color:var(--muted);font-size:13px;padding:14px 4px}
 nav button[aria-current="page"]{color:var(--accent);box-shadow:inset 0 3px 0 var(--accent)}
+.indice-aj{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-top:8px}.indice-aj button{min-height:48px;font-size:15px;line-height:1.3;padding:8px 10px;color:var(--fg)}
 .head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
 .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .kpi{background:var(--bg);border-radius:8px;padding:10px;min-width:0}
@@ -453,7 +454,7 @@ details>summary{min-height:44px;display:flex;align-items:center;cursor:pointer}<
 
   <!-- AJUDA -->
   <section id="t-aj" hidden style="display:grid;gap:16px">
-    <nav class="card" id="aj-indice" aria-label="Atalhos da Ajuda">
+    <div class="card" id="aj-indice" role="navigation" aria-label="Atalhos da Ajuda">
       <h2>O que você procura?</h2>
       <div class="indice-aj">
         <button type="button" class="small" data-vai="aj-plano">Meu plano</button>
@@ -462,7 +463,7 @@ details>summary{min-height:44px;display:flex;align-items:center;cursor:pointer}<
         <button type="button" class="small" data-vai="aj-ir">Relatórios (IR e mês)</button>
         <button type="button" class="small" data-vai="aj-duvida">Dúvidas e suporte</button>
       </div>
-    </nav>
+    </div>
     <!-- 8i: grupo da clínica (supabase/025 minha_clinica / sair_clinica) -->
     <div class="card" id="aj-cli" hidden></div>
     <!-- 15/11: serviços à parte (supabase/041) -->
@@ -628,6 +629,6 @@ details>summary{min-height:44px;display:flex;align-items:center;cursor:pointer}<
 <script src="importar.js?v=52"></script>
 <script src="convenio.js?v=52"></script>
 <script src="lancar.js?v=59"></script>
-<script src="instalar.js?v=59"></script>
+<script src="instalar.js?v=61"></script>
 </body>
 </html>
