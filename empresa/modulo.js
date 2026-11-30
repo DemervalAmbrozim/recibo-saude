@@ -1,6 +1,6 @@
 // Um módulo numa página só (pedido 29, 29/11/2026): Cadastros > Movimento do mês > Fechamento > Relatórios e envio.
 // Não refaz cálculo nenhum: mostra aqui dentro as telas que já existiam, cada uma só com o pedaço escolhido (mesmo site, mesma sessão).
-// A página diz qual módulo é em <body data-modulo="folha|fiscal">.
+// A página diz qual módulo é em <body data-modulo="folha|fiscal|contabil">.
 (function(){
 'use strict';
 const $=i=>document.getElementById(i);
@@ -18,13 +18,19 @@ const MODULOS={folha:{nome:'Folha',etapas:[
     MOD('banco-guardar','Guardar folha do mês','folha',['Guardar folha do mês'],true)]},
   {id:'envio',nome:'Relatórios e envio',itens:[MOD('esocial','eSocial','esc'),MOD('guias','Vencimentos e guias','cal',['Vencimentos parametrizáveis','Guias do mês']),MOD('informe','Informe anual do sócio','soc',['Informe anual do sócio']),
     Object.assign(LIV('contabilidade','Folha na contabilidade','folhalivro'),{banco:false})]}]},
+  contabil:{nome:'Contábil',etapas:[
+  {id:'cadastros',nome:'Cadastros',itens:[LIV('plano','Plano de contas','plano'),LIV('bens','Bens e antecipadas','bens'),LIV('abertura','Balanço de abertura','abertura')]},
+  {id:'movimento',nome:'Movimento do mês',itens:[MOD('conciliacao','Conciliação (exemplo)','conc'),LIV('lancar','Lançar','lancar'),LIV('extrato','Extrato do banco','extrato'),LIV('conciliar','Conciliar','conciliar'),LIV('pagar','Contas a pagar','pagar')]},
+  {id:'fechamento',nome:'Fechamento',itens:[LIV('conferir','Conferir o livro','auditor'),LIV('excecoes','Por exceção','excecoes'),LIV('meses','Fechar os meses','meses'),LIV('virada-ano','Virada de ano','virada'),LIV('reprocesso','Reprocesso e pessoas','reproc')]},
+  {id:'envio',nome:'Relatórios e envio',itens:[MOD('resumo','Resumo do mês','res'),MOD('lucros-prolabore','Lucros e pró-labore','luc'),MOD('exportar','Exportar para outro sistema','cal',['#exp']),
+    LIV('livro','Livro','livro'),LIV('relatorios','Balanço e resultado','rel'),LIV('lucros-ano','Lucros e ano','lucros'),LIV('rastro','Rastro','rastro'),LIV('auditor-acesso','Acesso do auditor','acessos')]}]},
   fiscal:{nome:'Fiscal',etapas:[
   {id:'cadastros',nome:'Cadastros',itens:[MOD('cnae','CNAE e tributação','cna'),CAD('parceiros','Clientes, fornecedores e produtos'),MOD('importar','Importar a carteira (planilha)','cal',['#imp'])]},
   {id:'movimento',nome:'Movimento do mês',itens:[LIV('notas','Notas e serviços da empresa','notas'),MOD('retencao','Serviços tomados com retenção','cal',['#r2010'])]},
   {id:'fechamento',nome:'Fechamento',itens:[MOD('sem-movimento','Empresa sem movimento','cal',['Empresa sem movimento']),MOD('obrigacoes','Obrigações e fila do dia','cal',['Obrigações acessórias','Fila do dia']),
     LIV('apuracao','Apuração do Simples','apuracao'),LIV('reforma','Simples e reforma (IBS e CBS)','simples')]},
   {id:'envio',nome:'Relatórios e envio',itens:[MOD('vencimentos','Vencimentos','cal',['Vencimentos parametrizáveis','Calendário fiscal']),MOD('guias','Guias do mês','cal',['Guias do mês']),MOD('reinf','EFD-Reinf, ECD e ECF','cal',['#reinf']),
-    MOD('monitor','Monitor fiscal','cal',['#monitor']),MOD('exportar','Exportar para a contabilidade','cal',['#exp']),LIV('defis','Histórico e DEFIS','historico'),LIV('optante','Declaração de optante','declopt')]}]}};
+    MOD('monitor','Monitor fiscal','cal',['#monitor']),LIV('defis','Histórico e DEFIS','historico'),LIV('optante','Declaração de optante','declopt')]}]}};
 const M=MODULOS[document.body.dataset.modulo]||MODULOS.folha,ETAPAS=M.etapas;
 const TODOS=ETAPAS.flatMap(e=>e.itens.map(i=>Object.assign(i,{etapa:e.id})));
 let atual=TODOS[0],vez=0;
@@ -36,7 +42,7 @@ function aviso(t){$('nota').textContent=t||'';$('nota').hidden=!t}
 function desenha(){
   $('etapas').innerHTML=ETAPAS.map(e=>'<button type="button" role="tab" data-etapa="'+e.id+'" aria-selected="'+(e.id===atual.etapa)+'">'+e.nome+'</button>').join('');
   const its=ETAPAS.find(e=>e.id===atual.etapa).itens,b=i=>'<button type="button" data-item="'+i.id+'" aria-current="'+(i===atual?'true':'false')+'">'+i.nome+'</button>',nb=its.filter(i=>i.banco);
-  $('itens').innerHTML='<div class="chips">'+its.filter(i=>!i.banco).map(b).join('')+'</div>'+(nb.length?'<p class="sub grupo">No banco da empresa (pede entrada com o 2º fator; ainda separado da folha acima):</p><div class="chips">'+nb.map(b).join('')+'</div>':'')}
+  $('itens').innerHTML='<div class="chips">'+its.filter(i=>!i.banco).map(b).join('')+'</div>'+(nb.length?'<p class="sub grupo">No banco da empresa (pede entrada com o 2º fator'+(nb.length<its.length&&M===MODULOS.folha?'; ainda separado da folha acima':'')+'):</p><div class="chips">'+nb.map(b).join('')+'</div>':'')}
 
 // espera a tela de dentro montar o que precisa (algumas montam depois de consultar o banco)
 function espera(fn,ms,n){return new Promise(res=>{const fim=Date.now()+ms;(function olha(){if(n!==vez)return res(null);let r=null;try{r=fn()}catch(e){r=null}

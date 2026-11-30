@@ -713,7 +713,7 @@ function telaAg(){$('ag-lista').innerHTML=agenda().map(itemAg).join('')||'<div c
 // ---------- Ajuda ----------
 const AJUDA=[
   ['Se eu sair, levo meus dados?','Sim, os dados são seus. Em Ajuda > Seus dados, "Baixar todos os meus dados" traz pacientes, atendimentos, despesas, livro-caixa de cada mês e os PDFs dos recibos. Sem custo e a qualquer hora.'],
-  ['Uso no celular ou no computador?','Nos dois. O dia a dia é pelo WhatsApp. O app abre no navegador do celular (Ajuda > Instalar põe o atalho na tela inicial) ou do computador; relatórios e conferências ficam melhores no computador.'],
+  ['Uso no celular ou no computador?','Nos dois. O dia a dia é pelo WhatsApp. O app abre no navegador do celular ou do computador; relatórios e conferências ficam melhores no computador.'],
   ['Até quanto não pago Carnê-Leão?','Em 2026, quem recebe até R$ 5.000 no mês não paga. De R$ 5.000 a R$ 7.350 o imposto tem desconto parcial. A barra no Início mostra onde você está.'],
   ['Quais despesas abatem?','Aluguel, condomínio, energia, água, gás, telefone, internet e IPTU do local onde você atende, anuidade do CREFITO, ISS, material de limpeza e de escritório e salário de funcionário.'],
   ['Atendo na minha casa. Posso abater?','Sim, mas só 1/5 (20%) das contas da casa, porque ela também é moradia. Cadastre a casa como local "Minha casa, que também é consultório" e o app faz a conta.'],
