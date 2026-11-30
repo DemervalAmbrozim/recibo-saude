@@ -28,7 +28,7 @@ if(typeof document!=='undefined')document.addEventListener('DOMContentLoaded',()
   const $=i=>document.getElementById(i);if(!$('ft-calc'))return;
   const L={dia:[],fer:[]},moeda=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
   const desenha=k=>{$('ft-'+k+'-lista').innerHTML=L[k].length?L[k].map(d=>`<button type="button" data-k="${k}" data-d="${d}" aria-label="Tirar ${ftBR(d)}">${ftBR(d)} ✕</button>`).join(' '):'<span class="sub">nenhum</span>'};
-  for(const k of ['dia','fer']){$('ft-'+k+'-add').onclick=()=>{const v=$('ft-'+k).value;if(v&&!L[k].includes(v)){L[k].push(v);L[k].sort();desenha(k)}$('ft-'+k).value='';$('ft-out').innerHTML=''};
+  for(const k of ['dia','fer']){$('ft-'+k+'-add').onclick=()=>{const v=$('ft-'+k).value;if(!v){$('ft-out').textContent='Escolha a data antes de adicionar.';$('ft-'+k).focus();return}if(L[k].includes(v)){$('ft-out').textContent='Essa data já está na lista.';return}L[k].push(v);L[k].sort();desenha(k);$('ft-'+k).value='';$('ft-out').innerHTML=''};
     $('ft-'+k+'-lista').onclick=e=>{const d=e.target.dataset.d;if(d){L[k]=L[k].filter(x=>x!==d);desenha(k);$('ft-out').innerHTML=''}};desenha(k)}
   $('ft-calc').onclick=()=>{const r=calcFaltas({salario:String($('ft-sal').value).replace(/\./g,'').replace(',','.'),tipo:$('ft-tipo').value,dias:L.dia,feriados:L.fer});
     $('ft-out').innerHTML=!r.ok?`<p><b>${r.erros.join('<br>')}</b></p>`:`<div class="tbl"><table><tr><th>Rubrica</th><th>Quantidade</th><th>Desconto</th></tr>${r.linhas.map(l=>`<tr><td>${l.nome}</td><td>${l.qtd}</td><td>${moeda(l.valor)}</td></tr>`).join('')}<tr><td><b>Total</b></td><td></td><td><b>${moeda(r.total)}</b></td></tr></table></div>`
