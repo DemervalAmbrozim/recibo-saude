@@ -43,7 +43,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 section button,nav button,summary{min-height:44px}button.s{font:inherit;padding:9px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;min-height:44px}
 .chips button{font:inherit;padding:9px 13px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;min-height:44px}.chips button[aria-current=true]{border-color:var(--accent);background:var(--soft);color:var(--accent);font-weight:700}.grupo{margin:10px 0 6px}#quadro{width:100%;border:0;min-height:320px;height:520px;display:block;background:transparent}#etapas button{flex:1 1 150px;font-weight:600}.linha{display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-top:10px}.linha>label{flex:1 1 160px}.chips{display:flex;gap:6px;flex-wrap:wrap}[hidden]{display:none!important}</style>
 </head>
-<body>
+<body data-modulo="folha">
 <main>
   <header><h1>Folha</h1><p class="sub">Tudo da folha num lugar só. <a href="modulos.html">Voltar aos módulos do contador</a></p></header>
   <nav role="tablist" id="etapas" aria-label="Etapas da folha"></nav>
@@ -51,6 +51,6 @@ section button,nav button,summary{min-height:44px}button.s{font:inherit;padding:
   <div id="nota" class="alerta" role="status" hidden></div>
   <iframe id="quadro" title="Folha"></iframe>
 </main>
-<script src="folha-modulo.js"></script>
+<script src="modulo.js"></script>
 </body>
 </html>

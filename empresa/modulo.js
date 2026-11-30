@@ -1,12 +1,14 @@
-// Módulo Folha num lugar só (pedido 29, 29/11/2026): Cadastros > Movimento do mês > Fechamento > Relatórios e envio.
+// Um módulo numa página só (pedido 29, 29/11/2026): Cadastros > Movimento do mês > Fechamento > Relatórios e envio.
 // Não refaz cálculo nenhum: mostra aqui dentro as telas que já existiam, cada uma só com o pedaço escolhido (mesmo site, mesma sessão).
+// A página diz qual módulo é em <body data-modulo="folha|fiscal">.
 (function(){
 'use strict';
 const $=i=>document.getElementById(i);
 const FE=(id,nome,passo)=>({id,nome,pag:'folha-empresa.html',passo});
 const MOD=(id,nome,aba,cartoes,banco)=>({id,nome,pag:'modulos.html',aba,cartoes,banco});
 const LIV=(id,nome,chave)=>({id,nome,pag:'livro.html',chave,banco:true});
-const ETAPAS=[
+const CAD=(id,nome)=>({id,nome,pag:'cadastros.html'});
+const MODULOS={folha:{nome:'Folha',etapas:[
   {id:'cadastros',nome:'Cadastros',itens:[FE('empresa','Empresa',0),FE('pessoas','Funcionários e sócios',1),FE('rubricas','Rubricas',2),
     MOD('banco-empregado','Cadastrar empregado','folha',['Cadastrar empregado'],true),LIV('banco-pessoas','Pessoas e dependentes','pessoas'),LIV('banco-rubricas','Rubricas oficiais','rubricas'),MOD('banco-socios','Sócios','soc',['Sócios no banco'],true)]},
   {id:'movimento',nome:'Movimento do mês',itens:[FE('lancamentos','Lançamentos do mês',3),MOD('faltas','Faltas','folha',['Lançar falta']),MOD('escalas','Escalas e plantões','folha',['Escalas e plantões']),
@@ -15,7 +17,15 @@ const ETAPAS=[
   {id:'fechamento',nome:'Fechamento',itens:[FE('calcular','Calcular e holerite',4),FE('fechar','Fechar e apurar',5),MOD('lote','Folha em lote','pai',['#lote']),
     MOD('banco-guardar','Guardar folha do mês','folha',['Guardar folha do mês'],true)]},
   {id:'envio',nome:'Relatórios e envio',itens:[MOD('esocial','eSocial','esc'),MOD('guias','Vencimentos e guias','cal',['Vencimentos parametrizáveis','Guias do mês']),MOD('informe','Informe anual do sócio','soc',['Informe anual do sócio']),
-    Object.assign(LIV('contabilidade','Folha na contabilidade','folhalivro'),{banco:false})]}];
+    Object.assign(LIV('contabilidade','Folha na contabilidade','folhalivro'),{banco:false})]}]},
+  fiscal:{nome:'Fiscal',etapas:[
+  {id:'cadastros',nome:'Cadastros',itens:[MOD('cnae','CNAE e tributação','cna'),CAD('parceiros','Clientes, fornecedores e produtos'),MOD('importar','Importar a carteira (planilha)','cal',['#imp'])]},
+  {id:'movimento',nome:'Movimento do mês',itens:[LIV('notas','Notas e serviços da empresa','notas'),MOD('retencao','Serviços tomados com retenção','cal',['#r2010'])]},
+  {id:'fechamento',nome:'Fechamento',itens:[MOD('sem-movimento','Empresa sem movimento','cal',['Empresa sem movimento']),MOD('obrigacoes','Obrigações e fila do dia','cal',['Obrigações acessórias','Fila do dia']),
+    LIV('apuracao','Apuração do Simples','apuracao'),LIV('reforma','Simples e reforma (IBS e CBS)','simples')]},
+  {id:'envio',nome:'Relatórios e envio',itens:[MOD('vencimentos','Vencimentos','cal',['Vencimentos parametrizáveis','Calendário fiscal']),MOD('guias','Guias do mês','cal',['Guias do mês']),MOD('reinf','EFD-Reinf, ECD e ECF','cal',['#reinf']),
+    MOD('monitor','Monitor fiscal','cal',['#monitor']),MOD('exportar','Exportar para a contabilidade','cal',['#exp']),LIV('defis','Histórico e DEFIS','historico'),LIV('optante','Declaração de optante','declopt')]}]}};
+const M=MODULOS[document.body.dataset.modulo]||MODULOS.folha,ETAPAS=M.etapas;
 const TODOS=ETAPAS.flatMap(e=>e.itens.map(i=>Object.assign(i,{etapa:e.id})));
 let atual=TODOS[0],vez=0;
 const quadro=$('quadro');
@@ -34,7 +44,8 @@ function espera(fn,ms,n){return new Promise(res=>{const fim=Date.now()+ms;(funct
 const BASE='html.quadro body{padding:0 2px 16px!important;min-height:0!important}html.quadro main{max-width:none!important}';
 const CSS={'modulos.html':'html.quadro main>*:not(section.on):not(#cx){display:none!important}html.quadro section.on>*:not(.q-on){display:none!important}',
   'folha-empresa.html':'html.quadro header,html.quadro #passos{display:none!important}',
-  'livro.html':'html.quadro header,html.quadro #abas{display:none!important}'};
+  'livro.html':'html.quadro header,html.quadro #abas{display:none!important}',
+  'cadastros.html':'html.quadro header{display:none!important}'};
 function ajustaAltura(d){const h=Math.ceil(d.body.getBoundingClientRect().height)+24;if(h>60&&Math.abs(h-parseInt(quadro.style.height||0,10))>2)quadro.style.height=h+'px'}
 function prepara(d){if(d.getElementById('quadro-css'))return;d.documentElement.classList.add('quadro');
   const s=d.createElement('style');s.id='quadro-css';s.textContent=BASE+(CSS[atual.pag]||'');d.head.appendChild(s);
@@ -52,12 +63,12 @@ async function mostra(item,n){const d=quadro.contentDocument;if(!certa(d,item.pa
       c.classList.toggle('q-on',q);if(q){achou++;if(!c.hidden)visivel++}}
     if(!achou)aviso('Não encontrei esta parte na tela. Avise o Hexa.');
     else if(!visivel)aviso('Esta parte aparece depois de entrar com o 2º fator e escolher a empresa.')}
-  else{const bt=await espera(()=>d.querySelector('#abas button[data-a="'+item.chave+'"]'),6000,n);if(n!==vez)return;
+  else if(item.chave){const bt=await espera(()=>d.querySelector('#abas button[data-a="'+item.chave+'"]'),6000,n);if(n!==vez)return;
     if(bt)bt.click();else aviso('Esta parte fica no livro da empresa: entre em painel.html com o 2º fator e volte aqui.')}
   quadro.style.visibility='visible';ajustaAltura(d)}
 
-function grava(){try{history.replaceState(null,'','#'+atual.id)}catch(e){console.warn('[folha]',e)}}
-function abre(item){atual=item;const n=++vez;aviso('');desenha();grava();quadro.title='Folha: '+item.nome;
+function grava(){try{history.replaceState(null,'','#'+atual.id)}catch(e){console.warn('[modulo]',e)}}
+function abre(item){atual=item;const n=++vez;aviso('');desenha();grava();quadro.title=M.nome+': '+item.nome;
   const d=quadro.contentDocument;if(quadro.dataset.pag===item.pag&&certa(d,item.pag)&&d.getElementById('quadro-css')){mostra(item,n);return}
   quadro.dataset.pag=item.pag;quadro.style.visibility='hidden';quadro.__segue=false;quadro.src=item.pag}
 quadro.addEventListener('load',()=>{if(quadro.dataset.pag)mostra(atual,vez)});

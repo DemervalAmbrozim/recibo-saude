@@ -23,12 +23,12 @@ input,select{font:inherit;padding:9px 10px;border:1px solid var(--field);border-
 .tw{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .msg{padding:9px 12px;border-radius:10px;background:var(--soft);font-size:14px}.msg.erro{background:var(--warnbg);color:var(--bad)}
 .dois{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}.pill{display:inline-block;padding:1px 8px;border-radius:99px;background:var(--soft);font-size:12px}
-html:not(.quadro) #abas button[data-a=rubricas],html:not(.quadro) #abas button[data-a=pessoas]{display:none!important}</style>
+html:not(.quadro) #abas button[data-a=rubricas],html:not(.quadro) #abas button[data-a=pessoas],html:not(.quadro) #abas button[data-a=notas],html:not(.quadro) #abas button[data-a=simples],html:not(.quadro) #abas button[data-a=apuracao],html:not(.quadro) #abas button[data-a=historico],html:not(.quadro) #abas button[data-a=declopt]{display:none!important}html.quadro .so-fora{display:none!important}</style>
 </head>
 <body>
 <main>
 <header><h1>Livro contábil</h1><p class="sub">Lançamentos, meses, relatórios, plano de contas, lucros e conferência do livro. Só o contador escreve; o livro não se altera: correção é por estorno.</p></header>
-<div class="card"><label>Empresa<select id="emp"></select></label><p class="sub" id="st"></p></div>
+<div class="card"><label>Empresa<select id="emp"></select></label><p class="sub" id="st"></p><p class="sub so-fora">Rubricas, pessoas, notas e apuração agora ficam em <a href="folha-modulo.html">Folha</a> e em <a href="fiscal-modulo.html">Fiscal</a>.</p></div>
 <nav id="abas" role="tablist"></nav>
 <section id="tela" class="card" aria-live="polite"></section>
 <p class="msg" id="msg" hidden></p>
