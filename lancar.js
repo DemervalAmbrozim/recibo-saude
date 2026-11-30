@@ -713,7 +713,7 @@ function telaAg(){$('ag-lista').innerHTML=agenda().map(itemAg).join('')||'<div c
 // ---------- Ajuda ----------
 const AJUDA=[
   ['Se eu sair, levo meus dados?','Sim, os dados são seus. Em Ajuda > Seus dados, "Baixar todos os meus dados" traz pacientes, atendimentos, despesas, livro-caixa de cada mês e os PDFs dos recibos. Sem custo e a qualquer hora.'],
-  ['Uso no celular ou no computador?','Nos dois. O dia a dia é pelo WhatsApp. O app abre no navegador do celular ou do computador (no celular, o botão Criar o ícone, no alto do app, põe a nossa logo na tela inicial); relatórios e conferências ficam melhores no computador.'],
+  ['Uso no celular ou no computador?','Nos dois. O dia a dia é pelo WhatsApp. O app abre no navegador do celular ou do computador (no celular, você pode adicionar o app à tela inicial pelo botão no alto da tela); relatórios e conferências ficam melhores no computador.'],
   ['Até quanto não pago Carnê-Leão?','Em 2026, quem recebe até R$ 5.000 no mês não paga. De R$ 5.000 a R$ 7.350 o imposto tem desconto parcial. A barra no Início mostra onde você está.'],
   ['Quais despesas abatem?','Aluguel, condomínio, energia, água, gás, telefone, internet e IPTU do local onde você atende, anuidade do CREFITO, ISS, material de limpeza e de escritório e salário de funcionário.'],
   ['Atendo na minha casa. Posso abater?','Sim, mas só 1/5 (20%) das contas da casa, porque ela também é moradia. Cadastre a casa como local "Minha casa, que também é consultório" e o app faz a conta.'],
@@ -845,7 +845,7 @@ $('b-lem').onclick=async()=>{const o=$('lem-lista'),url=$('ag-url').value.trim()
 // Planilha: molde de colunas (item 29). Guardado neste aparelho pelo cabeçalho; OFX não precisa.
 let EX_TAB=null;
 function exColunas(m,auto){const T=EX_TAB,o=$('ex-res'),op=v=>`<option value="">(não tem)</option>`+T.cab.map((h,i)=>`<option value="${i}"${v===i?' selected':''}>${esc(h)}</option>`).join('');
-  o.innerHTML=`<div class="sub">${auto?'Confira':'Diga'} qual coluna é o quê (só na primeira vez deste banco). Use <b>Valor</b> se o banco põe entrada e saída na mesma coluna, ou <b>Crédito</b> e <b>Débito</b> se vêm separadas.</div>`
+  o.innerHTML=`<div class="sub">${auto?'Confira':'Diga'} qual coluna é o quê (só na primeira vez deste banco). Use <b>Valor</b> se o banco mostra entrada e saída na mesma coluna, ou <b>Crédito</b> e <b>Débito</b> se vêm separadas.</div>`
     +IMP_EXT_CAMPOS.map(([k,t])=>`<label>${t} <select data-excol="${k}">${op(m[k])}</select></label>`).join('')
     +`<div class="sub">Primeiras linhas: ${T.linhas.slice(0,3).map(l=>esc(l.join(' · '))).join('<br>')}</div><button type="button" class="pri small" id="b-ex-col">Conferir com estas colunas</button>`}
 function exMolde(){const m={};document.querySelectorAll('[data-excol]').forEach(x=>{if(x.value!=='')m[x.dataset.excol]=+x.value});return m}

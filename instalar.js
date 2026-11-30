@@ -10,18 +10,18 @@
   // navegador de dentro de outro aplicativo: não cria ícone
   const dentro=/Instagram|FBAN|FBAV|FB_IAB|Line\/|MicroMessenger|; wv\)/.test(ua)||(ios&&/CriOS|FxiOS|EdgiOS|GSA\//.test(ua));
   const box=document.createElement('section');box.className='card';box.id='instalar';box.hidden=true;
-  box.innerHTML=`<div class="head"><h2>Ponha o app na tela do celular</h2><button type="button" class="small" id="ins-nao">Agora não</button></div>
-    <div class="sub" id="ins-txt">Cria o ícone da Lado a Lado Saúde na tela inicial. Depois é só tocar nele.</div>
-    <button type="button" class="pri" id="ins-sim" hidden>Criar o ícone</button>`;
+  box.innerHTML=`<div class="head"><h2>Adicione o app à tela inicial</h2><button type="button" class="small" id="ins-nao">Agora não</button></div>
+    <div class="sub" id="ins-txt">Acesse a Lado a Lado Saúde com um toque, direto da tela inicial do seu celular.</div>
+    <button type="button" class="pri" id="ins-sim" hidden>Adicionar à tela inicial</button>`;
   const cab=document.querySelector('main>header');(cab?cab.after(box):document.body.prepend(box));
   const txt=box.querySelector('#ins-txt'),sim=box.querySelector('#ins-sim');let pedido=null,explicou=false;
   const explica=h=>{if(explicou)return;explicou=true;txt.innerHTML+='<br><br>'+h;box.hidden=false};
   const A_MAO='No Chrome: toque nos <b>3 pontinhos</b> (⋮), no alto à direita, e depois em <b>Adicionar à tela inicial</b>. Se a opção não aparecer, escolha primeiro <b>Abrir no Chrome</b>.';
   box.querySelector('#ins-nao').onclick=()=>{try{localStorage.setItem(CH,'1')}catch(e){console.warn('[rs] instalar',e)}box.remove()};
   addEventListener('appinstalled',()=>{txt.textContent='Pronto: o ícone aparece na tela inicial em alguns segundos.';sim.hidden=true});
-  if(dentro){explica(ios?'Esta tela abriu dentro de outro aplicativo. Abra o mesmo endereço no <b>Safari</b> para criar o ícone.'
-      :'Esta tela abriu dentro de outro aplicativo. Toque nos <b>3 pontinhos</b> (⋮) e em <b>Abrir no Chrome</b> para criar o ícone.');return}
-  if(ios){sim.hidden=false;box.hidden=false;sim.textContent='Ver como criar o ícone';
+  if(dentro){explica(ios?'Esta tela abriu dentro de outro aplicativo. Para adicionar o app, abra o mesmo endereço no <b>Safari</b>.'
+      :'Esta tela abriu dentro de outro aplicativo. Para adicionar o app, toque nos <b>3 pontinhos</b> (⋮) e em <b>Abrir no Chrome</b>.');return}
+  if(ios){sim.hidden=false;box.hidden=false;sim.textContent='Ver como adicionar';
     sim.onclick=()=>{
       // No iPhone o ícone não herda o que o Safari guardou: quem entra por link precisa levar o acesso no endereço do ícone.
       const tok=le('rs_tok');

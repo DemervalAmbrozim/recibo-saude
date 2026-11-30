@@ -21,7 +21,7 @@ function cliTela(){const c=CLIP,ps=c.profissionais||[],sec=(c.secretarias||[]).f
     <div style="text-align:right"><span class="pill ${p.falta?'pend':''}">${p.falta?`falta emitir ${p.falta} (${brl(+p.falta_valor)})`:'tudo emitido'}</span></div>
     <div style="grid-column:1/-1" class="btns"><button class="small" data-cli-fech="${p.id}" type="button">Abrir fechamento</button>
       <button class="small" data-cli-proc="${p.id}" data-ok="${p.procuracao_ok?1:0}" type="button">${p.procuracao_ok?'Desfazer procuração':'Procuração conferida'}</button></div></div>`).join('')
-    :'<div class="sub">Nenhum profissional no grupo ainda. A Assessoria põe cada um depois do cadastro dele.</div>';
+    :'<div class="sub">Nenhum profissional no grupo ainda. A Assessoria inclui cada um depois do cadastro dele.</div>';
   $('cli-preco').textContent=`${ps.length} profissional(is) no grupo · plano Clínica ${brl(+c.preco)}/mês (até 3, depois R$ 59 por profissional).`;
   $('cli-emissao').innerHTML=c.emissao==='secretaria'
     ?`<ol class="passos"><li>Cada profissional cadastra no e-CAC uma procuração para o <b>CPF da secretária</b>${sec?` (${esc(sec.nome)}, <span class="mono">${fmtCpf(sec.cpf)}</span>)`:' (a Assessoria cadastra o CPF dela aqui)'}, só com o serviço <b>IRPF - Carnê Leão Web</b>. O app de cada um mostra o passo a passo.</li>
@@ -98,7 +98,7 @@ $('nc-recebe').onchange=()=>$('nc-aviso').hidden=$('nc-recebe').value!=='clinica
 $('b-nc').onclick=async()=>{if(!$('nc-recebe').value){avisa('Responda quem recebe do paciente: é o que decide se é recibo ou nota fiscal.',true);return}
   const cn=so($('nc-cnpj').value);if(cn&&cn.length!==14){avisa('CNPJ com 14 números (ou deixe vazio).',true);return}
   const r=await sb.rpc('clinica_criar',{p_nome:$('nc-nome').value,p_cnpj:cn,p_cidade:$('nc-cidade').value,p_quem_recebe:$('nc-recebe').value,p_emissao:$('nc-emissao').value,p_sistema:$('nc-sistema').value});
-  if(falhou(r,'criar a clínica'))return;['nc-nome','nc-cnpj','nc-cidade','nc-sistema'].forEach(i=>$(i).value='');avisa('Clínica criada. Agora ponha os profissionais e a secretária.');admCliTela();cliRecarrega()};
+  if(falhou(r,'criar a clínica'))return;['nc-nome','nc-cnpj','nc-cidade','nc-sistema'].forEach(i=>$(i).value='');avisa('Clínica criada. Agora inclua os profissionais e a secretária.');admCliTela();cliRecarrega()};
 async function cliRecarrega(){const r=await sb.rpc('minhas_clinicas');if(!r.error)cliEntrar(r.data)}
 const gcMembro=async por=>{const r=await sb.rpc('clinica_membro',{p_clinica:$('gc-cli').value,p_prof:$('gc-prof').value,p_por:por});
   if(falhou(r,'mudar o grupo'))return;avisa(por?'Profissional no grupo: a secretária já vê os atendimentos dela.':'Profissional fora do grupo.');admCliTela();cliRecarrega()};
