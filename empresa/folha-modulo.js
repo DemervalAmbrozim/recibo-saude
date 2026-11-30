@@ -19,6 +19,8 @@ const ETAPAS=[
 const TODOS=ETAPAS.flatMap(e=>e.itens.map(i=>Object.assign(i,{etapa:e.id})));
 let atual=TODOS[0],vez=0;
 const quadro=$('quadro');
+// a tela de dentro só vale quando já é a página pedida (a anterior continua no quadro enquanto a nova carrega)
+const certa=(d,pag)=>!!d&&!!d.body&&d.location.pathname.endsWith('/'+pag);
 function aviso(t){$('nota').textContent=t||'';$('nota').hidden=!t}
 
 function desenha(){
@@ -38,7 +40,7 @@ function prepara(d){if(d.getElementById('quadro-css'))return;d.documentElement.c
   const s=d.createElement('style');s.id='quadro-css';s.textContent=BASE+(CSS[atual.pag]||'');d.head.appendChild(s);
   if(d.defaultView.ResizeObserver)new d.defaultView.ResizeObserver(()=>ajustaAltura(d)).observe(d.body)}
 
-async function mostra(item,n){const d=quadro.contentDocument;if(!d||!d.body)return;prepara(d);
+async function mostra(item,n){const d=quadro.contentDocument;if(!certa(d,item.pag))return;prepara(d);
   if(item.passo!=null){const bt=await espera(()=>d.querySelector('#passos [data-p="'+item.passo+'"]'),5000,n);if(n!==vez)return;
     if(!bt)return aviso('Não consegui abrir este passo. Recarregue a página.');
     if(bt.getAttribute('aria-selected')!=='true')bt.click();
@@ -56,7 +58,7 @@ async function mostra(item,n){const d=quadro.contentDocument;if(!d||!d.body)retu
 
 function grava(){try{history.replaceState(null,'','#'+atual.id)}catch(e){console.warn('[folha]',e)}}
 function abre(item){atual=item;const n=++vez;aviso('');desenha();grava();quadro.title='Folha: '+item.nome;
-  if(quadro.dataset.pag===item.pag&&quadro.contentDocument&&quadro.contentDocument.getElementById('quadro-css')){mostra(item,n);return}
+  const d=quadro.contentDocument;if(quadro.dataset.pag===item.pag&&certa(d,item.pag)&&d.getElementById('quadro-css')){mostra(item,n);return}
   quadro.dataset.pag=item.pag;quadro.style.visibility='hidden';quadro.__segue=false;quadro.src=item.pag}
 quadro.addEventListener('load',()=>{if(quadro.dataset.pag)mostra(atual,vez)});
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
