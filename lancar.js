@@ -169,7 +169,7 @@ async function extrasTela(plano){const r=await sb.rpc('meus_extras',{tok:TOK});i
   $('i-proc').hidden=EX.procuracao==='conferida';
   const env=EX.procuracao==='enviada';$('b-proc').hidden=env;$('proc-passos').open=!env&&!$('proc-passos').dataset.visto;
   $('proc-sit').textContent=env?`Recebemos o seu aviso${EX.procuracao_em?' em '+new Date(EX.procuracao_em).toLocaleDateString('pt-BR'):''}. A Lado a Lado Saúde confere no e-CAC em até 1 dia útil.`
-    :'Com ela a Lado a Lado Saúde emite os seus recibos no Receita Saúde. Leva 5 minutos e não precisa passar senha.';
+    :'Com ela a Lado a Lado Saúde emite os seus recibos no Receita Saúde. Leva 5 minutos.';
   $('i-proc').querySelector('h2').textContent=env?'Procuração em conferência':'Falta a sua procuração no e-CAC';
   $('pf-novidades').checked=!!EX.aceita_novidades;$('pf-recpac').checked=!!EX.recibo_paciente;if(D)cnpjTela($('i-mes').value)}
 $('proc-passos').ontoggle=()=>$('proc-passos').dataset.visto=1;
@@ -433,7 +433,7 @@ function trilhaPassos(){
   const L=[
    {id:'lancar',t:'Lance o seu primeiro atendimento',d:'Paciente, valor e forma de pagamento. Leva 1 minuto e você já vê o seu mês.',ok:pg.length>0,rot:'Lançar agora',fn:()=>document.querySelector('nav button[data-t=t-lan]').click()},
    {id:'zap',t:'Salve o nosso número no WhatsApp',d:'Leva 10 segundos. É por ele que você lança, pede o recibo e recebe os avisos.',ok:guardaLocal.get('rs_trilha_zap')==='1',rot:'Mandar oi',fn:()=>{guardaLocal.set('rs_trilha_zap','1');window.open('https://wa.me/5527999712727?text='+encodeURIComponent('Oi! Acabei de criar a minha conta.'),'_blank','noopener');setTimeout(trilhaTela,300)}}];
-  if(emite)L.push({id:'proc',t:'Dê a procuração para a gente emitir os seus recibos',d:'Leva 5 minutos, sem passar senha do gov.br, e você cancela quando quiser.',ok:!!procOk,rot:'Ver o passo a passo',fn:()=>{const e=$('i-proc');if(e){e.hidden=false;e.scrollIntoView({behavior:'smooth',block:'start'});const d=$('proc-passos');if(d)d.open=true}}});
+  if(emite)L.push({id:'proc',t:'Dê a procuração para a gente emitir os seus recibos',d:'Leva 5 minutos e você cancela quando quiser.',ok:!!procOk,rot:'Ver o passo a passo',fn:()=>{const e=$('i-proc');if(e){e.hidden=false;e.scrollIntoView({behavior:'smooth',block:'start'});const d=$('proc-passos');if(d)d.open=true}}});
   L.push({id:'recibo',t:emite?'Peça o seu primeiro recibo':'Veja o arquivo dos seus recibos para importar',d:emite?'Você recebe o recibo, ou o motivo de não termos conseguido, em até 24 horas.':'O seu plano inclui o arquivo pronto para importar no Receita Saúde.',ok:temRecibo,rot:emite?'Pedir o recibo':'Ver',fn:()=>{const e=$('i-pendcard');if(e)e.scrollIntoView({behavior:'smooth',block:'start'})}});
   L.push({id:'ano',t:'Defina o seu plano do ano',d:'Quanto você pretende receber por mês. Você acompanha o orçado e o realizado.',ok:orcTem(orcLer(ano)),rot:'Definir',fn:()=>{const e=$('i-plano');if(e){e.scrollIntoView({behavior:'smooth',block:'start'});const d=$('pl-ajuste');if(d)d.open=true}}});
   if(teste)L.push({id:'plano',t:'Escolha o seu plano',d:'A primeira cobrança só vence no fim do teste. Você pausa ou cancela quando quiser.',ok:!!(PL&&PL.plano&&PL.situacao!=='teste'),rot:'Escolher',fn:()=>{const b=document.querySelector('nav button[data-t=t-aj]');if(b)b.click();setTimeout(()=>{const e=$('aj-plano')||document.querySelector('[id*=plano-escolha]');if(e)e.scrollIntoView({behavior:'smooth'})},200)}});
