@@ -536,6 +536,11 @@ footer{padding-bottom:96px!important}
 #tela-cheia::backdrop{background:#02123a}#tela-cheia img{display:block;width:min(100%,560px);height:auto;margin:0 auto}
 #tc-fecha{position:sticky;top:0;z-index:2;width:100%;min-height:52px;border:0;background:#0f6b55;color:#fff;font:600 17px/1 inherit;cursor:pointer}#tc-leg{color:#fff;font-size:16px;margin:0;padding:12px 16px 24px}
 </style>
+<style>/* 30/11 (ordem dele): nome em texto no topo */
+.topo-nome{margin:0 0 12px;position:relative;z-index:1}
+.heroi h1.nome-topo{margin:0!important;font-size:clamp(26px,7vw,40px)!important;line-height:1.1!important;font-weight:800;color:#fff;text-wrap:balance}
+@media (max-width:760px){.topo-nome{margin:0}}
+</style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -556,6 +561,7 @@ footer{padding-bottom:96px!important}
 
   <section class="heroi">
     <div>
+      <div class="topo-nome"><h1 class="nome-topo">Lado a Lado Saúde</h1></div>
       <p class="sub" style="margin:0 0 6px;font-weight:700;letter-spacing:.3px">Recibo • Contabilidade • Gestão • Tecnologia</p>
       <h1 class="abre">Para profissionais da saúde PF (pessoa física) e com CNPJ (empresa)</h1>
       <p class="lead" style="font-size:19px;margin:0;max-width:62ch">Você atende os pacientes com carinho e cuidado e nós estaremos <strong>lado a lado</strong> realizando a <strong>gestão</strong> desde a sua <strong>agenda</strong>, <strong>registro do atendimento</strong> (se precisar), <strong>emissão do recibo no Receita Saúde</strong> (autônomo) e <strong>notas fiscais</strong> (CNPJ). <span class="mais">Além de cuidarmos das suas <strong>contas</strong>, da <strong>contabilidade</strong>, <strong>redes sociais</strong>, <strong>abertura de CNPJ</strong>, <strong>imposto de renda</strong> e <strong>assessoria</strong> para a sua atuação.</span></p>
