@@ -28,7 +28,7 @@ a{color:var(--accent)}
 nav.indice{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px}
 table{border-collapse:collapse;width:100%;font-size:13px}
 th,td{border-top:1px solid var(--line);padding:6px 8px 6px 0;text-align:left;vertical-align:top}
-</style>
+.resumo{background:var(--soft,#e2efe9);border-radius:10px;padding:12px 16px;margin:8px 0 12px}.resumo h3{margin:0 0 6px}.resumo ul{margin:0}</style>
 <link rel="apple-touch-icon" href="icone-192.png">
 <meta name="description" content="Termos de uso e política de privacidade do Lado a Lado Saúde.">
 <style>@font-face{font-family:"Instrument Sans";src:url(fonts/InstrumentSans-latin-variable.woff2) format("woff2");font-weight:400 700;font-display:swap}</style>
@@ -54,7 +54,7 @@ nav.indice a{display:inline-flex;align-items:center;padding:0 6px}
     <picture><img class="logo-marca" src="logo-saude-claro.png" alt="Lado a Lado Saúde" width="206" height="56" style="height:44px;width:auto;display:block;margin-bottom:6px"></picture>
     <div class="sub">Lado a Lado Saúde · Assessoria Lado a Lado Ltda</div>
     <h1>Termos de uso, privacidade e contrato de dados</h1>
-    <div class="sub">Versão 1, de 29/11/2026 (código <code>v1-2026-11-29</code>).</div>
+    <div class="sub">Versão 1.1, de 29/11/2026 (código <code>v1.1-2026-11-29</code>).</div>
   </header>
   
   <nav class="indice card" aria-label="Partes">
@@ -131,6 +131,13 @@ nav.indice a{display:inline-flex;align-items:center;padding:0 6px}
 
   <section class="card" id="privacidade">
     <h2>4. Política de privacidade (seus dados)</h2>
+    <div class="resumo"><h3>Em resumo</h3><ul>
+      <li>Usamos os seus dados e os dos seus pacientes só para o seu financeiro, os recibos e os impostos.</li>
+      <li>Não vendemos dados nem usamos dados de pacientes para publicidade.</li>
+      <li>O banco fica em São Paulo, separado por profissional, com cópia de segurança diária e criptografada.</li>
+      <li>Compartilhamos só com quem faz o serviço funcionar, com a Receita Federal e com o contador responsável do seu plano.</li>
+      <li>Você baixa os seus dados quando quiser e pode pedir correção ou exclusão pelo contato da parte 6. Respondemos em até 15 dias.</li>
+    </ul></div>
     <p>Para os <b>seus</b> dados, a Assessoria Lado a Lado Ltda é a <b>controladora</b> (Lei 13.709/2018, LGPD).</p>
     <table>
       <tr><th>Dado</th><th>Para quê</th><th>Base legal (LGPD)</th></tr>
@@ -145,22 +152,23 @@ nav.indice a{display:inline-flex;align-items:center;padding:0 6px}
       <tr><td>Código de indicação</td><td>Dar o mês grátis a quem indicou e à indicada</td><td>Execução do contrato (art. 7º, V)</td></tr>
     </table>
     <h3>Com quem compartilhamos</h3>
-    <p class="sub">Lista atualizada em 18/11/2026 (inclui o envio de e-mail e a rede de entrega da biblioteca).</p>
     <ul>
-      <li><b>Supabase</b> (banco de dados, servidor em São Paulo) e <b>GitHub</b> (hospeda o código e as páginas do site, sem dados de cadastro; como qualquer site, vê o endereço IP de quem acessa).</li>
-      <li><b>Resend</b> (envio do e-mail com o link de acesso e o código de 6 números): recebe o seu e-mail para entregar a mensagem; transferência internacional com as garantias do art. 33 da LGPD.</li>
-      <li><b>jsDelivr</b> (rede de entrega da biblioteca do banco, carregada com verificação de integridade): vê o endereço IP de quem abre o app, como qualquer site, e nenhum dado de cadastro.</li>
-      <li><b>Meta / WhatsApp</b> (mensagens): pode haver transferência internacional, feita com as garantias do art. 33 da LGPD. O registro das mensagens no nosso banco guarda só o tipo, nunca o texto.</li>
-      <li><b>Asaas</b> (cobrança): só os seus dados, nunca os dos pacientes.</li>
-      <li><b>Anthropic</b> (leitura automática da foto do comprovante de despesa, só se estiver ligada): transferência internacional com as garantias do art. 33; o fornecedor não usa as imagens para treinar modelos.</li>
-      <li><b>Emissor Nacional da NFS-e</b> (só no modo Empresa, para a nota fiscal que você pedir): o certificado digital da sua empresa nunca fica no banco nem no código.</li>
-      <li><b>Receita Federal</b> (recibos e DARF) e o <b>contador</b>, só no plano com contador.</li>
-      <li>Não vendemos dados e não usamos dados de pacientes para publicidade.</li>
+      <li><b>Supabase</b>: guarda o banco de dados, em servidor em São Paulo.</li>
+      <li><b>GitHub</b> e <b>jsDelivr</b>: entregam as páginas do site e do app. Não recebem dados de cadastro; como qualquer site, veem o endereço IP de quem acessa.</li>
+      <li><b>Resend</b>: envia o e-mail com o link e o código de acesso. Recebe o seu e-mail; há transferência internacional, com as garantias do art. 33 da LGPD.</li>
+      <li><b>ForwardEmail</b> e <b>Google (Gmail)</b>: recebem o que você manda para contato@ladoaladosaude.com.br.</li>
+      <li><b>Google Drive</b>: só se você compartilhar uma pasta sua com a gente.</li>
+      <li><b>Meta (WhatsApp)</b>: transporta as mensagens, e pode haver transferência internacional, com as garantias do art. 33. No nosso banco fica só o tipo da mensagem, nunca o texto.</li>
+      <li><b>Asaas</b>: faz a cobrança. Recebe só os seus dados, nunca os dos pacientes.</li>
+      <li><b>Anthropic</b>: lê a foto do comprovante de despesa, somente se essa leitura estiver ligada. Há transferência internacional, com as garantias do art. 33, e as imagens não são usadas para treinar modelos.</li>
+      <li><b>Emissor Nacional da NFS-e</b>: só no atendimento a empresas, para a nota que você pedir. O certificado digital da empresa não fica no banco nem no código.</li>
+      <li><b>Receita Federal</b>, para os recibos e o DARF.</li>
+      <li><b>Contador responsável</b>, nos planos que o incluem: no sistema, ele acessa a sua conta, inclusive os dados dos pacientes, e usa só o necessário para a parte contábil, com dever de sigilo.</li>
     </ul>
     <h3>Segurança</h3>
     <p>Acesso separado por profissional no próprio banco, login por link no e-mail, segundo fator para a equipe, backup diário criptografado, e a equipe técnica trabalha com contagens, sem ler nome nem CPF de paciente. Em caso de incidente com risco, avisamos você em até 48 horas; a comunicação à ANPD, quando houver risco relevante, segue o prazo de 3 dias úteis da Resolução CD/ANPD 15/2024. Sobre os dados dos seus pacientes, a comunicação à ANPD e aos titulares é sua, e nós apoiamos com as informações do que aconteceu.</p>
     <h3>Por quanto tempo</h3>
-    <p>Enquanto a conta existir e, depois do cancelamento, pelo prazo de guarda fiscal (5 anos do fim do ano do recibo). Depois disso, apagamos. Alguns dados saem antes, sozinhos: registro das mensagens do WhatsApp em 6 meses, memória da conversa em 30 dias sem uso, texto de pedido resolvido em 1 ano, cópias de segurança em 30 dias. Você pode pedir antes a cópia e a exclusão do que não tiver guarda obrigatória.</p>
+    <p>Enquanto a conta existir e, depois do cancelamento, pelo prazo de guarda fiscal (5 anos do fim do ano do recibo). Depois disso, apagamos. Alguns dados saem antes, sozinhos: registro das mensagens do WhatsApp em 6 meses (o aviso do trimestre fica 6 anos, como prova de que você foi avisada), memória da conversa em 30 dias sem uso, texto de pedido resolvido em 1 ano, cópias de segurança em 30 dias. Você pode pedir antes a cópia e a exclusão do que não tiver guarda obrigatória.</p>
     <h3>Seus direitos (art. 18)</h3>
     <p>Confirmar, acessar, corrigir, levar para outro serviço, apagar, saber com quem compartilhamos e revogar o consentimento. Peça pelo contato da parte 6; respondemos em até 15 dias. A cópia de tudo você mesma baixa a qualquer hora em Ajuda &gt; Seus dados.</p>
     <h3>No seu aparelho</h3>

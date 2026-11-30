@@ -93,7 +93,7 @@ document.addEventListener('click',async e=>{const id=e.target.dataset&&e.target.
 // Situação da conta (supabase/010): teste com prazo, só leitura quando vence; sem a função no banco, segue como antes
 async function contaTela(){
   cliTela();
-  const r=await sb.rpc('minha_conta',{tok:TOK});if(r.error||!r.data)return;planoTela();extrasTela(r.data.plano);
+  const r=await sb.rpc('minha_conta',{tok:TOK});if(r.error||!r.data)return;planoTela();extrasTela(r.data.plano);$('aj-kit').hidden=!(r.data.plano&&r.data.situacao==='ativa');
   CONTA=r.data;const c=r.data, leitura=['leitura','cancelada','pausada'].includes(c.situacao),pausada=c.situacao==='pausada', teste=c.situacao==='teste'&&c.teste_ate;
   const dias=teste?Math.round((new Date(c.teste_ate)-new Date(hojeISO()))/864e5):0;
   document.body.classList.toggle('leitura',leitura);
