@@ -1,5 +1,5 @@
 /* PF / CNPJ dentro do "Entrar" (20/11/2026, ordem do Demerval: "inclui dentro do entrar... PF-Autônomo  CNPJ-empresa").
-   O botão "Já sou cliente · Entrar na minha conta" vira duas opções no próprio cabeçalho, na mesma linha do logo:
+   O botão "Entrar ou cadastrar" (na capa) vira duas opções no próprio cabeçalho, na mesma linha do logo:
    [PF · Autônomo] [CNPJ · Empresa]. Quem quer entrar (ou começar) precisa escolher; a escolha marca o perfil neste aparelho
    (localStorage 'lals_perfil' = pf|pj, nenhum dado pessoal) e leva ao cadastro/entrada daquele perfil.
    Qualquer link para a venda (PF) ou para a página da empresa (CNPJ) também marca o perfil. Sem JS, os dois links funcionam igual. */
@@ -21,8 +21,8 @@
   function monta(){
     if(!/\/empresa\/(inicio|previa)\.html$/.test(p))return;   // 20/11 (ordem dele: "deixa só na capa"): o seletor PF/CNPJ vive só na capa
     var antigo=document.querySelector('.topo .entrar-conta'); if(!antigo)return;
-    var box=document.createElement('div'); box.className='entrar-perfil'; box.setAttribute('role','group'); box.setAttribute('aria-label','Entrar na minha conta: escolha o seu perfil');
-    var t=document.createElement('span'); t.className='ep-t'; t.textContent='Já sou cliente · Entrar:'; box.appendChild(t);
+    var box=document.createElement('div'); box.className='entrar-perfil'; box.setAttribute('role','group'); box.setAttribute('aria-label','Entrar ou cadastrar: escolha o seu perfil');
+    var t=document.createElement('span'); t.className='ep-t'; t.textContent='Entrar ou cadastrar:'; box.appendChild(t);
     var b=document.createElement('div'); b.className='ep-b'; box.appendChild(b);
     [['pf','PF · Autônomo','entrar.html'],['pj','CNPJ · Empresa','empresa/entrar.html']].forEach(function(o){
       var a=document.createElement('a'); a.href=rel(o[2]); a.setAttribute('data-cta','topo-entrar-'+o[0]); a.setAttribute('data-perfil',o[0]);
