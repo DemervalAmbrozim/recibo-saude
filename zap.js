@@ -175,7 +175,7 @@ const BIB=[
   [/split|pagamento dividido|imposto (separado|retido) no (pix|cartao|pagamento)/,'*Split payment* (o banco separa a parte da CBS e do IBS na hora do pagamento; LC 214/2025, arts. 31 a 36): a Receita disse em set/2026 que a obrigatoriedade fica para *2028*; em 2027 a adesão pode ser voluntária, começando por Pix e boleto, e o cartão depois. Só alcança quem é contribuinte da CBS/IBS: a pessoa física que passa da linha de receita do ano (mande *reforma*). Em 2026 nada muda. A regulamentação ainda não saiu: o seu contador confirma quando sair.'],
   [/celular ou computador|computador ou celular|no computador|no notebook|tem app|baixar o app|instalar/,'Os dois. O dia a dia é aqui pelo zap. O app abre no navegador do celular ou do computador; no celular, você pode adicionar o app à tela inicial pelo botão no alto da tela. Painel e relatórios ficam melhores no computador.'],
   [/recibo errado|emiti errado|errei o recibo|cancelar (o |um )?recibo|corrigir (o |um )?recibo/,'Recibo já emitido com erro: a Lado a Lado Saúde cancela e emite de novo pelo gov.br, sem custo. O cancelamento leva até 10 dias para valer na Receita. Ainda não emitido? Mande *desfazer* (o último) ou corrija na tela Lançar.'],
-  [/esqueci (o |meu )?pin|nao (consigo )?entr|link (nao abre|parou|expirou)|perdi o celular|troquei de (celular|numero)/,`Sem acesso: se acha que outra pessoa usou, mande *bloquear*. Esqueceu o PIN, trocou de celular ou de número: entre em ${SITE}/entrar.html com o seu e-mail e toque em Ajuda > Segurança > *Gerar link e PIN novos*. Sem e-mail na conta? Mande *suporte acesso*.`]];
+  [/esqueci (o |meu )?pin|nao (consigo )?entr|link (nao abre|parou|expirou)|perdi o celular|troquei de (celular|numero)/,`Sem acesso: se acha que outra pessoa usou, mande *bloquear*. Esqueceu o PIN, trocou de celular ou de número: entre em ${SITE}/entrar com o seu e-mail e toque em Ajuda > Segurança > *Gerar link e PIN novos*. Sem e-mail na conta? Mande *suporte acesso*.`]];
 // Acha a resposta: primeiro as aprovadas (mais específicas, mais palavras-chave batendo), depois as fixas e as do "posso deduzir"
 function zBib(t,D){let m=null,k=0;for(const b of (D&&D.biblioteca)||[]){const n=(b.chaves||[]).filter(c=>c&&t.includes(zNorm(c))).length;if(n>k){k=n;m=b}}
   if(m)return m.resposta+(m.fonte?`\n(${m.fonte})`:'');const r=BIB.find(([re])=>re.test(t));if(r)return r[1];
@@ -422,9 +422,9 @@ async function zLinha(linha,D,api,est,hoje){const t=zNorm(linha);
   if(est.receber&&!/^\d{1,2}$/.test(t))est.receber=null;
   // Bloquear (obs. 32): aviso de aparelho novo que não foi ela; confirma antes porque desliga também o celular dela
   if(est.bloq){est.bloq=false;if(/^(1|sim|sim, bloquear|bloquear)$/.test(t)){if(!api.bloquear)return 'Anotado.';try{await api.bloquear()}catch(e){return zErro(String(e.message||e))}
-      return `🔒 Bloqueado. Todos os aparelhos e o link foram desligados, e o PIN foi zerado.\nPara voltar sozinha, sem esperar ninguém: entre em ${SITE}/entrar.html com o seu e-mail (chega um código de 6 números) e toque em Ajuda > Segurança > *Gerar link e PIN novos*. Sem e-mail na conta? A Lado a Lado Saúde manda o link novo aqui. Não repasse o PIN a ninguém.`}
+      return `🔒 Bloqueado. Todos os aparelhos e o link foram desligados, e o PIN foi zerado.\nPara voltar sozinha, sem esperar ninguém: entre em ${SITE}/entrar com o seu e-mail (chega um código de 6 números) e toque em Ajuda > Segurança > *Gerar link e PIN novos*. Sem e-mail na conta? A Lado a Lado Saúde manda o link novo aqui. Não repasse o PIN a ninguém.`}
     if(/^(2|nao|não)$/.test(t))return 'Certo, nada foi bloqueado.'}
-  if(/^(desbloquear|desbloqueio|novo link|link novo|esqueci (o )?pin|troquei de celular)$/.test(t))return `Para um link e PIN novos, sem esperar ninguém: entre em ${SITE}/entrar.html com o seu e-mail (chega um código de 6 números) e toque em Ajuda > Segurança > *Gerar link e PIN novos*. Trocou de número? Lá mesmo você salva o WhatsApp novo. Sem e-mail na conta? Mande *suporte acesso*.`;
+  if(/^(desbloquear|desbloqueio|novo link|link novo|esqueci (o )?pin|troquei de celular)$/.test(t))return `Para um link e PIN novos, sem esperar ninguém: entre em ${SITE}/entrar com o seu e-mail (chega um código de 6 números) e toque em Ajuda > Segurança > *Gerar link e PIN novos*. Trocou de número? Lá mesmo você salva o WhatsApp novo. Sem e-mail na conta? Mande *suporte acesso*.`;
   if(/^(bloquear|bloqueia|bloqueio|nao fui eu|não fui eu)$/.test(t)){est.bloq=true;zLista(est,['Sim, bloquear','Não']);
     return 'Bloquear desliga *todos* os aparelhos, inclusive o seu, e o link. Você recebe um link novo da Lado a Lado Saúde e cria outro PIN. Bloquear agora?\n1. Sim, bloquear\n2. Não'}
   if(est.confirma){const r=await zConfirma(t,D,api,est,hoje);if(r!==undefined)return r}
@@ -565,7 +565,7 @@ Você em ${ano}: ${zBrl(rec)} recebidos (${Math.round(r.p*100)}% da linha). ${r.
   if(/^(novo|nova|cadastrar|cadastra)\b/.test(t))return 'Para cadastrar, escreva *paciente nova* e eu peço o nome e o CPF.';
   // Indicação (revisão item 19): código e link para mandar à colega
   if(/^(indicar|indicacao|indique|codigo)$/.test(t)){if(!api.indicacao)return 'Em breve.';let x;try{x=await api.indicacao()}catch(e){return zErro(String(e.message||e))}
-    return `Seu código: *${x.codigo}*. A colega ganha mais 30 dias de teste, além dos 7 grátis, e você ganha 1 mês quando ela assinar.\nEncaminhe este link para ela: ${SITE}/venda.html?ind=${x.codigo}`
+    return `Seu código: *${x.codigo}*. A colega ganha mais 30 dias de teste, além dos 7 grátis, e você ganha 1 mês quando ela assinar.\nEncaminhe este link para ela: ${SITE}/venda?ind=${x.codigo}`
       +(x.indicadas?`\n${x.indicadas} já usaram seu código, ${x.pagaram} assinaram.`:'')}
   // Foto do comprovante lida (revisão item 14): "sim" lança o que foi lido
   if(/^(sim|s|ok|isso|pode|confirmo)$/.test(t)&&est.foto&&est.foto.lido){const l=est.foto.lido;
