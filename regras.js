@@ -82,10 +82,11 @@ function carneVencido(dataISO,hoje){const [a,m]=dataISO.split('-').map(Number),v
 const NANO={2027:55000,2028:70000};
 const nano=ano=>NANO[Math.min(Math.max(+ano+1,2027),2028)];
 function reforma(recAno,ano){const lim=nano(ano),p=recAno/lim,a1=Math.max(+ano+1,2027),L=lim.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
-  return {p,lim,txt:(p<0.8?`Recebido no ano: abaixo do limite de ${L} da reforma tributária para ${a1}. Por esse ritmo, segue sem nota fiscal.`
-    :p<1?`Atenção: perto do limite de ${L} por ano. Acima dele, em ${a1} será preciso emitir nota fiscal e pagar CBS/IBS (com 60% de desconto para fisioterapia).`
-    :`Acima de ${L} no ano: pela reforma tributária, em ${a1} será preciso emitir nota fiscal e pagar CBS/IBS (com 60% de desconto para fisioterapia). A Assessoria vai orientar.`)
-    +' Limite novo (LC 238/2026, que depende de o orçamento prever a renúncia, art. 3º), a confirmar com o contador.'};
+  // 01/12/2026 (pauta 1b, resposta: "55 mil em 2027"): a lei não diz aqui qual ano de receita conta para cada ano; o texto compara o recebido com o limite sem afirmar o ano. [CONFERIR COM O CONTADOR]
+  return {p,lim,txt:(p<0.8?`Recebido no ano: abaixo do limite de ${L} que vale para ${a1} na reforma tributária. Mantido esse patamar, segue sem nota fiscal.`
+    :p<1?`Atenção: perto do limite de ${L} que vale para ${a1}. Acima dele será preciso emitir nota fiscal e pagar CBS/IBS (com 60% de desconto para fisioterapia).`
+    :`Acima de ${L} no ano: pela reforma tributária, passando do limite que vale para ${a1} será preciso emitir nota fiscal e pagar CBS/IBS (com 60% de desconto para fisioterapia). A Assessoria vai orientar.`)
+    +' O contador confirma qual ano de receita conta. Limite novo (LC 238/2026, que depende de o orçamento prever a renúncia, art. 3º), a confirmar com o contador.'};
 }
 // Relatório do ano para a declaração do IR (revisão item 8, 28/10): mês a mês o que o Carnê-Leão Web mostra, os totais e as despesas por conta.
 // "DARF a pagar" é o calculado; "DARF pago" é o que ela marcou como pago (zap "paguei" ou app), 8f ressalva 2. O comprovante segue no e-CAC.
