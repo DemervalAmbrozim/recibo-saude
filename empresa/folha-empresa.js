@@ -69,13 +69,15 @@ function folhaDoFuncionario(func,lan,comp,rubricas,feriados){
     if(r.tipo==='provento')mov.outrosProventos.push({cod:r.cod,desc:r.nome,valor:v,inss:!!r.inss,irrf:!!r.irrf,fgts:!!r.fgts});
     else mov.outrosDescontos.push({cod:r.cod,desc:r.nome,valor:v,reduzBase:!!r.reduzBase})}
   let custoBen=0;(func.beneficios||[]).forEach((b,i)=>{custoBen+=+b.custoEmpresa||0;if(+b.desconto>0)mov.outrosDescontos.push({cod:'B'+(i+1),desc:b.nome+' (parte do empregado)',valor:+b.desconto})});
+  let psESocial=null;
+  if(func.planoSaude&&f('planoSaudeFolha')){const ps=f('planoSaudeFolha')(func.planoSaude);if(!ps.ok)return {ok:false,erros:ps.erros};ps.linhas.forEach(l=>mov.outrosDescontos.push(l));custoBen+=ps.custoEmpresa;ps.avisos.forEach(x=>alertas.push(x));psESocial=ps.esocial}
   const opc={};
   if(func.pensaoTipo&&+func.pensaoValor>0)opc.pensao=func.pensaoTipo==='valor_fixo'?{tipo:'valor_fixo',valor:+func.pensaoValor}:{tipo:func.pensaoTipo,percentual:+func.pensaoValor/100};
   if(+func.consignado>0)opc.consignado={parcela:+func.consignado};
   if(+lan.adiantamento>0)opc.adiantamento={valor:+lan.adiantamento};
   const r=f('calculaFolhaCompleta')({salario:S,divisor:+func.divisor||220,dependentes:+func.dependentes||0,filhosSF:+func.filhosSF||0,vtCusto:+func.vtCusto||0,...(/aprendiz/i.test(func.vinculo||'')?{fgtsAliq:.02}:{})},mov,+comp.slice(0,4),opc);
   if(!r.ok)return r;
-  return {...r,informativa:infos.informativa,informativaDedutora:infos.informativa_dedutora,alertas:alertas.concat(r.alertas||[]),justificadas:just.length,custoBeneficios:c(custoBen)}}
+  return {...r,informativa:infos.informativa,informativaDedutora:infos.informativa_dedutora,alertas:alertas.concat(r.alertas||[]),justificadas:just.length,custoBeneficios:c(custoBen),planoSaudeESocial:psESocial}}
 function calculaEmpresa(estado,comp){
   const mes=(estado.meses||{})[comp]||{},itens=[];
   for(const x of estado.funcionarios||[]){const r=folhaDoFuncionario(x,(mes.lancamentos||{})[x.id],comp,estado.rubricas,mes.feriados);if(r.fora)continue;itens.push({id:x.id,nome:x.nome,r})}
