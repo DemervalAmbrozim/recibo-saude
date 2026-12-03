@@ -1,7 +1,8 @@
 /* EXPORTAR para o sistema contábil do escritório (21/11/2026). Formato NEUTRO em CSV (ponto e vírgula, UTF-8 com BOM, vírgula decimal), porque ainda não sabemos qual
    sistema o Daniel usa (sistemas de escritório contábil). Cada sistema tem o seu leiaute de importação; quando soubermos qual é, o leiaute dele entra como um
    formato a mais sem mexer no resto. O de-para de contas é editável: {codigoDoPlanoDaPlataforma: codigoNoSistemaDoEscritorio}. Funções puras, sem rede. */
-const csvCel=(v,sep)=>{const s=String(v==null?'':v);return new RegExp('[\\n\\r"'+sep+']').test(s)?'"'+s.replace(/"/g,'""')+'"':s};
+const csvCel=(v,sep)=>{let s=String(v==null?'':v);if(/^[=+@\t\r]|^-[^\d,.]/.test(s))s="'"+s;   // texto que começa como fórmula não pode virar fórmula no Excel do contador (auditoria 02/12); número negativo segue como está
+  return new RegExp('[\\n\\r"'+sep+']').test(s)?'"'+s.replace(/"/g,'""')+'"':s};
 const vBR=c=>(c/100).toFixed(2).replace('.',',');   // c em centavos inteiros
 const dBRx=iso=>iso.slice(8,10)+'/'+iso.slice(5,7)+'/'+iso.slice(0,4);
 const BOM='﻿';

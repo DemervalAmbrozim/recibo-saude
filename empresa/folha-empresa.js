@@ -25,7 +25,7 @@ function validaRubrica(r,existentes){const e=[];
   if(!/^[A-Za-z0-9]{1,12}$/.test(r.cod||''))e.push('código: até 12 letras ou números');
   if((existentes||[]).concat(RUBRICAS).some(x=>x.cod===r.cod))e.push('já existe rubrica com o código '+r.cod);
   if(String(r.nome||'').trim().length<3)e.push('nome com pelo menos 3 letras');
-  if(!['provento','desconto'].includes(r.tipo))e.push('escolha provento ou desconto');
+  if(!['provento','desconto','informativa','informativa_dedutora'].includes(r.tipo))e.push('escolha o tipo da rubrica');
   return e}
 function cpfValido(v){const d=String(v||'').replace(/\D/g,'');if(d.length!==11||/^(\d)\1+$/.test(d))return false;
   for(const n of[9,10]){let s=0;for(let i=0;i<n;i++)s+=+d[i]*(n+1-i);if((s*10)%11%10!==+d[n])return false}return true}
@@ -56,19 +56,26 @@ function folhaDoFuncionario(func,lan,comp,rubricas,feriados){
   let ft=null;if(faltas.length){ft=f('calcFaltas')({salario:S,dias:faltas,feriados:feriados.filter(d=>d.slice(0,7)===comp)});if(!ft.ok)return ft}
   const mov={...diasDoMes(comp,feriados),faltasDias:ft?ft.faltas:0,dsrPerdidos:ft?ft.dsr+ft.feriadosPerdidos:0,outrosProventos:[],outrosDescontos:[]};
   for(const k of['heNormais','heDescanso','horasNoturnas','atrasoHoras','comissao'])mov[k]=+lan[k]||0;
+  // hora noturna reduzida (CLT art. 73 §1º): 52min30s = 1 hora; quem informa as horas de relógio trabalhadas das 22h às 5h tem a conversão automática (60/52,5), salvo se já informou as horas convertidas
+  if(!(+lan.horasNoturnas)&&+lan.horasNoturnasRelogio>0)mov.horasNoturnas=Math.round(+lan.horasNoturnasRelogio*60/52.5*100)/100;
+  if(lan.adicHE!=null)mov.adicHE=+lan.adicHE;
+  if(+lan.fgtsExtra>0)mov.fgtsExtra=+lan.fgtsExtra;
+  if(+lan.diasFerias>0){mov.diasFerias=+lan.diasFerias;mov.ferias=lan.ferias||null}
   if(mesAdm===comp){mov.diasForaContrato=Math.min(30,+adm.slice(8,10)-1);if(mov.diasForaContrato)alertas.push('Admissão no mês: salário proporcional (base de 30 dias). Conferir.')}
+  const infos={informativa:0,informativa_dedutora:0};
   for(const it of lan.itens||[]){const r=(rubricas||[]).find(x=>x.cod===it.cod),v=+it.valor;
     if(!r)return {ok:false,erros:['rubrica '+it.cod+' não cadastrada']};if(!(v>0))return {ok:false,erros:['valor inválido na rubrica '+r.nome]};
+    if(r.tipo in infos){infos[r.tipo]=c(infos[r.tipo]+v);continue}
     if(r.tipo==='provento')mov.outrosProventos.push({cod:r.cod,desc:r.nome,valor:v,inss:!!r.inss,irrf:!!r.irrf,fgts:!!r.fgts});
-    else mov.outrosDescontos.push({cod:r.cod,desc:r.nome,valor:v})}
+    else mov.outrosDescontos.push({cod:r.cod,desc:r.nome,valor:v,reduzBase:!!r.reduzBase})}
   let custoBen=0;(func.beneficios||[]).forEach((b,i)=>{custoBen+=+b.custoEmpresa||0;if(+b.desconto>0)mov.outrosDescontos.push({cod:'B'+(i+1),desc:b.nome+' (parte do empregado)',valor:+b.desconto})});
   const opc={};
   if(func.pensaoTipo&&+func.pensaoValor>0)opc.pensao=func.pensaoTipo==='valor_fixo'?{tipo:'valor_fixo',valor:+func.pensaoValor}:{tipo:func.pensaoTipo,percentual:+func.pensaoValor/100};
   if(+func.consignado>0)opc.consignado={parcela:+func.consignado};
   if(+lan.adiantamento>0)opc.adiantamento={valor:+lan.adiantamento};
-  const r=f('calculaFolhaCompleta')({salario:S,divisor:+func.divisor||220,dependentes:+func.dependentes||0,filhosSF:+func.filhosSF||0,vtCusto:+func.vtCusto||0},mov,+comp.slice(0,4),opc);
+  const r=f('calculaFolhaCompleta')({salario:S,divisor:+func.divisor||220,dependentes:+func.dependentes||0,filhosSF:+func.filhosSF||0,vtCusto:+func.vtCusto||0,...(/aprendiz/i.test(func.vinculo||'')?{fgtsAliq:.02}:{})},mov,+comp.slice(0,4),opc);
   if(!r.ok)return r;
-  return {...r,alertas:alertas.concat(r.alertas||[]),justificadas:just.length,custoBeneficios:c(custoBen)}}
+  return {...r,informativa:infos.informativa,informativaDedutora:infos.informativa_dedutora,alertas:alertas.concat(r.alertas||[]),justificadas:just.length,custoBeneficios:c(custoBen)}}
 function calculaEmpresa(estado,comp){
   const mes=(estado.meses||{})[comp]||{},itens=[];
   for(const x of estado.funcionarios||[]){const r=folhaDoFuncionario(x,(mes.lancamentos||{})[x.id],comp,estado.rubricas,mes.feriados);if(r.fora)continue;itens.push({id:x.id,nome:x.nome,r})}
@@ -77,11 +84,11 @@ function calculaEmpresa(estado,comp){
   if(!itens.length&&!socios.length)erros.push('cadastre um funcionário ou um sócio com pró-labore');
   const ok=itens.filter(i=>i.r.ok).map(i=>i.r),so=socios.filter(i=>i.r.ok).map(i=>i.r);
   const t={funcionarios:ok.length,proventos:soma(ok,'totalProventos'),descontos:soma(ok,'totalDescontos'),liquido:soma(ok,'liquido'),bruto:soma(ok,'bruto'),
-    inssEmpregados:soma(ok,'inss'),irrfEmpregados:soma(ok,'irrf'),fgts:soma(ok,'fgts'),salarioFamilia:soma(ok,'salarioFamilia'),beneficios:soma(ok,'custoBeneficios'),
+    inssEmpregados:c(soma(ok,'inss')+soma(ok,'inssFerias')),inssFerias:soma(ok,'inssFerias'),irrfEmpregados:soma(ok,'irrf'),fgts:soma(ok,'fgts'),salarioFamilia:soma(ok,'salarioFamilia'),beneficios:soma(ok,'custoBeneficios'),
     proLabore:soma(so,'bruto'),inssSocios:soma(so,'inss'),irrfSocios:soma(so,'irrf'),liquidoSocios:soma(so,'liquido'),
     pensao:c(ok.reduce((s,r)=>s+(r.pensao?r.pensao.valor:0),0)),consignado:c(ok.reduce((s,r)=>s+(r.consignado?r.consignado.desconto:0),0))};
   t.inssRecolher=c(Math.max(0,t.inssEmpregados+t.inssSocios-t.salarioFamilia));t.irrfRecolher=c(t.irrfEmpregados+t.irrfSocios);
-  t.folhaFatorR=c(t.bruto+t.proLabore+t.fgts); // remuneração, pró-labore e FGTS (Res. CGSN 140, art. 26 §1º); conta o que for efetivamente pago e recolhido
+  t.folhaFatorR=c(t.bruto+t.proLabore+t.fgts+soma(ok,'feriasBase')); // remuneração, pró-labore e FGTS (Res. CGSN 140, art. 26 §1º); conta o que for efetivamente pago e recolhido
   return {ok:!erros.length,erros,comp,itens,socios,totais:t}}
 const mais=(comp,n)=>{const [a,m]=comp.split('-').map(Number),d=new Date(Date.UTC(a,m-1+n,1));return d.toISOString().slice(0,7)};
 // DAS em que a folha deste mês começa a pesar: até 2026, o mês seguinte; apuração de 2027 em diante, dois meses depois (janela encerra no mês anterior ao anterior da apuração).

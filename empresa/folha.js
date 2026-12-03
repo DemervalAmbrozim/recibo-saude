@@ -8,6 +8,7 @@ const TABELAS_FOLHA={
     fonte:'Portaria Interministerial MPS/MF 13/2026 (INSS, teto, salário-família); IR mensal e redução: Lei 15.270/2025 e regras.js',
     conferido:'21/11/2026: faixas do INSS (7,5% até 1.621,00; 9% até 2.902,84; 12% até 4.354,27; 14% até 8.475,55), teto de 8.475,55, salário-família de R$ 67,54 para remuneração até R$ 1.980,38 (filho até 14 anos ou inválido) LIDOS no texto da Portaria Interministerial MPS/MF 13, de 09/01/2026 (DOU 12/01/2026), em site de legislação; a contribuição máxima de 988,09 é conta nossa (confere). Conferir no DOU/gov.br ao assinar a 1ª folha.'}};
 const r2f=x=>Math.round((x+Number.EPSILON)*100)/100;
+if(typeof window!=='undefined')window.TABELAS_FOLHA=TABELAS_FOLHA;
 
 // Registra a tabela de um ano com os parâmetros legais do banco (pj_parametro_legal). Recusa tabela incompleta.
 function registraTabelaFolha(ano,t){const ok=t&&[t.sm,t.teto,t.depIR,t.sfLimite,t.sfCota,t.vtPct,t.fgts].every(x=>typeof x==='number'&&isFinite(x))&&Array.isArray(t.inss)&&t.inss.length>=2&&t.inss.every(f=>f.length===2&&isFinite(f[0])&&isFinite(f[1]));if(!ok)throw new Error('tabela da folha inválida para '+ano);TABELAS_FOLHA[ano]=t}
@@ -37,31 +38,38 @@ function calculaFolha(emp,mov={},ano=2026){
   const m={diasFerias:0,heNormais:0,heDescanso:0,horasNoturnas:0,faltasDias:0,dsrPerdidos:0,atrasoHoras:0,comissao:0,diasForaContrato:0,diasUteis:25,diasDescanso:5,outrosProventos:[],outrosDescontos:[],...mov};
   for(const k of['diasFerias','heNormais','heDescanso','horasNoturnas','faltasDias','dsrPerdidos','atrasoHoras','comissao','diasForaContrato'])if(!(m[k]>=0))erros.push('valor negativo ou inválido em '+k);
   if(m.diasUteis<=0||m.diasDescanso<0||m.diasUteis+m.diasDescanso<28||m.diasUteis+m.diasDescanso>31)erros.push('dias úteis + descanso devem fechar o mês (28 a 31)');
+  if(m.baseAdicional!=null&&!(Number.isFinite(+m.baseAdicional)&&+m.baseAdicional>=0&&+m.baseAdicional<=S*3))erros.push('base do adicional habitual (insalubridade/periculosidade) negativa ou acima de 3 vezes o salário');
+  if(m.adicHE!=null&&!(+m.adicHE>=.5&&+m.adicHE<=3))erros.push('adicional de hora extra fora do razoável (mínimo 50%)');
   if(m.faltasDias>31)erros.push('faltas acima de 31 dias');
   if(erros.length)return {ok:false,erros};
-  const vh=S/div,P=[],D=[];
+  const vh=(S+(+m.baseAdicional||0))/div,vhS=S/div,P=[],D=[];   // vh (com o adicional habitual) só para hora extra, adicional noturno e DSR; vhS (só o salário) para o atraso e para o salário-hora que aparece no recibo   // m.baseAdicional: insalubridade/periculosidade habitual integra o valor da hora extra, do adicional noturno e do DSR (Súmulas 132 e 139 do TST; conferir com o contador)
   const add=(L,cod,desc,ref,valor,inc={inss:true,irrf:true,fgts:true})=>{valor=r2f(valor);if(valor!==0)L.push({cod,desc,ref,valor,...inc})};
   add(P,'001','Salário',div===220?'30 dias':'mensal',S);
-  add(P,'010','Horas extras 50%',m.heNormais+' h',m.heNormais*vh*1.5);
+  const fHE=1+(m.adicHE!=null?+m.adicHE:.5),nHE=Math.round((fHE-1)*10000)/100; // convenção coletiva pode pagar mais que os 50% da Constituição
+  add(P,'010','Horas extras '+nHE.toLocaleString('pt-BR')+'%',m.heNormais+' h',m.heNormais*vh*fHE);
   add(P,'011','Horas extras 100% (descanso e feriado)',m.heDescanso+' h',m.heDescanso*vh*2);
   add(P,'020','Adicional noturno 20%',m.horasNoturnas+' h',m.horasNoturnas*vh*.2);
   add(P,'030','Comissões',' ',m.comissao);
   // DSR sobre variáveis habituais (horas extras, adicional noturno, comissões), para mensalista: (variável ÷ dias úteis) × dias de descanso
-  const variavel=m.heNormais*vh*1.5+m.heDescanso*vh*2+m.horasNoturnas*vh*.2+m.comissao;
+  const variavel=m.heNormais*vh*fHE+m.heDescanso*vh*2+m.horasNoturnas*vh*.2+m.comissao;
   add(P,'040','DSR sobre variáveis',m.diasDescanso+' dias',variavel/m.diasUteis*m.diasDescanso);
   (m.outrosProventos||[]).forEach(o=>add(P,o.cod||'090',o.desc||'Outros proventos',' ',o.valor,{inss:o.inss!==false,irrf:o.irrf!==false,fgts:o.fgts!==false}));
   const tributavel=P.reduce((s,x)=>s+x.valor,0);
   // descontos que reduzem a base (faltas, DSR perdido, atrasos) entram como rubrica de desconto com incidência negativa na base
-  const dFalta=S/30*m.faltasDias,dDsr=S/30*m.dsrPerdidos,dAtraso=m.atrasoHoras*vh;
+  const dFalta=S/30*m.faltasDias,dDsr=S/30*m.dsrPerdidos,dAtraso=m.atrasoHoras*vhS;
   add(D,'101','Faltas injustificadas',m.faltasDias+' dias',dFalta,{base:true});
   add(D,'102','DSR perdido por falta',m.dsrPerdidos+' dias',dDsr,{base:true});
   add(D,'103','Atrasos e saídas antecipadas',m.atrasoHoras+' h',dAtraso,{base:true});
   add(D,'104','Dias de férias (pagos no recibo de férias)',m.diasFerias+' dias',S/30*m.diasFerias,{base:true});
   add(D,'105','Dias fora do contrato (admissão no mês)',m.diasForaContrato+' dias',S/30*m.diasForaContrato,{base:true});
-  const redBase=D.filter(x=>x.base).reduce((s,x)=>s+x.valor,0);
+  // desconto próprio marcado na rubrica para reduzir a base (INSS, IRRF e FGTS) também sai da base
+  const redBase=D.filter(x=>x.base).reduce((s,x)=>s+x.valor,0)+(m.outrosDescontos||[]).filter(o=>o.reduzBase).reduce((s,o)=>s+r2f(+o.valor||0),0);
   const bruto=r2f(tributavel-redBase),baseINSS=Math.max(0,bruto),baseFGTS=baseINSS;
-  let inss=inssFolha(baseINSS,ano),inssOutroVinculo=null;
+  // Férias dentro do mês: o INSS é um só sobre salário + férias (com férias + 1/3 desta competência); do total sai o que já foi retido no recibo de férias. O IRRF das férias é separado (no recibo).
+  const fer=m.ferias||null,feriasBase=fer?r2f(+fer.base||0):0,feriasInss=fer?r2f(+fer.inss||0):0,baseTot=r2f(baseINSS+feriasBase),inssTot=inssFolha(baseTot,ano);
+  let inss=fer?Math.max(0,r2f(inssTot-feriasInss)):inssFolha(baseINSS,ano),inssOutroVinculo=null;
   // Outro vínculo (075, pj_inss_outro_vinculo): o INSS do empregado tem teto único. O desconto aqui é o INSS sobre a soma das remunerações (com o teto) menos o que já foi descontado no outro vínculo, e nunca passa do que seria sem o outro vínculo [conferir com o S-1200: remuneração de outra empresa].
+  if(fer&&emp.outroVinculo&&+emp.outroVinculo.remuneracao>0)return {ok:false,erros:['férias com outro vínculo no mesmo mês: calcular o INSS à parte, o contador confere']};
   if(emp.outroVinculo&&+emp.outroVinculo.remuneracao>0){const ov=emp.outroVinculo,total=inssFolha(baseINSS+ +ov.remuneracao,ano),aqui=Math.max(0,r2f(total-(+ov.inss||0))),semOutro=inss;
     inss=Math.min(semOutro,aqui);inssOutroVinculo={remuneracaoOutro:r2f(+ov.remuneracao),inssOutro:r2f(+ov.inss||0),inssTotalComTeto:total,inssSemOutroVinculo:semOutro,teto:T.teto}}
   // IRRF: o desconto simplificado (regras.js) vale se maior que INSS + dependentes; a redução da Lei 15.270 já está em carneLeao
@@ -70,14 +78,14 @@ function calculaFolha(emp,mov={},ano=2026){
   add(D,'110','INSS',' ',inss);add(D,'120','IRRF',' ',ir);add(D,'130','Vale-transporte (até 6%)',' ',vtDesc);
   (m.outrosDescontos||[]).forEach(o=>add(D,o.cod||'190',o.desc||'Outros descontos',' ',o.valor));
   // salário-família: não incide INSS, IRRF nem FGTS; só para quem recebe até o limite; a empresa compensa no recolhimento [conferir a compensação no Simples]
-  const sf=baseINSS<=T.sfLimite&&(emp.filhosSF||0)>0?r2f(T.sfCota*emp.filhosSF):0;
+  const sf=baseTot<=T.sfLimite&&(emp.filhosSF||0)>0?r2f(T.sfCota*emp.filhosSF):0;
   add(P,'050','Salário-família',(emp.filhosSF||0)+' cota(s)',sf,{inss:false,irrf:false,fgts:false});
   const totP=r2f(P.reduce((s,x)=>s+x.valor,0)),totD=r2f(D.reduce((s,x)=>s+x.valor,0)),liquido=r2f(totP-totD);
   const fgtsAl=emp.fgtsAliq!=null?+emp.fgtsAliq:T.fgts; // aprendiz: 2% (Lei 8.036/1990 art. 15 §7º); demais: 8%
-  const fgts=r2f(baseFGTS*fgtsAl);
+  const fgtsExtra=r2f(+m.fgtsExtra||0),baseF=r2f(baseFGTS+feriasBase+fgtsExtra),fgts=MODO_INSS==='truncado'?Math.floor(baseF*fgtsAl*100+1e-6)/100:r2f(baseF*fgtsAl); // no modo que corta os centavos (eSocial), o FGTS também é cortado
   const prov=baseFGTS/12+baseFGTS/12*4/3,custo=r2f(bruto+sf+fgts+prov+fgtsAl*prov+Math.max(0,(+emp.vtCusto||0)-vtDesc));
   if(liquido<0)return {ok:false,erros:['líquido negativo: descontos maiores que os proventos; revisar os lançamentos']};
-  return {ok:true,ano,proventos:P,descontos:D,bruto,baseINSS,baseIRRF:baseINSS,baseFGTS,inss,inssOutroVinculo,irrf:ir,fgts,vt:vtDesc,salarioFamilia:sf,totalProventos:totP,totalDescontos:totD,liquido,valorHora:r2f(vh),custoMensal:custo,
+  return {ok:true,ano,fgtsExtra,fatorHE:fHE,proventos:P,descontos:D,bruto,baseINSS:baseTot,baseIRRF:baseINSS,baseFGTS:baseF,feriasBase,inssFerias:fer?Math.min(feriasInss,inssTot):0,inss,inssOutroVinculo,irrf:ir,fgts,vt:vtDesc,salarioFamilia:sf,totalProventos:totP,totalDescontos:totD,liquido,valorHora:r2f(vhS),valorHoraBase:r2f(vh),custoMensal:custo,
     aviso:'Estimativa: o contador responsável confere a folha antes de qualquer pagamento ou envio ao eSocial.'}}
 
 const esc2=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -167,8 +175,9 @@ const ultimoDiaMes=(a,m)=>new Date(Date.UTC(a,m+1,0)).getUTCDate();
 const addMeses=(d,n)=>{const a=d.getUTCFullYear(),m=d.getUTCMonth()+n,dd=Math.min(d.getUTCDate(),ultimoDiaMes(a+Math.floor(m/12),((m%12)+12)%12));return new Date(Date.UTC(a,m,dd))};
 function anosCompletos(adm,fim){const a=parseIsoR(adm),f=parseIsoR(fim);let k=f.getUTCFullYear()-a.getUTCFullYear();if(addMeses(a,k*12)>f)k--;return Math.max(0,k)}
 // 13º: meses do ano da saída com 15 dias ou mais trabalhados
-function avos13Rescisao(adm,fim){const a=parseIsoR(adm),f=parseIsoR(fim),Y=f.getUTCFullYear();let n=0;
-  for(let m=0;m<=f.getUTCMonth();m++){const ini=new Date(Date.UTC(Y,m,1)),fm=new Date(Date.UTC(Y,m,ultimoDiaMes(Y,m))),de=a>ini?a:ini,ate=f<fm?f:fm,dias=diasEntre(de,ate)+1;if(dias>=15)n++}return n}
+function avos13Rescisao(adm,fim,saida){const a=parseIsoR(adm),f=parseIsoR(fim),Y=parseIsoR(saida||fim).getUTCFullYear();let n=0;
+  // aviso prévio indenizado que passa a virada do ano: o 13º do ano da saída conta os 12 meses (a projeção integra o tempo de serviço, Súmula 371 do TST, conferir com o contador); os meses de janeiro em diante são do 13º do ano seguinte e ficam fora desta conta
+  for(let m=0;m<=(f.getUTCFullYear()>Y?11:f.getUTCMonth());m++){const ini=new Date(Date.UTC(Y,m,1)),fm=new Date(Date.UTC(Y,m,ultimoDiaMes(Y,m))),de=a>ini?a:ini,ate=f<fm?f:fm,dias=diasEntre(de,ate)+1;if(dias>=15)n++}return n}
 // Férias proporcionais: meses desde o último aniversário do contrato, a fração de 15 dias ou mais conta como mês (CLT art. 146 parágrafo único)
 function avosFeriasRescisao(adm,fim){const a=parseIsoR(adm),f=parseIsoR(fim),k=anosCompletos(adm,fim),ann=addMeses(a,k*12),fe=new Date(f.getTime()+86400000);let m=0;
   while(addMeses(ann,m+1)<=fe)m++;const resto=diasEntre(addMeses(ann,m),fe);if(resto>=15)m++;return Math.min(12,m)}
@@ -201,8 +210,10 @@ function calculaRescisao(emp,o={},ano){
   if(tipo==='termino_contrato')nota.push('contrato por prazo: sem aviso nem multa do FGTS; se a empresa encerrar antes do prazo, há indenização do art. 479 da CLT (fora desta conta)');
   const fim=projDias?isoR(new Date(parseIsoR(o.saida).getTime()+projDias*86400000)):o.saida;
   // verbas
-  const diasSaldo=o.diasSaldo!=null?+o.diasSaldo:+o.saida.slice(8,10);
-  const saldo=S/30*Math.min(30,diasSaldo),avos13=tem13?avos13Rescisao(o.admissao,fim):0,v13=base/12*avos13;
+  // saldo de salário em dias comerciais (mês de 30): se a pessoa trabalhou o mês todo (admitida antes do mês, ou no dia 1º, e saindo no último dia), são 30 dias mesmo em fevereiro; admitida no mês, conta só a partir da admissão
+  const sd=parseIsoR(o.saida),adm0=parseIsoR(o.admissao),iniMes=new Date(Date.UTC(sd.getUTCFullYear(),sd.getUTCMonth(),1)),ultMes=ultimoDiaMes(sd.getUTCFullYear(),sd.getUTCMonth());
+  const diasSaldo=o.diasSaldo!=null?+o.diasSaldo:(sd.getUTCDate()===ultMes&&adm0<=iniMes?30:sd.getUTCDate()-(adm0>iniMes?adm0.getUTCDate()-1:0));
+  const saldo=S/30*Math.min(30,diasSaldo),avos13=tem13?avos13Rescisao(o.admissao,fim,o.saida):0,v13=base/12*avos13;
   const avosF=temProp?avosFeriasRescisao(o.admissao,fim):0,feriasProp=base/12*avosF,tercoProp=feriasProp/3,feriasVenc=base*venc,tercoVenc=feriasVenc/3;
   const P=[],D=[],add=(L,cod,desc,ref,v,inc={})=>{v=r2f(v);if(v!==0)L.push({cod,desc,ref,valor:v,...inc})};
   add(P,'R01','Saldo de salário',Math.min(30,diasSaldo)+' dias',saldo,{inss:true,irrf:true,fgts:true});
@@ -212,8 +223,11 @@ function calculaRescisao(emp,o={},ano){
   add(P,'R05','1/3 sobre férias vencidas',' ',tercoVenc,{inss:false,irrf:false,fgts:false});
   add(P,'R06','Férias proporcionais',avosF+'/12',feriasProp,{inss:false,irrf:false,fgts:false});
   add(P,'R07','1/3 sobre férias proporcionais',' ',tercoProp,{inss:false,irrf:false,fgts:false});
+  // banco de horas na saída (CLT art. 59 §3º): crédito não compensado é pago como hora extra de 50%, sobre o salário da rescisão; saldo negativo NÃO é descontado aqui (o limite do desconto na rescisão não foi conferido) e vira alerta
+  const bMin=+o.saldoBancoMin||0,hBanco=bMin>0?r2f(bMin/60*(S/(+emp.divisor||220))*1.5):0;
+  add(P,'R08','Banco de horas: crédito não compensado (50%)',(bMin/60).toLocaleString('pt-BR',{maximumFractionDigits:2})+' h',hBanco,{inss:true,irrf:true,fgts:true});
   // descontos legais
-  const inssSaldo=inssFolha(saldo,AN),irSaldo=saldo>0?r2f(carneLeao(saldo,inssSaldo+(emp.dependentes||0)*T.depIR).devido):0;
+  const baseSaldo=saldo+hBanco,inssSaldo=inssFolha(baseSaldo,AN),irSaldo=baseSaldo>0?r2f(carneLeao(baseSaldo,inssSaldo+(emp.dependentes||0)*T.depIR).devido):0;
   const inss13=v13>0?inssFolha(v13,AN):0,ir13=v13>0?irrf13(v13,inss13,emp.dependentes||0,T):0;
   add(D,'D01','INSS sobre saldo de salário',' ',inssSaldo);add(D,'D02','IRRF sobre saldo de salário',' ',irSaldo);
   add(D,'D03','INSS sobre 13º',' ',inss13);add(D,'D04','IRRF sobre 13º',' ',ir13);
@@ -222,12 +236,14 @@ function calculaRescisao(emp,o={},ano){
   const totP=r2f(P.reduce((x,y)=>x+y.valor,0)),totD=r2f(D.reduce((x,y)=>x+y.valor,0)),liquido=r2f(totP-totD);
   if(liquido<0)return {ok:false,erros:['líquido negativo: os descontos passam das verbas; revisar (aviso não cumprido e adiantamentos)']};
   // FGTS: depósito sobre as verbas que incidem; multa e saque pelo saldo
-  const baseFgts=saldo+avisoValor+v13,dep=r2f(baseFgts*(emp.fgtsAliq!=null?+emp.fgtsAliq:T.fgts));
+  const baseFgts=saldo+avisoValor+v13+hBanco,dep=r2f(baseFgts*(emp.fgtsAliq!=null?+emp.fgtsAliq:T.fgts));
   const multaPct=tipo==='sem_justa_causa'?.4:tipo==='acordo'?.2:0,saqPct=tipo==='sem_justa_causa'||tipo==='termino_contrato'?1:tipo==='acordo'?.8:0;
   const multa=r2f((sg+dep)*multaPct);
   // prazo: 10 dias da comunicação do aviso indenizado, da saída (aviso trabalhado) ou do término do contrato (CLT art. 477 §6º)
   const vencimento=isoR(new Date(parseIsoR(o.saida).getTime()+10*86400000));
   const alertas=[];if(venc>1)alertas.push('mais de um período de férias vencido: pode haver pagamento em dobro (CLT art. 137); o contador confere');
+  if(fim.slice(0,4)>o.saida.slice(0,4)&&avisoDias>0){const fd=parseIsoR(fim),jan=fd.getUTCMonth()===0?fd.getUTCDate():31;if(jan>=15)alertas.push('o aviso prévio indenizado projeta o contrato até '+fim.split('-').reverse().join('/')+', com '+jan+' dias em janeiro: pela Súmula 371 do TST pode caber mais 1/12 de 13º do ano seguinte, que NÃO está nesta conta; o contador confere')}
+  if(bMin<0)alertas.push('o banco de horas está NEGATIVO em '+(-bMin/60).toLocaleString('pt-BR',{maximumFractionDigits:2})+' h: este cálculo não desconta nada; o desconto na rescisão exige previsão no acordo e tem limite, o contador decide');
   if(jc)alertas.push('justa causa: confirme a falta grave e a prova; erro aqui gera reversão e indenização');
   if(tipo==='acordo')alertas.push('acordo (art. 484-A): sem seguro-desemprego e saque de 80% do FGTS; registrar o acordo por escrito');
   if(anos<1&&tipo!=='termino_contrato')alertas.push('menos de 1 ano de contrato: as férias proporcionais são devidas (Súmula 261 do TST)');

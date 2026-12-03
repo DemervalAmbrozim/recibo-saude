@@ -82,9 +82,14 @@ function proximosPassos(feitos){const f=new Set(feitos||[]);return PASSOS.filter
 // Calendário fiscal de 12 meses a partir de `de` (aaaa-mm). folha: tem empregado. O dia 20 não é movido aqui. Auditoria 17/11/2026: DAS vencido em dia sem expediente bancário vai para o dia útil SEGUINTE (nota da Receita); FGTS Digital, fontes secundárias dizem que ANTECIPA para o dia útil anterior (não confirmado no portal): o contador confere cada vencimento.
 function calendario(de,{folha=false,proLabore=true,abertura=null,entraNoSimples2027=false}={}){const [a0,m0]=de.split('-').map(Number),ev=[],add=(data,titulo,tipo,critico)=>ev.push({data,titulo,tipo,critico:!!critico});
   for(let k=0;k<12;k++){const t=new Date(a0,m0-1+k,1),a=t.getFullYear(),m=t.getMonth(),mm=String(m+1).padStart(2,'0'),n=new Date(a,m+1,1),an=n.getFullYear(),mn=String(n.getMonth()+1).padStart(2,'0');
-    add(`${an}-${mn}-20`,'DAS do Simples (competência '+mm+'/'+a+')','fiscal',true);
-    if(proLabore)add(`${an}-${mn}-20`,'INSS do pró-labore','fiscal');
-    if(folha){add(`${an}-${mn}-15`,'eSocial: fechamento da folha','pessoal',true);add(`${an}-${mn}-20`,'FGTS Digital','pessoal',true)}
+    // DAS: se o dia 20 não tiver expediente bancário, o prazo vai para o primeiro dia útil seguinte (Res. CGSN 140, art. 40; Perguntas e Respostas do Simples Nacional); FGTS e INSS não seguem essa regra
+    {const x=new Date(an,+mn-1,20);while(!diaUtil(x))x.setDate(x.getDate()+1);add(dISO(x),'DAS do Simples (competência '+mm+'/'+a+')','fiscal',true)}
+    // INSS (Lei 8.212, art. 30, I, b, com a Lei 13.202/2015) e FGTS Digital (FAQ do FGTS Digital, Portaria 240/2024): sem expediente bancário no dia 20, vence no dia útil ANTERIOR
+    const antes20=()=>{const x=new Date(an,+mn-1,20);while(!diaUtil(x))x.setDate(x.getDate()-1);return dISO(x)};
+    if(proLabore)add(antes20(),'INSS do pró-labore','fiscal');
+    if(folha||proLabore)add(dISO(ultimoDiaUtil(an,+mn-1)),'DCTFWeb (competência '+mm+'/'+a+'): conferir o prazo, último dia útil do mês seguinte pela IN RFB 2.248/2025; um aviso de 2026 cita o dia 15','pessoal');
+    if(folha){{const x=new Date(an,+mn-1,15);while(!diaUtil(x))x.setDate(x.getDate()+1);add(dISO(x),'eSocial: fechamento da folha','pessoal',true)}   // MOS S-1.3 (2025): regra geral posterga para o dia útil seguinte (as versões S-1.0 e S-1.1 antecipavam: conferir no MOS vigente)
+    add(antes20(),'FGTS Digital','pessoal',true)}
     if(m===10&&folha)add(`${a}-11-30`,'13º salário, 1ª parcela','pessoal');
     if(m===11&&folha)add(`${a}-12-20`,'13º salário, 2ª parcela','pessoal');
     if(m===11)add(`${a}-12-10`,'Planejar o pró-labore do próximo ano (Fator R)','planejamento');
@@ -150,4 +155,5 @@ function simulaProLabore({rbt12,receitaMensal,folhaHist,proLaboreAtual,proLabore
   return {ok:true,manter:A,trocar:B,totais:{dasManter:dasA,dasTrocar:dasB,economiaDas:economia,encargosSocioMes:{manter:encA,trocar:encB},custoExtraEncargos:custoExtra,ganhoLiquido:r2(economia-custoExtra)},
     aviso:'Simulação com receita e RBT12 constantes (os encargos do sócio usam a tabela da folha mais recente cadastrada, 2026). O pró-labore de hoje só entra no Fator R dos meses seguintes. O pró-labore tem teto no INSS e entra na folha que a norma considera junto com os encargos recolhidos (art. 26 § 1º). [CONFERIR COM O CONTADOR]'}}
 
+if(typeof window!=='undefined')Object.assign(window,{fatorRInicio,PASSOS_ABERTURA:PASSOS,custosAbertura,prazoOpcaoSimples,efetivaAnexo,tabelaAnexo,anexoSaude});
 if(typeof module!=='undefined')module.exports={simulaProLabore,fatorRInicio,anexoSaude,inssEmpregado,holerite,simulaPJ,prazoOpcaoSimples,custosAbertura,PASSOS,proximosPassos,calendario,alertas,fatorRMovel};

@@ -80,7 +80,7 @@ function tLanc(){if(!E.funcionarios.length)return '<h2>Lançamentos do mês</h2>
   return '<h2>Lançamentos de '+BR(comp()).replace(/^\//,'')+'</h2>'+travado()+datas('feriados','Feriado do mês (vale para todos)')
   +'<div class="linha">'+lista('l-func','Funcionário '+(sel+1)+' de '+E.funcionarios.length,sel,E.funcionarios.map((x,i)=>[i,x.nome+(M.lancamentos[x.id]?' ✓':'')]))+'</div><p class="sub">Salário de '+B(f.salario)+' entra sozinho.</p>'
   +datas('faltas','Falta injustificada')+datas('justificadas','Falta justificada (atestado)')
-  +'<div class="grid" style="margin-top:12px">'+[['heNormais','Horas extras 50% (horas)'],['heDescanso','Horas extras 100% (horas)'],['horasNoturnas','Adicional noturno (horas)'],['atrasoHoras','Atrasos (horas)'],['comissao','Comissão (R$)'],['adiantamento','Adiantamento já pago (R$)']].map(c=>campo('l-'+c[0],c[1],l[c[0]]||'','inputmode="decimal" '+d)).join('')+'</div>'
+  +'<div class="grid" style="margin-top:12px">'+[['heNormais','Horas extras 50% (horas)'],['heDescanso','Horas extras 100% (horas)'],['horasNoturnasRelogio','Horas noturnas de relógio (22h às 5h; converto em hora reduzida de 52min30s)'],['horasNoturnas','Adicional noturno (ou informe aqui as horas já convertidas)'],['atrasoHoras','Atrasos (horas)'],['comissao','Comissão (R$)'],['adiantamento','Adiantamento já pago (R$)']].map(c=>campo('l-'+c[0],c[1],l[c[0]]||'','inputmode="decimal" '+d)).join('')+'</div>'
   +'<h3>Outras rubricas</h3>'+(rubV.length?'<div class="grid">'+rubV.map(r=>{const it=(l.itens||[]).find(i=>i.cod===r.cod);return campo('i-'+r.cod,r.nome+' ('+r.tipo+', R$)',it?it.valor:'','inputmode="decimal" data-rub="'+esc(r.cod)+'" '+d)}).join('')+'</div>':'<p class="sub">Sem rubricas próprias (crie em Rubricas).</p>')
   +'<div class="linha">'+(d?'':bt('l-salva',sel<E.funcionarios.length-1?'Salvar e ir ao próximo':'Salvar','p'))+(sel>0?bt('l-ant','Anterior'):'')+bt('ir','Calcular a folha','s',4)+'</div>'}
 function resultado(res){const t=res.totais;
@@ -108,7 +108,7 @@ const TELAS=[tEmpresa,tPessoas,tRubricas,tLanc,tCalc,tFechar];
 function desenha(){$('passos').innerHTML=NOMES.map((n,i)=>'<button role="tab" type="button" data-p="'+i+'" aria-selected="'+(i===passo)+'">'+n+'</button>').join('');
   try{$('tela').innerHTML=TELAS[passo]()}catch(e){$('tela').innerHTML='';msg('Não consegui montar a tela: '+e.message)}status();
   const s=$('l-func');if(s)s.onchange=()=>{guardaLanc();sel=+s.value;desenha()}}
-const CAMPOS_L=['heNormais','heDescanso','horasNoturnas','atrasoHoras','comissao','adiantamento'];
+const CAMPOS_L=['heNormais','heDescanso','horasNoturnasRelogio','horasNoturnas','atrasoHoras','comissao','adiantamento'];
 function mudouLanc(){if(fechada()||!$('l-heNormais'))return false;const f=E.funcionarios[sel],l=(mes().lancamentos[f.id])||{};
   return CAMPOS_L.some(k=>(num(v('l-'+k))||0)!==(+l[k]||0))||[...document.querySelectorAll('[data-rub]')].some(i=>(num(i.value)||0)!==+(((l.itens||[]).find(x=>x.cod===i.dataset.rub)||{}).valor||0))}
 function guardaLanc(forca){if(passo!==3||fechada()||!$('l-heNormais'))return true;if(!forca&&!mudouLanc())return true;const M=mes(),f=E.funcionarios[sel],l=M.lancamentos[f.id]||{};

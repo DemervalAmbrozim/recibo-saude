@@ -81,7 +81,7 @@ function calculaFolhaCompleta(emp,mov={},ano=2026,opc={}){
     if(ad){extra.push(ad.provento);alertas.push(...ad.alertas)}}
   if(opc.retroativo){if(!opc.retroativo.ok)return falhaX(...opc.retroativo.erros);extra.push(...opc.retroativo.proventosFolha);alertas.push(...opc.retroativo.alertas)}
   const emp2={...emp};if(emp.tipoVinculo==='aprendiz'&&emp2.fgtsAliq==null)emp2.fgtsAliq=P0.fgtsAprendiz>0?P0.fgtsAprendiz:.02;
-  const mov2={...mov,outrosProventos:(mov.outrosProventos||[]).concat(extra)};
+  const mov2={...mov,outrosProventos:(mov.outrosProventos||[]).concat(extra),baseAdicional:ad&&ad.provento?+ad.provento.valor||0:0};
   const modoAnterior=modoINSS();if(P0.modoINSS)definirModoINSS(P0.modoINSS);
   try{
     let r=calculaFolha(emp2,mov2,ano);if(!r.ok)return r;

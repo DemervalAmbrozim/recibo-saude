@@ -76,7 +76,7 @@ async function mostra(item,n){const d=quadro.contentDocument;if(!certa(d,item.pa
     if(!achou)aviso('Não encontrei esta parte na tela. Avise o Hexa.');
     else if(!visivel)aviso('Esta parte aparece depois de entrar com o 2º fator e escolher a empresa.')}
   else if(item.chave){const bt=await espera(()=>d.querySelector('#abas button[data-a="'+item.chave+'"]'),6000,n);if(n!==vez)return;
-    if(bt)bt.click();else aviso('Esta parte fica no livro da empresa: entre em painel.html com o 2º fator e volte aqui.')}
+    if(bt)bt.click();else{aviso('Esta parte fica no livro da empresa. ');const l=document.createElement('a');l.href='../painel.html';l.textContent='Entre no painel com o 2º fator';$('nota').append(l,' e volte aqui.')}}
   quadro.style.visibility='visible';ajustaAltura(d)}
 
 function grava(){try{history.replaceState(null,'','#'+atual.id)}catch(e){console.warn('[modulo]',e)}}
