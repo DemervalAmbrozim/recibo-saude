@@ -146,7 +146,7 @@ function calculaFerias(emp,o={},ano=2026){const T=tabelaFolha(ano),erros=[];
 // a redução da Lei 15.270 vale também para o 13º (fonte secundária; mesma fórmula do mensal: até R$ 5.000 zera, entre 5.000 e 7.350 reduz).
 function irrf13(rend,inss,dependentes,T,{simplificado=false,reducao=true,extra=0}={}){const ded=inss+dependentes*T.depIR+extra,d=simplificado?Math.max(ded,SIMPL):ded,base=Math.max(0,rend-d);
   const [,al,pd]=TAB.find(f=>base<=f[0]),bruto=Math.max(0,base*al-pd);
-  const red=!reducao?0:rend<=LIM?Math.min(bruto,312.89):rend<=LIM2?Math.max(0,978.62-0.133145*rend):0;
+  const red=!reducao?0:rend<=LIM?Math.min(bruto,RED_TETO):rend<=LIM2?Math.max(0,RED_A-RED_B*rend):0;
   return r2f(Math.max(0,bruto-red))}
 // 13º: avos = meses com 15 dias ou mais trabalhados no ano. 1ª parcela (até 30/11): metade do 13º, sem INSS nem IRRF, com FGTS. 2ª (até 20/12): saldo menos INSS e IRRF calculados sobre o 13º inteiro.
 function calculaDecimoTerceiro(emp,o={},ano=2026){const T=tabelaFolha(ano),erros=[];

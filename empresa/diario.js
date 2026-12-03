@@ -33,6 +33,19 @@
       +'<table><tr><th>Data</th><th>Lançamento</th><th>Histórico</th><th class="n">Débito</th><th class="n">Crédito</th><th class="n">Saldo (devedor positivo)</th></tr>'+corpo+'<tr><th colspan="3">Totais e saldo final</th><th class="n">'+R(tD)+'</th><th class="n">'+R(tC)+'</th><th class="n">'+R(sf)+'</th></tr></table>';
     return {ok:true,html:html,totalDebito:Math.round(tD*100)/100,totalCredito:Math.round(tC*100)/100,saldoFinal:Math.round(sf*100)/100};
   }
+  // Notas explicativas (ITG 1000): só o que decorre dos dados do livro; o que depende de decisão ou fato que o sistema não conhece fica "A PREENCHER PELO CONTADOR".
+  function notasExplicativasHTML(emp,d,bal,periodos){
+    var B=function(c){var x=(bal||[]).filter(function(y){return String(y.codigo)===c})[0];return x?+x.saldo_final:null},li=[];
+    li.push('<li><b>Contexto.</b> '+esc(emp&&emp.razao_social||'Empresa')+(emp&&emp.cnpj?', CNPJ '+esc(emp.cnpj):'')+'. Atividade e enquadramento: A PREENCHER PELO CONTADOR.</li>');
+    li.push('<li><b>Base de elaboração.</b> Balancete e DRE de '+DT(d.de)+' a '+DT(d.ate)+', extraídos do livro Diário do sistema; resultado apurado pelo regime de competência. Estrutura simplificada da ITG 1000 (microempresa e EPP): [CONFERIR COM O CONTADOR].</li>');
+    var pf=(periodos||[]).length;li.push('<li><b>Integridade.</b> '+(pf?pf+' mês(es) fechado(s) com selo de integridade encadeado, listado(s) no Diário.':'Nenhum mês fechado no período: os números ainda podem mudar.')+'</li>');
+    var cap=B('2.3.1.01'),luc=B('2.3.2.01'),dis=B('2.3.3.01'),dep=B('1.2.1.99'),pt=[];
+    if(cap!==null)pt.push('capital social R$ '+R(cap));if(luc!==null)pt.push('lucros ou prejuízos acumulados R$ '+R(luc));if(dis!==null)pt.push('lucros distribuídos R$ '+R(dis));
+    if(pt.length)li.push('<li><b>Patrimônio líquido (saldos finais).</b> '+pt.join('; ')+'.</li>');
+    if(dep!==null)li.push('<li><b>Imobilizado.</b> Depreciação acumulada R$ '+R(dep)+'. Vida útil e método: A PREENCHER PELO CONTADOR.</li>');
+    li.push('<li><b>Partes relacionadas, contingências e eventos subsequentes.</b> A PREENCHER PELO CONTADOR (o sistema não tem esses fatos).</li>');
+    return '<h2 class="pg">4. Notas explicativas</h2><ol>'+li.join('')+'</ol>';
+  }
   // W12: pacote do contador para fiscalização: capa e índice, balancete, DRE, notas fiscais, Diário e selos, num arquivo só para imprimir ou salvar em PDF.
   function pacoteHTML(emp,d){
     if(!d||!d.de||!d.ate)return {ok:false,erros:['informe o período']};
@@ -42,8 +55,8 @@
       +bal.map(function(x){return '<tr><td>'+esc(x.codigo)+'</td><td>'+esc(x.nome)+'</td><td class="n">'+R(x.saldo_anterior)+'</td><td class="n">'+R(x.debitos)+'</td><td class="n">'+R(x.creditos)+'</td><td class="n">'+R(x.saldo_final)+'</td></tr>'}).join('')+'</table>';
     var td='<h2>2. DRE por competência</h2><table><tr><th>Grupo</th><th class="n">Valor</th></tr><tr><td>Receita</td><td class="n">'+R(g('receita'))+'</td></tr><tr><td>(-) Deduções</td><td class="n">'+R(g('deducao'))+'</td></tr><tr><td>(-) Despesas</td><td class="n">'+R(g('despesa'))+'</td></tr><tr><th>Resultado</th><th class="n">'+R(g('receita')-g('deducao')-g('despesa'))+'</th></tr></table>';
     var tn='<h2 class="pg">3. Notas fiscais do período</h2>'+(nt.length?'<table><tr><th>Série/número</th><th>Emissão</th><th>Competência</th><th>Situação</th><th class="n">Valor</th></tr>'+nt.map(function(n){return '<tr><td>'+esc(n.serie)+'/'+esc(n.numero)+'</td><td>'+DT(n.data_emissao)+'</td><td>'+DT(n.data_competencia)+'</td><td>'+esc(n.status)+'</td><td class="n">'+R(n.valor_total)+'</td></tr>'}).join('')+'</table>':'<p>Nenhuma nota no período.</p>');
-    var indice='<h2>Índice</h2><ol><li>Balancete</li><li>DRE por competência</li><li>Notas fiscais</li><li>Livro Diário, totais e selos de integridade</li></ol><p class="sub">Gerado pelo sistema a partir do livro, com selo de integridade encadeado por mês fechado. Guias e comprovantes de pagamento anexados à parte pelo contador. [CONFERIR COM O CONTADOR]</p>';
-    var html='<!doctype html><meta charset="utf-8"><title>Pacote para fiscalização</title><style>'+CSS+'</style>'+cab('Pacote do contador para fiscalização',emp,d.de,d.ate)+indice+tb+td+tn+'<div class="pg">'+dia.corpo+'</div>';
+    var indice='<h2>Índice</h2><ol><li>Balancete</li><li>DRE por competência</li><li>Notas fiscais</li><li>Livro Diário, totais e selos de integridade</li><li>Notas explicativas (final)</li></ol><p class="sub">Gerado pelo sistema a partir do livro, com selo de integridade encadeado por mês fechado. Guias e comprovantes de pagamento anexados à parte pelo contador. [CONFERIR COM O CONTADOR]</p>';
+    var html='<!doctype html><meta charset="utf-8"><title>Pacote para fiscalização</title><style>'+CSS+'</style>'+cab('Pacote do contador para fiscalização',emp,d.de,d.ate)+indice+tb+td+tn+'<div class="pg">'+dia.corpo+'</div>'+notasExplicativasHTML(emp,d,bal,d.periodos);
     return {ok:true,html:html,qtdLancamentos:dia.qtd,fecha:dia.fecha};
   }
   var api={diarioHTML:diarioHTML,razaoHTML:razaoHTML,pacoteHTML:pacoteHTML};

@@ -158,7 +158,11 @@ function geraLiquidacao(livro,item,notasAbertas){const refs=item.notas||[],ls=[]
 
 // Confere o saldo do extrato com o saldo contábil do banco em uma data: diferença zero = conciliado
 function confereSaldo(livro,saldoExtrato,ate){const contabil=livro.saldoConta('1.1.1.02',ate),dif=Math.round((saldoExtrato-contabil)*100)/100;return {saldoExtrato,saldoContabil:contabil,diferenca:dif,conciliado:dif===0}}
+// Conferência manual (sem OFX): o contador digita o saldo do extrato (papel, PDF, app) e compara com o saldo_final da conta no balancete até a data.
+function confereSaldoManual(balancete,contaCodigo,saldoExtrato){const l=(balancete||[]).find(x=>String(x.codigo)===String(contaCodigo));if(!l)return {ok:false,erro:'A conta '+contaCodigo+' não tem saldo no balancete até essa data.'};
+  const x=numeroBR(saldoExtrato);if(!isFinite(x))return {ok:false,erro:'Saldo do extrato inválido: digite como 1.234,56.'};
+  const sl=Math.round(+l.saldo_final*100)/100,dif=Math.round((x-sl)*100)/100;return {ok:true,saldoExtrato:x,saldoContabil:sl,diferenca:dif,conciliado:dif===0}}
 function resumo(r){const c={conciliado:0,sugerido:0,pendente:0,duplicado:0,ignorado:0};r.itens.forEach(i=>c[i.status]++);
   const tot=r.itens.length-c.duplicado;return {...c,total:r.itens.length,automatico:tot?Math.round(c.conciliado/tot*1000)/10:0,notasSemBaixa:r.notasSemBaixa.length}}
 
-if(typeof module!=='undefined')module.exports={numeroBR,dataISO,parseOFX,parseCSV,REGRAS,aprende,combinaNotas,classifica,geraLancamentos,geraLiquidacao,confereSaldo,resumo,norm};
+if(typeof module!=='undefined')module.exports={numeroBR,dataISO,parseOFX,parseCSV,REGRAS,aprende,combinaNotas,classifica,geraLancamentos,geraLiquidacao,confereSaldo,confereSaldoManual,resumo,norm};
