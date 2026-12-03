@@ -87,7 +87,7 @@ function calendario(de,{folha=false,proLabore=true,abertura=null,entraNoSimples2
     // INSS (Lei 8.212, art. 30, I, b, com a Lei 13.202/2015) e FGTS Digital (FAQ do FGTS Digital, Portaria 240/2024): sem expediente bancário no dia 20, vence no dia útil ANTERIOR
     const antes20=()=>{const x=new Date(an,+mn-1,20);while(!diaUtil(x))x.setDate(x.getDate()-1);return dISO(x)};
     if(proLabore)add(antes20(),'INSS do pró-labore','fiscal');
-    if(folha||proLabore)add(dISO(ultimoDiaUtil(an,+mn-1)),'DCTFWeb (competência '+mm+'/'+a+'): conferir o prazo, último dia útil do mês seguinte pela IN RFB 2.248/2025; um aviso de 2026 cita o dia 15','pessoal');
+    if(folha||proLabore)add(dISO(ultimoDiaUtil(an,+mn-1)),'DCTFWeb (competência '+mm+'/'+a+'): último dia útil do mês seguinte (IN RFB 2.237/2024, art. 6º, redação da IN RFB 2.248/2025, texto lido em 03/12/2026; se norma posterior mudou, conferir)','pessoal');
     if(folha){{const x=new Date(an,+mn-1,15);while(!diaUtil(x))x.setDate(x.getDate()+1);add(dISO(x),'eSocial: fechamento da folha','pessoal',true)}   // MOS S-1.3 (2025): regra geral posterga para o dia útil seguinte (as versões S-1.0 e S-1.1 antecipavam: conferir no MOS vigente)
     add(antes20(),'FGTS Digital','pessoal',true)}
     if(m===10&&folha)add(`${a}-11-30`,'13º salário, 1ª parcela','pessoal');
@@ -95,7 +95,7 @@ function calendario(de,{folha=false,proLabore=true,abertura=null,entraNoSimples2
     if(m===11)add(`${a}-12-10`,'Planejar o pró-labore do próximo ano (Fator R)','planejamento');
     if(m===1)add(dISO(ultimoDiaUtil(a,1)),'DMED (último dia útil de fevereiro)','anual',true);
     if(m===2)add(`${a}-03-31`,a>=2027?'Informações socioeconômicas no PGDAS-D (a DEFIS foi substituída em 2027: conferir o leiaute e o prazo no Portal)':'DEFIS do Simples','anual',true);
-    if(m===3)add(`${a}-04-30`,'IRPF dos sócios (confirmar o prazo do ano)','anual')}
+    if(m===3)add(dISO(ultimoDiaUtil(a,4)),'IRPF dos sócios (prazo estimado: último dia útil de maio, como em 2026, que foi de 23/03 a 29/05; a Receita divulga o do ano em março)','anual')}
   if(entraNoSimples2027){add('2026-12-20','Informar receita e folha de dez/2025 a nov/2026 no módulo "Receitas Anteriores à Opção" (Res. CGSN 190/2026, arts. 144-D e 144-E; conferir no Portal)','fiscal',true);add('2027-01-20','Informar receita e folha de dez/2026 no módulo "Receitas Anteriores à Opção" (arts. 144-D e 144-E; conferir no Portal)','fiscal',true)}
   if(abertura)add(prazoOpcaoSimples(abertura,null),'Último dia para a opção pelo Simples (60 dias da abertura; conferir com o contador: a Res. CGSN 183/2025 mudou o fluxo)','fiscal',true);
   const lo=de+'-01',hi=dISO(new Date(a0,m0-1+13,0));
