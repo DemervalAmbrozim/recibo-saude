@@ -102,6 +102,16 @@ function combinaNotas(notas,valor,max=4){const N=notas.slice(0,14),alvo=Math.rou
     for(let i=ini;i<N.length;i++){esc.push(N[i]);rec(i+1,esc,soma+Math.round(N[i].valor*100));esc.pop()}};
   rec(0,[],0);return achados}
 
+// V21 (03/12/2026): conciliação de cartão por adquirente. A liquidação da maquininha cai no banco LÍQUIDA da taxa (MDR). Reconhece a adquirente pelo texto do extrato e procura as notas abertas cuja soma, menos uma taxa plausível (0,4% a 7%), fecha o valor creditado.
+// Não depende do arquivo EDI de cada adquirente (Cielo, Rede, Stone): lê o que o banco mostra. A taxa é a IMPLÍCITA (diferença entre as notas e o crédito), nunca a contratada: o contador confere com o contrato da maquininha.
+const ADQUIRENTES=[['Cielo',/\bCIELO\b/],['Rede',/\bREDE\b/],['Stone',/\bSTONE\b/],['PagSeguro/PagBank',/PAGSEGURO|PAGBANK/],['Getnet',/GETNET/],['Mercado Pago',/MERCADO PAGO|MERCADOPAGO/],['SumUp',/SUMUP/],['InfinitePay',/INFINITEPAY|INFINITE PAY/]];
+const adquirenteDe=d=>{const x=ADQUIRENTES.find(a=>a[1].test(d));return x?x[0]:null};
+const TAXA_MIN=0.004,TAXA_MAX=0.07;
+function combinaNotasComTaxa(notas,liquido,{max=4}={}){const N=notas.slice(0,14),alvo=Math.round(liquido*100),achados=[];
+  const rec=(ini,esc,soma)=>{if(esc.length&&soma>alvo){const taxa=(soma-alvo)/soma;if(taxa>=TAXA_MIN&&taxa<=TAXA_MAX)achados.push({refs:esc.map(x=>x.ref),bruto:soma/100,taxa:Math.round(soma-alvo)/100,pct:taxa})}
+    if(esc.length>=max||soma>alvo/(1-TAXA_MAX)+1)return;
+    for(let i=ini;i<N.length;i++){esc.push(N[i]);rec(i+1,esc,soma+Math.round(N[i].valor*100));esc.pop()}};
+  rec(0,[],0);return achados}
 const simNome=(a,b)=>{const A=new Set(norm(a).split(' ').filter(x=>x.length>2)),B=norm(b).split(' ').filter(x=>x.length>2);if(!A.size||!B.length)return 0;return B.filter(x=>A.has(x)).length/B.length};
 
 // Classifica as transações. notasAbertas: [{ref,valor,data,tomador,cpf}] ordenadas por data. importados: Set de chaves já vistas (dedupe entre arquivos).
@@ -120,6 +130,7 @@ function classifica(transacoes,{regras=[],notasAbertas=[],importados=new Set(),l
     const rp=REGRAS.find(r=>r.p.test(d)&&(r.s==='*'||r.s===sinal));
     let it={...t,regra:rp?rp.id:null,tipo:rp?rp.tipo:null,conta:rp?rp.conta:null,confianca:rp?rp.conf:0};
     // 3) recebimentos: casar com notas abertas
+    let ct=null;
     if(sinal==='E'&&(!rp||rp.tipo==='recebimento'||rp.tipo==='recebimento-cartao')){
       const ex=notas.filter(n=>!n.usada&&Math.abs(n.valor-abs)<0.005&&n.data<=t.data);
       if(ex.length===1){ex[0].usada=true;it={...it,tipo:'recebimento',nota:ex[0].ref,confianca:rp&&rp.tipo==='recebimento-cartao'?.9:.95,regra:'valor da nota'}}
@@ -129,7 +140,10 @@ function classifica(transacoes,{regras=[],notasAbertas=[],importados=new Set(),l
       else{const abertas=notas.filter(n=>!n.usada&&n.data<=t.data),cb=combinaNotas(abertas,abs);
         if(cb.length===1){cb[0].forEach(n=>{const o=notas.find(x=>x.ref===n.ref);o.usada=true});it={...it,tipo:'recebimento',notas:cb[0].map(n=>n.ref),confianca:.88,regra:'soma de notas (liquidação)'}}
         else if(cb.length>1)it={...it,tipo:'recebimento',candidatos:cb.map(c=>c.map(n=>n.ref).join('+')),confianca:.55,regra:'mais de uma combinação de notas'}
+        else if(rp&&rp.tipo==='recebimento-cartao'&&(ct=combinaNotasComTaxa(abertas,abs)).length===1){const x=ct[0];x.refs.forEach(r=>{notas.find(o=>o.ref===r).usada=true});it={...it,tipo:'recebimento-cartao-taxa',notas:x.refs,bruto:x.bruto,taxa:x.taxa,taxaPct:x.pct,confianca:.8,regra:'cartão: soma das notas menos taxa implícita de '+(x.pct*100).toFixed(2).replace('.',',')+'%',aviso:'taxa implícita de '+(x.pct*100).toFixed(2).replace('.',',')+'% ('+x.taxa.toFixed(2).replace('.',',')+'): conferir com o contrato da maquininha'}}
+        else if(rp&&rp.tipo==='recebimento-cartao'&&ct&&ct.length>1)it={...it,tipo:'recebimento-cartao-taxa',candidatos:ct.map(x=>x.refs.join('+')+' ('+(x.pct*100).toFixed(2).replace('.',',')+'%)'),confianca:.55,regra:'cartão: mais de uma combinação de notas com taxa plausível'}
         else it={...it,tipo:rp?it.tipo:'recebimento-sem-nota',confianca:Math.min(it.confianca||.5,.6),aviso:'entrou dinheiro sem nota fiscal correspondente: emitir a nota ou classificar'}}}
+    if(rp&&rp.tipo==='recebimento-cartao'||/cartao/.test(it.regra||''))it.adquirente=adquirenteDe(d);
     it.status=!it.tipo?'pendente':it.confianca>=limiteAuto&&!it.candidatos&&!it.aviso?'conciliado':'sugerido';
     if(it.tipo==='transferencia')it.status='sugerido';
     itens.push(it)}
@@ -140,6 +154,7 @@ function geraLancamentos(livro,itens,{competenciaDAS=null,notasAbertas=[]}={}){c
   for(const it of itens){if(!['conciliado','confirmado'].includes(it.status))continue;const v=Math.abs(it.valor);
     try{
       if(it.tipo==='recebimento'&&(it.nota||it.notas)){const refs=it.notas||[it.nota];if(refs.length===1)ok.push(g.recebimento(it.data,v,refs[0]));else ok.push(...geraLiquidacao(livro,it,notasAbertas))}
+      else if(it.tipo==='recebimento-cartao-taxa'&&it.notas&&it.taxa>0)ok.push(...geraLiquidacaoCartao(livro,it,notasAbertas));
       else if(it.tipo==='despesa'&&it.conta)ok.push(g.despesaPaga(it.data,v,it.conta,it.descricao));
       else if(it.tipo==='das'){const [a,m]=it.data.split('-').map(Number),comp=competenciaDAS||(m===1?`${a-1}-12`:`${a}-${String(m-1).padStart(2,'0')}`);ok.push(g.dasPago(it.data,v,comp))}
       else if(it.tipo==='fgts')ok.push(g.recolheFGTS(it.data,v));
@@ -156,6 +171,10 @@ function geraLiquidacao(livro,item,notasAbertas){const refs=item.notas||[],ls=[]
   for(const r of refs){const n=notasAbertas.find(x=>x.ref===r);if(!n)throw new Error('nota não encontrada: '+r);ls.push(livro.gera.recebimento(item.data,n.valor,r));soma+=Math.round(n.valor*100)}
   if(soma!==Math.round(Math.abs(item.valor)*100))throw new Error('as notas não fecham o valor recebido');return ls}
 
+// Liquidação de cartão: por nota, banco recebe o líquido, a taxa vai para despesa (3.2.2.04.005) e a nota sai de clientes pelo valor cheio; a taxa é rateada pelo valor de cada nota e o último absorve a diferença de centavos
+function geraLiquidacaoCartao(livro,item,notasAbertas){const refs=item.notas||[],ls=[],liquido=Math.round(Math.abs(item.valor)*100);let bruto=0,usadaTaxa=0;const ns=refs.map(r=>{const n=notasAbertas.find(x=>x.ref===r);if(!n)throw new Error('nota não encontrada: '+r);bruto+=Math.round(n.valor*100);return {r,v:Math.round(n.valor*100)}});
+  const taxaTotal=bruto-liquido;if(taxaTotal<=0)throw new Error('a soma das notas não é maior que o valor recebido: não há taxa');
+  ns.forEach((n,i)=>{const t=i===ns.length-1?taxaTotal-usadaTaxa:Math.round(taxaTotal*n.v/bruto);usadaTaxa+=t;ls.push(livro.gera.recebimentoCartao(item.data,n.v/100,t/100,n.r,item.adquirente))});return ls}
 // Confere o saldo do extrato com o saldo contábil do banco em uma data: diferença zero = conciliado
 function confereSaldo(livro,saldoExtrato,ate){const contabil=livro.saldoConta('1.1.1.02',ate),dif=Math.round((saldoExtrato-contabil)*100)/100;return {saldoExtrato,saldoContabil:contabil,diferenca:dif,conciliado:dif===0}}
 // Conferência manual (sem OFX): o contador digita o saldo do extrato (papel, PDF, app) e compara com o saldo_final da conta no balancete até a data.
@@ -165,4 +184,4 @@ function confereSaldoManual(balancete,contaCodigo,saldoExtrato){const l=(balance
 function resumo(r){const c={conciliado:0,sugerido:0,pendente:0,duplicado:0,ignorado:0};r.itens.forEach(i=>c[i.status]++);
   const tot=r.itens.length-c.duplicado;return {...c,total:r.itens.length,automatico:tot?Math.round(c.conciliado/tot*1000)/10:0,notasSemBaixa:r.notasSemBaixa.length}}
 
-if(typeof module!=='undefined')module.exports={numeroBR,dataISO,parseOFX,parseCSV,REGRAS,aprende,combinaNotas,classifica,geraLancamentos,geraLiquidacao,confereSaldo,confereSaldoManual,resumo,norm};
+if(typeof module!=='undefined')module.exports={numeroBR,dataISO,parseOFX,parseCSV,REGRAS,aprende,combinaNotas,combinaNotasComTaxa,adquirenteDe,ADQUIRENTES,classifica,geraLancamentos,geraLiquidacao,geraLiquidacaoCartao,confereSaldo,confereSaldoManual,resumo,norm};

@@ -19,7 +19,7 @@ const PLANO=[
   ['3.2.2.01.006','Gás','despesa','D'],['3.2.2.01.007','Material de limpeza','despesa','D'],['3.2.2.01.008','Material de escritório','despesa','D'],['3.2.2.01.009','Cópias e autenticações','despesa','D'],
   ['3.2.2.01.010','Emolumentos','despesa','D'],['3.2.2.01.011','Anuidade do conselho','despesa','D'],['3.2.2.01.012','Salários e encargos (outros)','despesa','D'],['3.2.2.01.013','Internet','despesa','D'],
   ['3.2.2.03.001','IPTU','despesa','D'],['3.2.2.03.002','ISS','despesa','D'],
-  ['3.2.2.04.001','Tarifas bancárias','despesa','D'],['3.2.2.04.002','Juros e multas','despesa','D'],['3.2.2.04.003','Descontos condicionais concedidos','despesa','D'],['3.2.2.04.004','(-) Juros e rendimentos recebidos','despesa','C'],
+  ['3.2.2.04.001','Tarifas bancárias','despesa','D'],['3.2.2.04.005','Taxas de administradoras de cartão','despesa','D'],['3.2.2.04.002','Juros e multas','despesa','D'],['3.2.2.04.003','Descontos condicionais concedidos','despesa','D'],['3.2.2.04.004','(-) Juros e rendimentos recebidos','despesa','C'],
   ['3.2.2.05.001','Software e assinaturas','despesa','D'],['3.2.2.05.002','Honorários contábeis','despesa','D'],['3.2.2.05.003','Depreciação','despesa','D'],['3.2.2.05.004','Marketing e publicidade','despesa','D'],
   ['3.2.2.05.005','Material de consumo clínico','despesa','D'],['3.2.2.05.006','Cursos e capacitação','despesa','D'],['3.2.2.05.007','Seguros','despesa','D'],['3.2.2.05.008','Transporte e viagens','despesa','D']
 ];
@@ -90,6 +90,8 @@ function criaLivro(){
     capital:(data,v)=>lanca({data,historico:'Integralização de capital social',origem:'capital',partidas:[{conta:'1.1.1.02',d:v},{conta:'2.3.1.01',c:v}]}),
     notaEmitida:(data,v,ref)=>lanca({data,historico:'Nota fiscal de serviço '+(ref||''),origem:'nota',ref,partidas:[{conta:'1.1.2.01',d:v},{conta:'3.1.1.03',c:v}]}),
     recebimento:(data,v,ref)=>lanca({data,historico:'Recebimento de cliente '+(ref||''),origem:'banco',ref,partidas:[{conta:'1.1.1.02',d:v},{conta:'1.1.2.01',c:v}]}),
+    // V21: liquidação de cartão: o banco recebe o líquido, a taxa da adquirente é despesa e a nota sai de clientes pelo valor cheio
+    recebimentoCartao:(data,bruto,taxa,ref,adq)=>lanca({data,historico:'Recebimento de cartão'+(adq?' ('+adq+')':'')+' '+(ref||'')+', taxa de '+taxa.toFixed(2).replace('.',','),origem:'banco',ref,partidas:[{conta:'1.1.1.02',d:(cent(bruto)-cent(taxa))/100},{conta:'3.2.2.04.005',d:taxa},{conta:'1.1.2.01',c:bruto}]}),
     // despesa paga na hora: código P10 do app ou conta direta
     despesaPaga:(data,v,contaOuP10,hist)=>{const conta=CONTA[contaOuP10]?contaOuP10:contaDeP10(contaOuP10);if(!conta)throw new Error('despesa sem conta no plano: '+contaOuP10);
       return lanca({data,historico:hist||CONTA[conta].nome,origem:'despesa',partidas:[{conta,d:v},{conta:'1.1.1.02',c:v}]})},
