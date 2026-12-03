@@ -61,7 +61,7 @@ function prazoOpcaoSimples(abertura,deferimento){const d=s=>new Date(s+'T12:00:0
 const JUNTA=437.43, A1=[150,300];
 const CONSELHO={psicologia:{n:'CRP-16',v:238.49+95.39,fonte:'Res. CRP-16 001/2026'},fisioterapia:{n:'CREFITO-15',v:293+95,fonte:'página do CREFITO-15 (ano não informado; confirmar)'},
   'terapia ocupacional':{n:'CREFITO-15',v:293+95,fonte:'idem'}};
-const ALVARA={vitoria:{v:498.62,nota:'valor não confirmado em 2026; pode haver dispensa por baixo risco (Decreto 17.876)'},'vila velha':{v:0,nota:'dispensado se baixo risco A; conferir o CNAE'},
+const ALVARA={vitoria:{v:498.62,nota:'Carta de Serviços de Vitória (03/12/2026), consultório de 1 a 200 m²; de 200,01 a 500 m²: R$ 1.385,04; de 500,01 a 6.000 m²: R$ 1.939,08; acima de 6.000 m²: R$ 2.770,10; atualizado a cada 1º de janeiro; pode haver dispensa por baixo risco (Decreto 17.876)'},'vila velha':{v:0,nota:'dispensado se baixo risco A; conferir o CNAE'},
   serra:{v:null,nota:'sem valor publicado'},cariacica:{v:null,nota:'a levantar'}};
 function custosAbertura(cidade,profissao){const al=ALVARA[String(cidade||'').toLowerCase()]||{v:null,nota:'cidade fora do levantamento'},cs=CONSELHO[String(profissao||'').toLowerCase()];
   const itens=[{n:'Junta Comercial (JUCEES)',v:JUNTA,nota:'tabela oficial 2026'},{n:'Alvará',v:al.v,nota:al.nota},
