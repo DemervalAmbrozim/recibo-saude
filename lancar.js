@@ -20,6 +20,15 @@ const telLimpo=t=>so(t).replace(/^55(?=\d{10,11}$)/,'');
 const telOk=t=>/^\d{10,11}$/.test(telLimpo(t));
 const fmtTel=t=>{t=so(t);return t.length===11?t.replace(/(\d{2})(\d{5})(\d{4})/,'($1) $2-$3'):t.replace(/(\d{2})(\d{4})(\d{4})/,'($1) $2-$3')};
 const mailOk=m=>/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m);
+// 05/12/2026 (SQL 148): exportar dados dos pacientes pede o PIN na hora quando o acesso é pela chave do aparelho (conta logada com 2º fator não pede).
+function pedePinExporta(){return new Promise(res=>{const d=document.createElement('dialog');d.setAttribute('aria-labelledby','pe-t');d.style.cssText='border:1px solid #bbb;border-radius:14px;padding:20px;max-width:340px;width:calc(100% - 32px)';
+  d.innerHTML='<form><h2 id="pe-t" style="margin:0 0 8px;font-size:18px">Confirme com o seu PIN</h2><p style="margin:0 0 12px;font-size:14px">Para baixar os dados dos seus pacientes, digite o PIN de 4 números.</p><label style="display:block;font-size:14px">PIN<input id="pe-pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" required style="display:block;width:100%;min-height:44px;font-size:18px;margin-top:4px"></label><p id="pe-er" role="alert" style="color:#b00020;font-size:14px;min-height:20px;margin:8px 0 0"></p><p style="margin:10px 0 0;display:flex;gap:8px;justify-content:flex-end"><button type="button" id="pe-no" style="min-height:44px;padding:0 16px">Cancelar</button><button type="submit" style="min-height:44px;padding:0 16px">Confirmar</button></p></form>';
+  document.body.appendChild(d);const fim=v=>{try{d.close()}catch(e){console.warn('[rs] lancar.js: fecha PIN',e)}d.remove();res(v)};
+  d.querySelector('form').onsubmit=e=>{e.preventDefault();const v=d.querySelector('#pe-pin').value;if(!/^\d{4}$/.test(v)){d.querySelector('#pe-er').textContent='O PIN tem 4 números.';return}fim(v)};
+  d.querySelector('#pe-no').onclick=()=>fim(null);d.addEventListener('cancel',e=>{e.preventDefault();fim(null)});d.showModal();d.querySelector('#pe-pin').focus()})}
+async function exporta(fn){let p=null;if(TOK){p=await pedePinExporta();if(p===null)return{error:{message:'cancelado'},cancelado:true}}
+  const r=await sb.rpc(fn,{tok:TOK,p_pin:p});if(!r.error&&r.data&&r.data.erro==='pin_incorreto')return{error:{message:'pin errado'},pinErrado:true};return r}
+function msgExporta(r,padrao){const m=(r.error&&r.error.message)||'';if(r.cancelado)return 'Exportação cancelada.';if(r.pinErrado)return 'PIN errado. Confira os 4 números e tente de novo.';const b=m.match(/bloqueado ate (\S+)/);if(b)return 'Muitas tentativas. Tente de novo às '+b[1]+'.';if(/muitas exportacoes/.test(m))return 'Você já baixou 3 vezes na última hora. Tente de novo mais tarde.';if(/pede o PIN/.test(m))return 'Feche e abra o app de novo para atualizar, e tente outra vez.';return padrao}
 function avisa(t,err){const a=$('aviso');a.textContent=t;a.className='msg'+(err?' err':'');a.hidden=false;clearTimeout(avisa.t);avisa.t=setTimeout(()=>a.hidden=true,5000)}
 
 // Regras fiscais (contas, locais, Carnê-Leão, sobra de despesa, reforma) ficam em regras.js, igual para o painel
@@ -233,8 +242,8 @@ $('b-ics').onclick=()=>{const it=agenda(),z=n=>String(n).padStart(2,'0'),dia=d=>
 // Área da empresa (frente Empresa ligada no config.js): atalho na Ajuda para quem tem ou vai abrir CNPJ
 if(typeof CONFIG!=='undefined'&&CONFIG.empresa){$('aj-empresa').hidden=false;$('b-empresa').onclick=()=>{location.href='empresa/cliente.html'}}
 // Direitos do titular (LGPD art. 18, SQL 054): arquivo do cadastro e pedido de exclusão (2 toques, sem janela de confirmação do navegador)
-$('b-lgpd-json').onclick=async()=>{const r=await sb.rpc('link_exportar_dados',{tok:TOK});
-  if(r.error){$('lgpd-st').textContent='Não consegui gerar agora. Tente de novo daqui a pouco ou escreva *suporte* no WhatsApp.';return}
+$('b-lgpd-json').onclick=async()=>{const r=await exporta('link_exportar_dados');
+  if(r.error){$('lgpd-st').textContent=msgExporta(r,'Não consegui gerar agora. Tente de novo daqui a pouco ou escreva *suporte* no WhatsApp.');return}
   const b=new Blob([JSON.stringify(r.data,null,2)],{type:'application/json'}),u=URL.createObjectURL(b),l=document.createElement('a');l.href=u;l.download='meus-dados-lado-a-lado-saude.json';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
   $('lgpd-st').textContent='Arquivo gerado e baixado. Guarde em lugar seguro: ele tem dados dos seus pacientes.'};
 $('b-lgpd-excluir').onclick=async()=>{const b=$('b-lgpd-excluir');
@@ -333,7 +342,7 @@ $('b-rm-pdf').onclick=()=>{const {m,ap}=rmApura(),w=window.open('','_blank');if(
     <p class="s">Estimativa para conferência: a apuração oficial é a do Demonstrativo do Carnê-Leão Web (gov.br). Valores a confirmar com o seu contador.</p>
     <script>onload=()=>print()<\/script>`);w.document.close()};
 $('b-exportar').onclick=async()=>{const st=$('exp-st'),b=$('b-exportar');b.disabled=true;st.textContent='Juntando os seus dados...';
-  try{const r=await sb.rpc('link_exportar',{tok:TOK});if(r.error)throw r.error;const X=r.data,pr=X.profissional||{};
+  try{const r=await exporta('link_exportar');if(r.error){const er=new Error(msgExporta(r,'Não consegui juntar os dados agora. Tente de novo.'));er.exporta=true;throw er}const X=r.data,pr=X.profissional||{};
     const loc=id=>(X.locais.find(l=>l.id===id)||{}).nome||'',sim=v=>v?'sim':'não',n=v=>v==null?null:+v;
     const ats=X.atendimentos.map(a=>({...a,valor:+a.valor})),pg=ats.filter(a=>a.pago!==false),ds=X.despesas.map(d=>({...d,valor:+d.valor}));
     const meses=[...new Set([...pg.map(a=>a.data.slice(0,7)),...ds.map(d=>d.data.slice(0,7))])].sort();
@@ -357,7 +366,7 @@ $('b-exportar').onclick=async()=>{const st=$('exp-st'),b=$('b-exportar');b.disab
       try{const f=await fetch(p.url);if(f.ok)arqs.push({nome:p.nome,dados:new Uint8Array(await f.arrayBuffer())});else pdfFalhas++}catch(e){pdfFalhas++;console.warn('[rs] exportar: PDF',e)}}
     const a=document.createElement('a');a.href=URL.createObjectURL(zip(arqs));a.download=`lado-a-lado-saude-${hojeISO()}.zip`;document.body.appendChild(a);a.click();a.remove();if(pdfFalhas>0)avisa(`O arquivo foi baixado, mas ${pdfFalhas} PDF(s) não puderam ser incluídos. Tente de novo mais tarde para receber todos.`,true);
     st.textContent=`Pronto: ${ats.length} atendimentos, ${ds.length} despesas e ${arqs.filter(x=>/\.pdf$/i.test(x.nome)).length} PDF(s).`}
-  catch(e){console.error(e);st.textContent='';avisa('Não consegui juntar os dados agora. Tente de novo.',true)}
+  catch(e){console.error(e);st.textContent='';avisa(e&&e.exporta?e.message:'Não consegui juntar os dados agora. Tente de novo.',true)}
   b.disabled=false};
 
 // Botão Voltar do celular/navegador (vistoria 19/11): cada aba aberta vira um passo do histórico; Voltar leva à aba anterior (e, na primeira, sai do app), em vez de sair de uma vez
@@ -982,10 +991,10 @@ async function nfStatus(){const el=$('nf-st');if(!el)return;try{const r=await sb
   const L=x.ultimo_lote,ult=L?` Última confirmação: ${L.linhas} nota(s) de ${L.mes.split('-').reverse().join('/')} (números: ${(L.notas||[]).slice(0,5).join(', ')}${(L.notas||[]).length>5?'…':''}).`:'';
   el.textContent=(x.situacao?(T[x.situacao]||'Pedido de nota')+': '+(x.situacao==='nao_consegui'?'motivo: '+(x.motivo||'—'):x.situacao==='feito'?'entregue em '+f(x.entregue_em||x.criado_em):x.situacao==='desistiu'?'':'entrega em no máximo 24 horas (até '+f(x.prazo_ate)+')')+'.':'')+ult;
   el.hidden=false}catch(e){el.hidden=true}}
-$('b-emp-notas').onclick=async()=>{const r=await sb.rpc('link_exportar',{tok:TOK});if(r.error){avisa('Não consegui juntar os dados. Tente de novo.',true);return}
+$('b-emp-notas').onclick=async()=>{const r=await exporta('link_exportar');if(r.error){avisa(msgExporta(r,'Não consegui juntar os dados. Tente de novo.'),true);return}
   const m=$('emp-mes').value,l=notasMes(r.data,m,EX.ocupacao);
   baixaCsv(`notas-${m}.csv`,csv(['Data do pagamento','Tomador (quem pagou)','CPF do tomador','CPF do paciente','Valor','Item da LC 116','Código de tributação nacional (cTribNac)','NBS','Descrição'],l.map(x=>[dBR(x.data),x.tomador,x.cpf,x.paciente_cpf,+x.valor,x.servico,x.trib,x.nbs,x.descricao])))};
-$('b-emp-dmed').onclick=async()=>{const r=await sb.rpc('link_exportar',{tok:TOK});if(r.error){avisa('Não consegui juntar os dados. Tente de novo.',true);return}
+$('b-emp-dmed').onclick=async()=>{const r=await exporta('link_exportar');if(r.error){avisa(msgExporta(r,'Não consegui juntar os dados. Tente de novo.'),true);return}
   const a=+$('emp-mes').value.slice(0,4),l=dmedAno(r.data,a,EX.cnpj_desde);
   baixaCsv(`dmed-${a}.csv`,csv(['CPF do responsável (quem pagou)','Paciente','CPF do paciente','Total pago no ano'],l.map(x=>[x.responsavel_cpf,x.paciente,x.paciente_cpf,x.valor])))};
 
