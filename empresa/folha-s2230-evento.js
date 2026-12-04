@@ -26,7 +26,7 @@
     if(erros.length)return{ok:false,erros};
     const x={ideEvento:{indRetif:d.retif&&d.retif.nrRecibo?2:1,tpAmb:+d.tpAmb,procEmi:1,verProc:'lado-a-lado-previa'},ideEmpregador:{tpInsc:+e.tpInsc,nrInsc:ni},ideVinculo:{cpfTrab:dig(d.cpfTrab)}};
     if(mat)x.ideVinculo.matricula=mat;else x.ideVinculo.codCateg=String(d.codCateg);
-    if(d.retif&&d.retif.nrRecibo){if(String(d.retif.nrRecibo).length!==23)erros.push('nrRecibo da retificação deve ter 23 caracteres');x.ideEvento.nrRecibo=String(d.retif.nrRecibo)}
+    if(d.retif&&d.retif.nrRecibo){if(String(d.retif.nrRecibo).length!==23)erros.push('nrRecibo da retificação deve ter 23 caracteres');x.ideEvento={indRetif:x.ideEvento.indRetif,nrRecibo:String(d.retif.nrRecibo),tpAmb:x.ideEvento.tpAmb,procEmi:x.ideEvento.procEmi,verProc:x.ideEvento.verProc}} // o XSD exige nrRecibo logo depois de indRetif
     const alertas=['Prévia SEM assinatura e SEM envio. Assinar com certificado digital e transmitir é do contador (procuração).'];
     if(ini){
       const cod=String(ini.codMotAfast||'');if(!/^\d{2}$/.test(cod))erros.push('codMotAfast deve ter 2 dígitos (Tabela 18)');

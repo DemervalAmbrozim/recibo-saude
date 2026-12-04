@@ -21,6 +21,10 @@ const ERROS_PJ_EXTRA={
  'termo do distrato curto demais':'O termo do distrato está curto demais.',
  'distrato nao se altera nem se apaga':'O distrato não se altera nem se apaga.',
  'so o contador reprocessa apuracao':'Só o contador reprocessa apuração.',
+ 'so o dono da empresa ou a equipe veem o rastro':'Só o dono da empresa ou a equipe, com segundo fator, veem quem acessou.',
+ 'tipo de acesso invalido':'Tipo de acesso inválido.',
+ 'conferencia Res. CGSN 196/2026: % de % faixas nominais divergem do texto oficial':'A tabela de faixas do Simples não confere com a Res. CGSN 196/2026. Chame a Assessoria.',
+ 'conferencia Res. CGSN 196/2026: % de % percentuais de repartição divergem do texto oficial':'A repartição do Simples não confere com a Res. CGSN 196/2026. Chame a Assessoria.',
  'motivo do reprocesso com pelo menos 10 caracteres':'Explique o motivo do reprocesso (pelo menos 10 caracteres).',
  'nao ha apuracao gravada neste mes':'Não há apuração gravada neste mês.',
  'reprocesso nao se altera nem se apaga':'O registro de reprocesso não se altera nem se apaga.',
@@ -156,7 +160,9 @@ function criaDados(sb){
       const nome=String(arquivo.name).replace(/[^\w.\-]+/g,'_').slice(-80),caminho=emp+'/'+Date.now()+'-'+nome;
       const up=await sb.storage.from('empresa-docs').upload(caminho,arquivo,{upsert:false});if(up.error)throw new Error(up.error.message||'envio');
       return ck(await sb.from('pj_documento').insert({empresa_id:emp,tipo,nome_arquivo:String(arquivo.name).slice(0,120),caminho}))},
-    async linkDocumento(caminho){const r=await sb.storage.from('empresa-docs').createSignedUrl(caminho,60);if(r.error)throw new Error(r.error.message||'link');return r.data&&r.data.signedUrl},
+    async registrarAcessoDados(emp,tipo,detalhe){try{await sb.rpc('pj_registrar_acesso_dados',{emp,p_tipo:tipo,p_detalhe:String(detalhe||'').slice(0,120)})}catch(e){console.warn('[rs] registro de acesso não gravado',e)}},
+    async quemViu(emp,dias){return ck(await sb.rpc('pj_quem_viu',{emp,p_dias:dias||90}))||[]},
+    async linkDocumento(caminho){const r=await sb.storage.from('empresa-docs').createSignedUrl(caminho,60);if(r.error)throw new Error(r.error.message||'link');const emp=String(caminho).split('/')[0];if(/^[0-9a-f-]{36}$/.test(emp))await this.registrarAcessoDados(emp,'documento',String(caminho).split('/').pop());return r.data&&r.data.signedUrl},
     async souDono(){const r=await sb.rpc('minha_profissional');return !!ck(r)},
     async darAcessoSocio(emp,email){return ck(await sb.rpc('dar_acesso_socio',{emp,p_email:String(email||'')}))},
     async pessoasDaEmpresa(emp){const m=await sb.rpc('minha_profissional');const prof=ck(m);if(!prof)return[];const l=ck(await sb.rpc('pessoas_com_acesso',{prof}))||[];return l.filter(x=>x.papel==='socio'&&x.empresa_id===emp).map(x=>({...x,prof}))},
