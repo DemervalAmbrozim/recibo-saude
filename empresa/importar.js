@@ -42,4 +42,48 @@ async function importarEmpregados(DB,plano){
   const r={gravados:0,falhas:[]};
   for(const x of plano.gravar){try{await DB.salvarEmpregado(x.empresaId,{nome:x.nome,cpf:x.cpf,cargo:x.cargo,salario:x.salario,admissao:x.admissao,dependentes:x.dependentes});r.gravados++}catch(e){r.falhas.push({empresa:x.empresa,nome:x.nome,motivo:String(e.message||e)})}}
   return r}
-if(typeof module!=='undefined')module.exports={lerCarteiraCSV,planoImportacao,importarEmpregados,cnpjOk,cpfOk};
+
+/* IMPORTAR LANÇAMENTOS por CSV (04/12/2026): migração de outro sistema e balanço de abertura. Função pura: devolve a PRÉVIA (lançamentos prontos para pj_lancar + erros por linha); nada grava.
+   Colunas (nomes flexíveis): data, conta, debito, credito, documento, historico. Uma linha por partida; as linhas do mesmo documento+data formam um lançamento (N débitos, N créditos).
+   Recusa o DOCUMENTO inteiro (nenhuma partida dele entra) se: partida sem conta existente, valor inválido, débito e crédito juntos ou nenhum, soma D diferente de C, data inválida ou em período fechado.
+   NÃO inventa leiaute do Domínio: este é o CSV nosso. contas: array de códigos ou de {codigo,analitica}; fechados: array 'AAAA-MM' ou função (data)=>boolean. */
+function valorCSV(s){s=String(s==null?'':s).trim().replace(/R\$\s*/i,'').replace(/\s/g,'');if(!s)return 0;
+  if(/^\d{1,3}(\.\d{3})*,\d{1,2}$/.test(s)||/^\d+,\d{1,2}$/.test(s))return +s.replace(/\./g,'').replace(',','.');
+  if(/^\d+(\.\d{1,2})?$/.test(s))return +s;return NaN}
+function lerLancamentosCSV(txt,opts){opts=opts||{};
+  const L=String(txt||'').replace(/^﻿/,'').split(/\r?\n/).filter(l=>l.trim()),erros=[],avisos=[];
+  if(!L.length)return {lancamentos:[],erros:[{linha:0,motivo:'arquivo vazio'}],avisos,resumo:{documentos:0,aceitos:0,recusados:0}};
+  const cods=new Map((opts.contas||[]).map(c=>typeof c==='string'?[c,{analitica:true}]:[c.codigo,c])),temPlano=cods.size>0;
+  const fechado=typeof opts.fechados==='function'?opts.fechados:(d=>(opts.fechados||[]).includes(d.slice(0,7)));
+  const sep=(L[0].match(/;/g)||[]).length>=(L[0].match(/,/g)||[]).length&&L[0].includes(';')?';':',';
+  const split=l=>{const o=[];let c='',q=false;for(const ch of l){if(ch==='"')q=!q;else if(ch===sep&&!q){o.push(c);c=''}else c+=ch}o.push(c);return o.map(x=>x.trim())};
+  const cab=split(L[0]).map(norm0),ix=(...k)=>cab.findIndex(c=>k.some(x=>c.includes(x)));
+  const I={data:ix('DATA'),conta:ix('CONTA'),d:ix('DEBITO'),c:ix('CREDITO'),doc:ix('DOCUMENTO','LOTE','NUMERO'),hist:ix('HISTORICO','DESCRICAO')};
+  const falta=['data','conta','d','c','doc'].filter(k=>I[k]<0);
+  if(falta.length)return {lancamentos:[],erros:[{linha:1,motivo:'cabeçalho sem as colunas: '+falta.map(k=>({data:'data',conta:'conta',d:'débito',c:'crédito',doc:'documento'})[k]).join(', ')}],avisos,resumo:{documentos:0,aceitos:0,recusados:0}};
+  const docs=new Map();
+  for(let k=1;k<L.length;k++){const c=split(L[k]),g=i=>i<0?'':(c[i]||''),ln=k+1,doc=g(I.doc),data=dataIso(g(I.data)),m=[];
+    const d=valorCSV(g(I.d)),cr=valorCSV(g(I.c)),conta=g(I.conta);
+    if(!doc){erros.push({linha:ln,motivo:'documento vazio (sem ele não há como fechar débito = crédito)'});continue}
+    if(!data)m.push('data inválida (use AAAA-MM-DD ou DD/MM/AAAA)');else if(fechado(data))m.push('período '+data.slice(0,7)+' fechado: não aceita lançamento');
+    if(!conta)m.push('conta vazia');else if(temPlano){const cc=cods.get(conta);if(!cc)m.push('conta '+conta+' não existe no plano');else if(cc.analitica===false)m.push('conta '+conta+' é sintética: só a analítica recebe lançamento')}
+    if(isNaN(d)||isNaN(cr)||d<0||cr<0)m.push('valor inválido');else if(d>0&&cr>0)m.push('débito e crédito na mesma linha');else if(!(d>0)&&!(cr>0))m.push('linha sem valor');
+    const chave=doc+'|'+(data||g(I.data)),G=docs.get(chave)||{documento:doc,data,historico:'',partidas:[],linhas:[],erros:[]};docs.set(chave,G);G.linhas.push(ln);
+    if(!G.historico&&g(I.hist))G.historico=g(I.hist);
+    if(m.length)m.forEach(x=>{G.erros.push({linha:ln,motivo:x});erros.push({linha:ln,documento:doc,motivo:x})});else G.partidas.push(d>0?{conta,d:Math.round(d*100)/100}:{conta,c:Math.round(cr*100)/100})}
+  const lancamentos=[];let recus=0;
+  for(const G of docs.values()){
+    if(!G.erros.length){const D=G.partidas.reduce((a,p)=>a+(p.d||0),0),C=G.partidas.reduce((a,p)=>a+(p.c||0),0);
+      if(G.partidas.length<2)G.erros.push({linha:G.linhas[0],motivo:'documento '+G.documento+' tem uma só partida: partida dobrada exige no mínimo uma de débito e uma de crédito'});
+      else if(Math.round(D*100)!==Math.round(C*100))G.erros.push({linha:G.linhas[0],motivo:'documento '+G.documento+' não fecha: débitos '+D.toFixed(2)+' e créditos '+C.toFixed(2)});
+      else if(!G.partidas.some(p=>p.d)||!G.partidas.some(p=>p.c))G.erros.push({linha:G.linhas[0],motivo:'documento '+G.documento+' sem partida de débito ou de crédito'});
+      if(G.erros.length)G.erros.forEach(e=>erros.push({linha:e.linha,documento:G.documento,motivo:e.motivo}))}
+    if(G.erros.length){recus++;continue}
+    lancamentos.push({documento:G.documento,data:G.data,historico:G.historico||('Importado do CSV, documento '+G.documento),partidas:G.partidas,linhas:G.linhas,chave_idem:'csv-'+G.documento+'-'+G.data})}
+  erros.sort((a,b)=>a.linha-b.linha);
+  return {lancamentos,erros,avisos,resumo:{documentos:docs.size,aceitos:lancamentos.length,recusados:recus}}}
+// grava só o que a prévia aceitou, chamando pj_lancar (idempotente pela chave): falha de um lançamento não derruba os outros
+async function importarLancamentos(DB,emp,previa){const r={gravados:0,falhas:[]};
+  for(const x of previa.lancamentos){try{await DB.lancar(emp,{data:x.data,historico:x.historico,partidas:x.partidas,origem:'importacao',chaveIdem:x.chave_idem});r.gravados++}catch(e){r.falhas.push({documento:x.documento,motivo:String(e.message||e)})}}
+  return r}
+if(typeof module!=='undefined')module.exports={lerCarteiraCSV,planoImportacao,importarEmpregados,cnpjOk,lerLancamentosCSV,importarLancamentos,valorCSV,cpfOk};

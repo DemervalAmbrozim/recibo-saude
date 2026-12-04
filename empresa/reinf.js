@@ -77,7 +77,7 @@ function pagamentosParaReinf(itens,cadastro){
 
 
 // ---- XML no leiaute oficial v2.1.2 (xmlns por evento), SEM assinatura: a assinatura (e-CNPJ A1) é feita na transmissão. Validado com referencias/reinf-xsd (ferramentas/reinf-validar.py).
-const NS_REINF={'R-1000':'evtInfoContribuinte','R-2099':'evtFechamento','R-4020':'evt4020PagtoBeneficiarioPJ','R-4099':'evt4099FechamentoDirf','R-2010':'evtTomadorServicos'};
+const NS_REINF={'R-1000':'evtInfoContribuinte','R-2099':'evtFechamento','R-4020':'evt4020PagtoBeneficiarioPJ','R-4099':'evt4099FechamentoDirf','R-2010':'evtTomadorServicos','R-4010':'evt4010PagtoBeneficiarioPF'};
 const tg=(n,v)=>`<${n}>${escX(v)}</${n}>`, dec=v=>(Math.round((+v||0)*100)/100).toFixed(2).replace('.',',');   // o leiaute exige vírgula decimal
 // ctx: {cnpj, razao, tpAmb:'2'(homologação)|'1', verProc, classTrib, contato:{nmCtt,cpfCtt}, natRend, perApur:'AAAA-MM', indEscrituracao:'0'|'1'}
 function xmlReinfOficial(tipo,dados,ctx){
@@ -102,6 +102,21 @@ function xmlReinfOficial(tipo,dados,ctx){
     const b=dados;if(soDig(b.cnpjBeneficiario).length!==14)er.push('R-4020: CNPJ do beneficiário inválido.');
     const pg=(b.pagamentos||[]).map(x=>'<infoPgto>'+tg('dtFG',x.data)+tg('vlrBruto',dec(x.valorBruto))+'<retencoes>'+(x.ir>0?tg('vlrBaseIR',dec(x.valorBruto))+tg('vlrIR',dec(x.ir)):'')+(x.csll>0?tg('vlrBaseCSLL',dec(x.valorBruto))+tg('vlrCSLL',dec(x.csll))+tg('vlrBaseCofins',dec(x.valorBruto))+tg('vlrCofins',dec(x.cofins))+tg('vlrBasePP',dec(x.valorBruto))+tg('vlrPP',dec(x.pp)):'')+'</retencoes></infoPgto>').join('');
     corpo=ideEvento(true)+ideContri+'<ideEstab>'+tg('tpInscEstab','1')+tg('nrInscEstab',cnpj)+'<ideBenef>'+tg('cnpjBenef',soDig(b.cnpjBeneficiario))+'<idePgto>'+tg('natRend',c.natRend||'')+pg+'</idePgto></ideBenef></ideEstab>'}
+  else if(tipo==='R-4010'){raiz='evtRetPF';
+    // Pagamentos a PESSOA FÍSICA (lucros distribuídos, aluguel, autônomo). dados = {cpfBeneficiario, nome, pagamentos:[{data, valorBruto, rendTributavel, ir}]}.
+    // NADA é calculado aqui: rendimento tributável e IR retido vêm de quem apurou (lucros.js avaliaDistribuicao, folha, contador). natRend (5 dígitos, tabela 01 do manual) é do contador.
+    // Rendimento ISENTO (rendIsento/tpIsencao, tabela do manual) NÃO é gerado: o código da tabela não foi lido; o evento leva só bruto, tributável e IR.
+    if(!/^\d{5}$/.test(String(c.natRend||'')))er.push('R-4010 exige natRend (5 dígitos, tabela 01 do manual da EFD-Reinf: o contador define para cada tipo de pagamento).');
+    const b=dados||{};if(soDig(b.cpfBeneficiario).length!==11)er.push('R-4010: CPF do beneficiário inválido (11 dígitos).');
+    if(!(b.pagamentos||[]).length)er.push('R-4010 exige ao menos um pagamento.');
+    const pg=(b.pagamentos||[]).map((x,i)=>{const rot='R-4010 pagamento '+(i+1)+': ';
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(String(x.data||'')))er.push(rot+'data AAAA-MM-DD.');else if(x.data.slice(0,7)!==c.perApur)er.push(rot+'data fora da competência '+c.perApur+'.');
+      if(!(+x.valorBruto>0))er.push(rot+'valor bruto deve ser maior que zero.');
+      const trib=x.rendTributavel===undefined||x.rendTributavel===null?null:+x.rendTributavel,ir=x.ir===undefined||x.ir===null?null:+x.ir;
+      if(trib!==null&&(trib<0||trib>+x.valorBruto+0.005))er.push(rot+'rendimento tributável fora do intervalo de 0 ao valor bruto.');
+      if(ir!==null&&ir<0)er.push(rot+'IR negativo.');
+      return '<infoPgto>'+tg('dtFG',x.data)+tg('vlrRendBruto',dec(x.valorBruto))+(trib!==null?tg('vlrRendTrib',dec(trib)):'')+(ir!==null?tg('vlrIR',dec(ir)):'')+'</infoPgto>'}).join('');
+    corpo=ideEvento(true)+ideContri+'<ideEstab>'+tg('tpInscEstab','1')+tg('nrInscEstab',cnpj)+'<ideBenef>'+tg('cpfBenef',soDig(b.cpfBeneficiario))+(b.nome?tg('nmBenef',String(b.nome).slice(0,70)):'')+'<idePgto>'+tg('natRend',c.natRend||'')+pg+'</idePgto></ideBenef></ideEstab>'}
   else if(tipo==='R-2010'){raiz='evtServTom';
     // Serviços TOMADOS com retenção de INSS (cessão de mão de obra/empreitada): dados = {cnpjPrestador, indObra, indCPRB, notas:[{serie,numDocto,dtEmissaoNF,vlrBruto,obs,servicos:[{tpServico,vlrBaseRet,vlrRetencao}]}]}.
     // tpServico (9 dígitos, tabela 06 do manual) e a obrigação de reter são do contador; sem vlrRetencao, calculo 11% da base (conferir).
@@ -139,6 +154,32 @@ function lerNotasTomadas(txt){
     notas.push({serie:c[0]||'1',numDocto:c[1],dtEmissaoNF:dt,vlrBruto:vb,obs:c[6]||undefined,servicos:[{tpServico:c[5],vlrBaseRet:vbase}]})});
   const dup=new Set();notas.forEach(n=>{const k=n.serie+'|'+n.numDocto;if(dup.has(k))erros.push({linha:0,motivo:'nota repetida: série '+n.serie+' número '+n.numDocto});dup.add(k)});
   return {notas,erros}}
+// ---- LIGAÇÃO ÀS NOTAS REAIS (Escrita Fiscal, mod-fiscal.js importaUm): notas tomadas importadas guardam `ret` (retenções destacadas no XML da NFS-e).
+// notas: d.notas do módulo ({mov:'entrada', comp:'AAAA-MM', data, num, valor, parte, cancel, ret:{irrf,csll,pis,cofins,inss}}); fornecedores: d.fornecedores ({id,doc,nome}).
+// Devolve a MESMA estrutura de apurarRetencoes (linhas com ir, csll, cofins, pp, csrf, inss), usando o valor retido que o fornecedor destacou na nota: nada é recalculado por alíquota.
+// Nota sem `ret` (lançada à mão ou antes desta versão) NÃO entra: vai para avisos, para o contador informar. Nota sem retenção destacada fica fora (não há o que declarar).
+function apuracaoDeNotasTomadas(notas,fornecedores,competencia){
+  const forn=new Map((fornecedores||[]).map(f=>[f.id,f])),linhas=[],avisos=[];
+  (notas||[]).filter(n=>n&&n.mov==='entrada'&&!n.cancel&&n.comp===competencia).forEach(n=>{
+    const f=forn.get(n.parte)||{},cnpj=soDig(f.doc),r=n.ret;
+    if(!r){avisos.push(`Nota tomada ${n.num} (${f.nome||'fornecedor'}) sem retenções registradas: importe o XML da NFS-e ou informe a retenção; não entra na Reinf.`);return}
+    const ir=r2R(r.irrf),csll=r2R(r.csll),cofins=r2R(r.cofins),pp=r2R(r.pis),inss=r2R(r.inss),csrf=r2R(csll+cofins+pp);
+    if(!(ir||csrf||inss))return;
+    if(cnpj.length!==14){avisos.push(`Nota tomada ${n.num} com retenção, mas o fornecedor não tem CNPJ válido: não entra na Reinf.`);return}
+    linhas.push({data:n.data,cnpjBeneficiario:cnpj,nomeBeneficiario:f.nome||'',natureza:inss&&!ir&&!csrf?'cessao':'servico',valorBruto:r2R(n.valor),cnpj,bruto:r2R(n.valor),ir,csll,cofins,pp,csrf,inss,
+      motivo:'retenção destacada na NFS-e tomada '+n.num+(inss?' (INSS: R-2010 exige tpServico por nota)':''),origemId:n.id})});
+  const t={ir:0,csrf:0,inss:0,bruto:0};linhas.forEach(l=>{t.ir+=l.ir;t.csrf+=l.csrf;t.inss+=l.inss;t.bruto+=l.bruto});Object.keys(t).forEach(k=>t[k]=r2R(t[k]));
+  return {competencia,linhas,totais:t,movimento:linhas.length>0,avisos,parametros:PARAM_REINF}}
+// Distribuições de lucro a sócio pessoa física -> pagamentos do R-4010. dist: [{cpf,nome,data,valor,tributavel,irRetido}] em que tributavel/irRetido vêm de lucros.js (avaliaDistribuicao) e do contador.
+// Só entram as que têm parcela tributável ou IR informado (lucro isento dentro do limite não gera R-4010 aqui: o código de rendimento isento da tabela do manual não foi lido).
+function pagamentosPFDeLucros(dist,competencia){
+  const out=[],avisos=[];
+  (dist||[]).filter(x=>x&&String(x.data||'').startsWith(competencia)).forEach(x=>{
+    const trib=r2R(x.tributavel),ir=x.irRetido==null?null:r2R(x.irRetido);
+    if(!(trib>0)&&!(ir>0))return;
+    if(soDig(x.cpf).length!==11){avisos.push(`Distribuição de ${r2R(x.valor)} sem CPF válido: não entra na R-4010.`);return}
+    out.push({cpf:soDig(x.cpf),nome:x.nome,data:x.data,valorBruto:r2R(x.valor),rendTributavel:trib,ir})});
+  return {pagamentos:out,avisos}}
 // Todos os eventos do mês no leiaute oficial: R-1000 (se pedir), R-4020 por beneficiário, R-4099; (R-2099 se houver R-2010, ainda não gerado)
 function lotesReinfOficial(ap,ctx,opc){
   const o=opc||{},out=[],erros=[];let seq=0;const c0=()=>({...ctx,perApur:ap.competencia,seq:++seq});
@@ -146,10 +187,12 @@ function lotesReinfOficial(ap,ctx,opc){
   if(o.incluirR1000)add('R-1000',{});
   const por={};ap.linhas.filter(l=>l.ir>0||l.csrf>0).forEach(l=>{(por[l.cnpj]=por[l.cnpj]||{cnpjBeneficiario:l.cnpj,pagamentos:[]}).pagamentos.push(l)});
   Object.values(por).forEach(b=>add('R-4020',b));
-  const tem4020=Object.keys(por).length>0;
+  const pf={};(o.pagamentosPF||[]).forEach(p=>{(pf[soDig(p.cpf)]=pf[soDig(p.cpf)]||{cpfBeneficiario:p.cpf,nome:p.nome,pagamentos:[]}).pagamentos.push(p)});
+  Object.values(pf).forEach(b=>add('R-4010',b));
+  const tem4020=Object.keys(por).length>0||Object.keys(pf).length>0;
   if(tem4020||o.fecharSempre)add('R-4099',{semMovimento:!tem4020});
   const t2010=o.servicosTomados||[];t2010.forEach(b=>add('R-2010',b));
   if(t2010.length)add('R-2099',{temR2010:true,respInf:o.respInf});   // fechamento da série R-2xxx: evtServTm = S
   if(!t2010.length&&ap.linhas.some(l=>l.inss>0))erros.push('R-2010: há retenção de INSS (cessão de mão de obra), mas o evento exige as notas: informe em servicosTomados (série, número, data, tipo de serviço).');
   return {eventos:out,erros}}
-if(typeof module!=='undefined')module.exports={lerNotasTomadas,xmlReinfOficial,lotesReinfOficial,pagamentosParaReinf,apurarRetencoes,eventosReinf,xmlReinf,verificarECDECF,PARAM_REINF};
+if(typeof module!=='undefined')module.exports={apuracaoDeNotasTomadas,pagamentosPFDeLucros,lerNotasTomadas,xmlReinfOficial,lotesReinfOficial,pagamentosParaReinf,apurarRetencoes,eventosReinf,xmlReinf,verificarECDECF,PARAM_REINF};

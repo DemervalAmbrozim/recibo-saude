@@ -96,6 +96,8 @@ function calendario(de,{folha=false,proLabore=true,abertura=null,entraNoSimples2
     if(m===1)add(dISO(ultimoDiaUtil(a,1)),'DMED (último dia útil de fevereiro)','anual',true);
     if(m===2)add(`${a}-03-31`,a>=2027?'Informações socioeconômicas no PGDAS-D (a DEFIS foi substituída em 2027: conferir o leiaute e o prazo no Portal)':'DEFIS do Simples','anual',true);
     if(m===3)add(dISO(ultimoDiaUtil(a,4)),'IRPF dos sócios (prazo estimado: último dia útil de maio, como em 2026, que foi de 23/03 a 29/05; a Receita divulga o do ano em março)','anual')}
+  // Prazo fixo irretratável (mesma data e texto de vencimentos.js PRAZOS_FIXOS e de projeto/prazos-legais.json; o teste testes/vencimentos.test.js confere)
+  if(de<='2026-12'&&(2026-a0)*12+(12-m0)<12)add('2026-12-20','ÚLTIMO DIA para CANCELAR a opção de IBS/CBS no regime regular (semestre de jan/2027): irretratável, de 03/11 a 20/12/2026 (conferir a norma com o Daniel; decidir por cliente antes desta data)','fiscal',true);
   if(entraNoSimples2027){add('2026-12-20','Informar receita e folha de dez/2025 a nov/2026 no módulo "Receitas Anteriores à Opção" (Res. CGSN 190/2026, arts. 144-D e 144-E; conferir no Portal)','fiscal',true);add('2027-01-20','Informar receita e folha de dez/2026 no módulo "Receitas Anteriores à Opção" (arts. 144-D e 144-E; conferir no Portal)','fiscal',true)}
   if(abertura)add(prazoOpcaoSimples(abertura,null),'Último dia para a opção pelo Simples (60 dias da abertura; conferir com o contador: a Res. CGSN 183/2025 mudou o fluxo)','fiscal',true);
   const lo=de+'-01',hi=dISO(new Date(a0,m0-1+13,0));

@@ -3,6 +3,7 @@
 // A TABELA abaixo é a do ANEXO da Lei 10.101 como está no texto lido; o §11 manda reajustar no mesmo percentual da tabela mensal e os VALORES 2026 NÃO foram achados
 // (r9b: "NÃO ENCONTRADO"). Por isso o 2º argumento aceita a tabela vigente e o resultado leva a marca [CONFERIR COM O CONTADOR] enquanto a tabela for a do texto original.
 (function(){
+// 04/12/2026 NÃO CONFIRMADO: o efeito da Lei 15.270/2025 sobre a PLR em 2026 (tributação exclusiva, tabela e eventual retenção sobre alta renda) NÃO foi conferido em fonte oficial; a nota acima diz que a lei não altera a PLR, mas a matriz 01 (linha 37) mantém a dúvida. NENHUM cálculo foi mudado por isso: fechar com o texto da lei e a tabela da RFB, com o contador.
   const r2l=x=>Math.round((+x+Number.EPSILON)*100)/100;
   const TABELA_LEI_10101=[{ate:6000,aliq:0,ded:0},{ate:9000,aliq:.075,ded:450},{ate:12000,aliq:.15,ded:1125},{ate:15000,aliq:.225,ded:2025},{ate:Infinity,aliq:.275,ded:2775}];
   // Tabela da Receita Federal, 'a partir de maio de 2025' (página gov.br/receitafederal ... /tabelas/2026, lida 27/11/2026; não achei norma de 2026 que a altere).

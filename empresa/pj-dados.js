@@ -132,9 +132,51 @@ const ERROS_PJ_LIVRO={
  'nota fiscal desequilibrada':'Os itens da nota não somam o valor total da nota.','recebimentos passam do valor da nota':'Os recebimentos passam do valor da nota.','nota cancelada nao recebe pagamento':'Esta nota está cancelada e não recebe pagamento.','documento fiscal e imutavel':'A nota fiscal não se altera. Para corrigir, cancele com o motivo.','so o contador cancela documento':'Só o contador cancela nota.','informe o motivo do cancelamento':'Escreva o motivo do cancelamento (pelo menos 10 letras).','documento ja cancelado':'Esta nota já está cancelada.','ha recebimento nesta nota':'Esta nota já tem recebimento: estorne o recebimento antes de cancelar.','so o contador define o regime':'Só o contador define o regime do Simples.','ja foi definido e nao muda no ano':'O regime deste ano já foi definido e não muda até o fim do ano.','ha diferenca de':'Há diferença entre o cálculo e o valor de referência: explique o motivo (pelo menos 10 letras).','apuracao de outra empresa':'Esta apuração é de outra empresa.','documento de outra empresa':'Esta nota é de outra empresa.','pj_importacao_extrato':'Este arquivo de extrato já foi importado nesta conta.','calculo aprovado nao se altera':'Este cálculo já foi aprovado e não muda. Faça um novo cálculo com outra referência.','so o contador aprova o calculo':'Só o contador aprova o cálculo.','este calculo ja foi aprovado':'Este cálculo já foi aprovado.','so se paga calculo aprovado':'Só se marca como pago um cálculo aprovado.','so o contador marca como pago':'Só o contador marca como pago.'};
 const ERROS_PJ={'essa pessoa ainda nao tem conta':'Essa pessoa ainda não entrou no app. Peça que ela entre com este e-mail e tente de novo.','voce ja tem acesso':'Esse é o seu próprio e-mail.','essa pessoa ja e dona':'Essa pessoa já é dona desta conta.','segundo fator necessario':'Confirme o código do 2º fator e tente de novo.','mensagem vazia':'Escreva a mensagem.','precisa estar logado':'Entre com o seu e-mail primeiro.','sem permissao':'Você não tem permissão para esta ação.','so o contador lanca':'Só o contador lança na escrituração.','so o contador aprova a folha':'Só o contador aprova a folha.',
   'passos anteriores ainda nao concluidos':'Conclua os passos anteriores antes deste.','informe a prova da conclusao':'Escreva a prova da conclusão (protocolo, número ou data).','passo anterior pendente':'Conclua o passo anterior antes deste.','so o contador conclui este passo':'Este passo é do contador.','passo invalido':'Passo inválido.','dados grandes demais':'Dados grandes demais para guardar.','segundo fator necessario':'Confirme o segundo fator (código do aplicativo autenticador) e tente de novo.','folha aprovada nao se altera':'Folha aprovada não pode ser alterada.','folha aprovada nao se apaga':'Folha aprovada não pode ser apagada.','passo concluido nao volta atras':'Passo concluído não volta atrás.','so a operacao altera':'Só a equipe altera situação, plano e dados de cobrança.','so o admin designa o contador':'Só o administrador designa o contador da empresa.','so o admin remove o contador':'Só o administrador remove o contador da empresa.','limite de 3 empresas por profissional':'Você já tem 3 empresas cadastradas (limite por profissional).','empresa inexistente':'Empresa não encontrada.','evento ja encerrado':'Este pedido já foi encerrado.','evento inexistente':'Pedido não encontrado.','total de passos invalido':'Pedido sem passos válidos.','evento ja enviado nao volta nem muda':'Evento já enviado não volta nem muda.','evento do esocial nao muda':'O evento do eSocial não muda de empresa, tipo ou empregado.','cpf invalido':'CPF inválido. Confira os números.','mais de 3 empregados':'Mais de 3 empregados: fora do escopo por enquanto.','passo inexistente':'Esse passo ainda não foi criado para a empresa.'};
+// 04/12/2026 (migrações 129 a 133): honorários, tempo por cliente, baixa de imobilizado e fechamento antecipado.
+const ERROS_PJ_NOVOS={
+'o mes ainda nao terminou':'Esse mês ainda não terminou. Para fechar antes do fim, escreva o motivo (pelo menos 10 letras).',
+'contrato de honorario so muda ao ser encerrado':'O contrato de honorário só muda quando é encerrado, e uma vez só.',
+'informe a conta de banco do recebimento':'Informe a conta de banco onde o dinheiro entrou.',
+'o reajuste precisa comecar depois do inicio':'O reajuste precisa começar depois do início do contrato.',
+'o recebimento nao pode ser antes da competencia':'O recebimento não pode ser antes do mês da cobrança.',
+'baixa parcial nao suportada':'Por enquanto a baixa tem que ser do valor inteiro da parcela. Baixa parcial ainda não existe.',
+'parcela cancelada nao recebe baixa':'Parcela cancelada não recebe baixa.',
+'parcela com recebimento ativo e imutavel':'Essa parcela já tem recebimento e não muda. Estorne o recebimento antes.',
+'parcela ja cancelada':'Essa parcela já foi cancelada.',
+'parcela ja recebida':'Essa parcela já foi recebida.',
+'recebimento ja estornado':'Esse recebimento já foi estornado.',
+'nao se alteram':'Recebimento, estorno e histórico de honorário não se alteram.',
+'registro de honorario nao se apaga':'Honorário não se apaga: cancele, encerre ou estorne com o motivo.',
+'cancela parcela de honorario':'Só a equipe ou o contador cancela parcela de honorário.',
+'cria contrato de honorario':'Só a equipe ou o contador cria contrato de honorário.',
+'da baixa em honorario':'Só a equipe ou o contador dá baixa em honorário.',
+'encerra contrato de honorario':'Só a equipe ou o contador encerra contrato de honorário.',
+'estorna recebimento de honorario':'Só a equipe ou o contador estorna recebimento de honorário.',
+'gera parcela de honorario':'Só a equipe ou o contador gera parcela de honorário.',
+'reajusta honorario':'Só a equipe ou o contador reajusta honorário.',
+'estorno nao se estorna':'Um estorno não pode ser estornado de novo.',
+'minutos devem ficar entre 1 e 960':'Os minutos de cada registro ficam entre 1 e 960.',
+'o responsavel precisa ser da equipe':'O responsável precisa ser da equipe ou o contador designado desta empresa.',
+'registro de tempo ja estornado':'Esse registro de tempo já foi estornado.',
+'registro de tempo nao se altera':'Registro de tempo não se altera nem se apaga: estorne com o motivo.',
+'atribui tarefa':'Só a equipe ou o contador atribui tarefa.',
+'estorna tempo':'Só a equipe ou o contador estorna tempo.',
+'registra tempo':'Só a equipe ou o contador registra tempo.',
+'so quem registrou (ou o admin) estorna':'Só quem registrou o tempo (ou o administrador) pode estornar.',
+'a baixa nao pode ser antes da aquisicao':'A baixa não pode ser antes da compra do bem.',
+'baixa de imobilizado nao se altera':'A baixa de imobilizado não se altera nem se apaga: estorne o lançamento.',
+'bem ja baixado':'Esse bem já foi baixado.',
+'catch-up da depreciacao parou':'A depreciação em atraso parou porque o mês está fechado no livro. Reabra o mês com motivo ou lance a depreciação em um mês aberto.',
+'existe desativada: reative-a':'Essa conta existe, mas está desativada. Reative-a ou informe outra.',
+'informe a conta de recebimento (caixa':'Informe a conta de recebimento (caixa, banco ou clientes) do plano da empresa.',
+'informe o motivo da baixa':'Informe o motivo da baixa (pelo menos 10 letras).',
+'ja ha depreciacao a partir do mes da baixa':'Já existe depreciação a partir do mês da baixa. Estorne-a antes de baixar o bem.',
+'perda nao tem valor de venda':'Perda não tem valor de venda. Use o tipo "venda" se houve venda.',
+'tipo da baixa deve ser venda ou perda':'O tipo da baixa deve ser venda ou perda.',
+'venda exige valor maior que zero':'Venda exige valor maior que zero.'};
 function traduzErroPj(e,ctx){const s=String((e&&e.message)||e||'');
   if(/Could not find the function|PGRST202|PGRST205|does not exist|schema cache/i.test(s))return 'A frente Empresa ainda não está ligada no servidor.';
-  const k=Object.keys(ERROS_PJ).find(x=>s.includes(x));if(k)return ERROS_PJ[k];const kl=Object.keys(ERROS_PJ_LIVRO).find(x=>s.includes(x));if(kl)return ERROS_PJ_LIVRO[kl];const k2=Object.keys(ERROS_PJ_EXTRA).find(x=>s.includes(x));if(k2)return ERROS_PJ_EXTRA[k2];return (ctx==='ler'?'Não consegui carregar agora. Confira a internet e tente de novo.':'Não consegui salvar. Confira a internet e tente de novo.')}
+  const k=Object.keys(ERROS_PJ).find(x=>s.includes(x));if(k)return ERROS_PJ[k];const kl=Object.keys(ERROS_PJ_LIVRO).find(x=>s.includes(x));if(kl)return ERROS_PJ_LIVRO[kl];const k2=Object.keys(ERROS_PJ_EXTRA).find(x=>s.includes(x));if(k2)return ERROS_PJ_EXTRA[k2];const k3=Object.keys(ERROS_PJ_NOVOS).find(x=>s.includes(x));if(k3)return ERROS_PJ_NOVOS[k3];return (ctx==='ler'?'Não consegui carregar agora. Confira a internet e tente de novo.':'Não consegui salvar. Confira a internet e tente de novo.')}
 // Converte o lançamento do livro (partidas com d e c) para o formato de pj_lancar: [{conta, d} | {conta, c}] em reais.
 function partidasParaBanco(l){const out=[];for(const p of l.partidas||[]){if(p.d>0)out.push({conta:p.conta,d:Math.round(p.d*100)/100});if(p.c>0)out.push({conta:p.conta,c:Math.round(p.c*100)/100})}return out}
 const primeiroDia=comp=>/^\d{4}-\d{2}$/.test(comp)?comp+'-01':comp;
@@ -233,7 +275,8 @@ function criaDados(sb){
     // ===== 074: livro imutável (duas datas, chave de idempotência, estorno, período fechado com selo) e consultas
     async lancar(emp,l){return ck(await sb.rpc('pj_lancar',{emp,p_data:l.data,p_historico:l.historico,p_partidas:partidasParaBanco(l),p_origem:l.origem||'manual',p_ref:l.ref||null,p_data_caixa:l.dataCaixa||null,p_chave_idem:l.chaveIdem||null}))},
     async estornar(emp,lancamento,data,motivo){return ck(await sb.rpc('pj_estornar',{emp,p_lancamento:lancamento,p_data:data,p_motivo:String(motivo||'')}))},
-    async fecharPeriodo(emp,periodo){return ck(await sb.rpc('pj_fechar_periodo',{emp,p_periodo:primeiroDia(periodo)}))},
+    // 129: mês que ainda não terminou só fecha com motivo (>= 10 letras), que vai para a auditoria
+    async fecharPeriodo(emp,periodo,motivoAntecipado){const m=String(motivoAntecipado||'').trim();return ck(await sb.rpc('pj_fechar_periodo',m?{emp,p_periodo:primeiroDia(periodo),p_motivo_antecipado:m}:{emp,p_periodo:primeiroDia(periodo)}))},
     async reabrirPeriodo(emp,periodo,motivo){await ck(await sb.rpc('pj_reabrir_periodo',{emp,p_periodo:primeiroDia(periodo),p_motivo:String(motivo||'')}));return true},
     async verificarSelo(emp,periodo){return ck(await sb.rpc('pj_verificar_selo',{emp,p_periodo:primeiroDia(periodo)}))},
     async periodosFechados(emp){return ck(await sb.from('pj_periodo_livro').select('periodo,selo,qtd_lancamentos,fechado_em').eq('empresa_id',emp).order('periodo',{ascending:false}))||[]},
@@ -241,6 +284,10 @@ function criaDados(sb){
     async balanceteConfere(emp,de,ate){const r=ck(await sb.rpc('pj_balancete_confere',{emp,p_de:de,p_ate:ate}));return Array.isArray(r)?r[0]||null:r},
     async razao(emp,conta,de,ate){return ck(await sb.rpc('pj_razao',{emp,p_conta:conta,p_de:de,p_ate:ate}))||[]},
     async dre(emp,de,ate){return ck(await sb.rpc('pj_dre',{emp,p_de:de,p_ate:ate}))||[]},          // por COMPETÊNCIA
+    // 128/129: balanço patrimonial e DRE estruturada lidos do livro (a DRE desconta o zeramento do encerramento por padrão)
+    async balanco(emp,ate){return ck(await sb.rpc('pj_balanco',{emp,p_ate:ate}))||[]},
+    async balancoConfere(emp,ate){const r=ck(await sb.rpc('pj_balanco_confere',{emp,p_ate:ate}));return Array.isArray(r)?r[0]||null:r},
+    async dreEstruturada(emp,de,ate){return ck(await sb.rpc('pj_dre_estruturada',{emp,p_de:de,p_ate:ate}))||[]},
     async fluxoCaixa(emp,de,ate){return ck(await sb.rpc('pj_fluxo_caixa',{emp,p_de:de,p_ate:ate}))||[]},   // por data de CAIXA: nunca somar com a DRE
     async auditarLivro(emp){return ck(await sb.rpc('pj_auditar_livro',{emp}))||[]},
     // ===== 083 a 091 (28/11/2026): Simples 2026 e teto do ISS, auditor de notas, folha por rubrica, conciliação, checklist, relatórios, IBS e CBS, anomalias
@@ -303,7 +350,7 @@ function criaDados(sb){
     async aprovarCalculo(id){await ck(await sb.rpc('pj_aprovar_calculo',{p_calculo:id}));return true},
     async pagarCalculo(id,data){await ck(await sb.rpc('pj_pagar_calculo',{p_calculo:id,p_data:data}));return true},
     // ===== 076: importar o extrato OFX no banco novo: hash do arquivo (o mesmo arquivo não entra duas vezes), movimentos pendentes sem repetir os já importados, saldo do banco guardado para conferir com o livro
-    async importarExtrato(emp,contaBancariaId,texto,opts){opts=opts||{};const parse=opts.parse||(typeof parseOFX==='function'?parseOFX:null);if(!parse)throw new Error('leitor de OFX indisponível');const r=parse(texto);
+    async importarExtrato(emp,contaBancariaId,texto,opts){opts=opts||{};const parse=opts.parse||(typeof parseExtrato==='function'?parseExtrato:(typeof parseOFX==='function'?parseOFX:null));if(!parse)throw new Error('leitor de extrato indisponível');const r=parse(texto);
       if(!r.transacoes||!r.transacoes.length)throw new Error((r.erros&&r.erros[0]&&r.erros[0].motivo)||'nenhuma transação encontrada no arquivo');
       const sha=opts.sha256||(async t=>{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join('')});
       const hash=await sha(String(texto)),ds=r.transacoes.map(x=>x.data).sort();

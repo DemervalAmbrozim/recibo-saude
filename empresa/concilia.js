@@ -184,4 +184,49 @@ function confereSaldoManual(balancete,contaCodigo,saldoExtrato){const l=(balance
 function resumo(r){const c={conciliado:0,sugerido:0,pendente:0,duplicado:0,ignorado:0};r.itens.forEach(i=>c[i.status]++);
   const tot=r.itens.length-c.duplicado;return {...c,total:r.itens.length,automatico:tot?Math.round(c.conciliado/tot*1000)/10:0,notasSemBaixa:r.notasSemBaixa.length}}
 
-if(typeof module!=='undefined')module.exports={numeroBR,dataISO,parseOFX,parseCSV,REGRAS,aprende,combinaNotas,combinaNotasComTaxa,adquirenteDe,ADQUIRENTES,classifica,geraLancamentos,geraLiquidacao,geraLiquidacaoCartao,confereSaldo,confereSaldoManual,resumo,norm};
+
+// ===== 04/12/2026: leitores de OFC e de CNAB 240 (Febraban) e sugestão de conciliação extrato x livro.
+// ATENÇÃO: nenhum dos dois leitores foi validado com arquivo REAL de banco (só com fixtures SINTÉTICAS em testes/). A validação real fica para o primeiro arquivo do cliente.
+// OFC (Microsoft Money, antecessor do OFX): mesmas marcas <STMTTRN>/<TRNAMT>/<DTPOSTED>; o saldo vem em <LEDGER><BALAMT>.
+function parseOFC(txt){const t=String(txt);if(!/<OFC>|<ACCTSTMT>|<LEDGER>/i.test(t)&&!/<STMTTRN>/i.test(t))return {transacoes:[],saldoFinal:null,dataSaldo:null,erros:[{linha:0,motivo:'não parece um arquivo OFC (sem <OFC> nem <STMTTRN>)'}]};
+  const r=parseOFX(t);r.transacoes.forEach(x=>{x.origem='ofc'});
+  r.erros=r.erros.map(e=>e.linha===0?{linha:0,motivo:'nenhuma transação encontrada no OFC'}:e);
+  if(r.saldoFinal==null){const lg=t.match(/<LEDGER>[\s\S]*?(?=<\/LEDGER>|<AVAILABLE>|$)/i);if(lg){const tg=n=>{const m=lg[0].match(new RegExp('<'+n+'>\\s*([^<\\r\\n]*)','i'));return m?m[1].trim():''};const s=numeroBR(tg('BALAMT'));if(!isNaN(s)){r.saldoFinal=r2k(s);r.dataSaldo=dataISO(tg('DTASOF'))}}}
+  return r}
+// CNAB 240 Febraban, extrato para conciliação bancária: só o registro tipo 3, segmento E (colunas 1-based): banco 1-3, lote 4-7, tipo 8, sequencial 9-13, segmento 14,
+// complemento 114-133, data contábil 135-142 (DDMMAAAA), data do lançamento 143-150, valor 151-168 (18 dígitos, 2 decimais), D/C 169, histórico 176-200, documento 201-240.
+// NÃO lido de propósito: saldos de header/trailer de lote (posições variam por banco e não temos arquivo real): saldoFinal sai null.
+function parseFebraban240(txt){const erros=[],T=[];const L=String(txt).replace(/^﻿/,'').split(/\r?\n/).filter(l=>l.trim());
+  if(!L.length)return {transacoes:[],saldoFinal:null,dataSaldo:null,erros:[{linha:0,motivo:'arquivo vazio'}]};
+  const col=(l,a,b)=>l.slice(a-1,b);let achouE=false;
+  L.forEach((l,i)=>{const ln=i+1;if(l.length!==240){erros.push({linha:ln,motivo:'linha com '+l.length+' caracteres (CNAB 240 exige 240)',trecho:l.slice(0,60)});return}
+    if(col(l,8,8)!=='3'||col(l,14,14)!=='E')return;achouE=true;
+    const dcl=col(l,143,150),dct=col(l,135,142),dd=s=>/^\d{8}$/.test(s)?dataISO(s.slice(4)+s.slice(2,4)+s.slice(0,2)):null,data=dd(dcl)||dd(dct),dc=col(l,169,169).toUpperCase(),vr=col(l,151,168);
+    if(!dataValida(data)||!/^\d{18}$/.test(vr)||(dc!=='D'&&dc!=='C')){erros.push({linha:ln,motivo:'detalhe E ilegível (data, valor ou D/C inválido)',trecho:l.slice(0,60)});return}
+    const v=+vr/100;if(v===0){erros.push({linha:ln,motivo:'detalhe E com valor zero',trecho:l.slice(0,60)});return}
+    const hist=(col(l,176,200).trim()+' '+col(l,114,133).trim()).replace(/\s+/g,' ').trim(),doc=col(l,201,240).trim(),seq=col(l,9,13);
+    T.push({id:'f240-'+col(l,4,7)+'-'+seq+'-'+(doc||data),data,valor:r2k(dc==='D'?-v:v),descricao:hist||'sem histórico',origem:'febraban240',...(doc?{documento:doc}:{})})});
+  if(!achouE&&!erros.length)erros.push({linha:0,motivo:'nenhum detalhe (registro 3, segmento E) encontrado no CNAB 240'});
+  return {transacoes:T,saldoFinal:null,dataSaldo:null,erros}}
+// Detecta o formato pelo conteúdo: CNAB 240 (linhas de 240 colunas começando por 3 dígitos de banco), OFX/OFC (marcas) ou CSV.
+function parseExtrato(txt){const t=String(txt||'').replace(/^﻿/,'');
+  if(/<OFC>|<ACCTSTMT>/i.test(t)&&!/<OFX>/i.test(t))return parseOFC(t);
+  if(/<STMTTRN>|<OFX>/i.test(t))return parseOFX(t);
+  const L=t.split(/\r?\n/).filter(l=>l.trim());if(L.length&&L[0].length===240&&/^\d{3}/.test(L[0])&&/^\d{3}0000/.test(L[0]))return parseFebraban240(t);
+  return parseCSV(t)}
+// Sugestão de conciliação do extrato contra os lançamentos do livro na conta bancária. NUNCA baixa nada: só propõe; o contador confirma.
+// extrato: [{id,data,valor(+entrada/-saída),descricao}]; livro: [{id,data,valor(+débito/-crédito na conta bancária),historico}]. Valor tem que bater ao centavo; data até tolDias.
+function sugerirConciliacao(extrato,livro,opts){opts=opts||{};const tol=opts.tolDias==null?3:opts.tolDias,dif=(a,b)=>Math.abs((new Date(a+'T12:00:00')-new Date(b+'T12:00:00'))/864e5),cent=x=>Math.round(x*100);
+  const stop=new Set(['DE','DA','DO','DOS','DAS','PIX','TED','DOC','PAGTO','PAGAMENTO','RECEBIDO','RECEBIMENTO','COMPRA','LTDA','ME','EPP','EM','A','O','E']);
+  const toks=s=>new Set(norm(s).split(/[^A-Z0-9]+/).filter(w=>w.length>=3&&!stop.has(w)));
+  const par=[];(extrato||[]).forEach((x,i)=>{const tx=toks(x.descricao);(livro||[]).forEach((l,j)=>{if(cent(x.valor)!==cent(l.valor))return;const d=dif(x.data,l.data);if(d>tol)return;
+    const tl=toks(l.historico);let comum=0;tx.forEach(w=>{if(tl.has(w))comum++});const jac=tx.size&&tl.size?comum/Math.max(tx.size,tl.size):0;
+    const score=Math.round((60-d*(40/(tol+1))+jac*40)*10)/10;par.push({i,j,score,dias:d,hist:Math.round(jac*100)/100})})});
+  par.sort((a,b)=>b.score-a.score||a.i-b.i||a.j-b.j);
+  const usaE=new Set(),usaL=new Set(),sug=[];
+  for(const p of par){if(usaE.has(p.i)||usaL.has(p.j))continue;usaE.add(p.i);usaL.add(p.j);
+    const rivais=par.filter(q=>(q.i===p.i&&q.j!==p.j||q.j===p.j&&q.i!==p.i)&&q.score===p.score).length;
+    const x=extrato[p.i],l=livro[p.j],motivos=['valor igual',p.dias===0?'mesma data':'data a '+p.dias+' dia(s)'];if(p.hist>0)motivos.push('histórico parecido ('+Math.round(p.hist*100)+'%)');
+    sug.push({transacaoId:x.id,lancamentoId:l.id,score:p.score,dias:p.dias,confianca:rivais?'ambigua':(p.dias===0&&p.hist>=0.3)||p.hist>=0.5?'alta':'media',motivos,confirmar:true})}
+  return {sugestoes:sug,extratoSemPar:(extrato||[]).filter((_,i)=>!usaE.has(i)).map(x=>x.id),livroSemExtrato:(livro||[]).filter((_,j)=>!usaL.has(j)).map(l=>l.id)}}
+if(typeof module!=='undefined')module.exports={numeroBR,dataISO,parseOFX,parseOFC,parseFebraban240,parseExtrato,sugerirConciliacao,parseCSV,REGRAS,aprende,combinaNotas,combinaNotasComTaxa,adquirenteDe,ADQUIRENTES,classifica,geraLancamentos,geraLiquidacao,geraLiquidacaoCartao,confereSaldo,confereSaldoManual,resumo,norm};

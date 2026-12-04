@@ -110,8 +110,11 @@ function importaUm(c,d,txt){const X=window.NfseXml,meu=B.soDig(c.cnpj);
   const lst=tomada?d.fornecedores:d.clientes,doc=tomada?t.nota.fornecedor_cnpj:(n.tomador_cnpj||'');let pe=doc?lst.find(x=>B.soDig(x.doc)===doc):null;
   if(!pe){pe=lst.find(x=>!doc&&x.nome==='Pessoa física (não identificada)');if(!pe){pe={id:'p'+d.seq++,doc,nome:tomada?t.nota.fornecedor_nome:doc?'Cliente '+B.fmtDoc(doc):'Pessoa física (não identificada)'};lst.push(pe)}}
   const tm=tomada?'entrada':'servico';if(d.notas.some(x=>x.mov===tm&&x.num===n.numero&&x.serie===n.serie&&x.parte===pe.id))return 'já estava lançada';
-  d.notas.push({id:'n'+d.seq++,mov:tm,num:n.numero,serie:n.serie,data:n.data_emissao,comp:m,parte:pe.id,valor:n.valor_total,acum:tomada?'E1':d.param.acum,issRet:!tomada&&r.issRetido,cancel:false,pago:'',chave:n.chave_acesso||''});
-  return (tomada?'entrada':'serviço prestado')+' '+n.numero+' de '+MM(m)+', '+R(n.valor_total)+(tomada?' (confira o acumulador)':'')+(r.alertas.length?' · '+r.alertas.join('; '):'')}
+  const nt={id:'n'+d.seq++,mov:tm,num:n.numero,serie:n.serie,data:n.data_emissao,comp:m,parte:pe.id,valor:n.valor_total,acum:tomada?'E1':d.param.acum,issRet:!tomada&&r.issRetido,cancel:false,pago:'',chave:n.chave_acesso||''};
+  // nota tomada: guarda o que o fornecedor destacou como retenção (R$), para a EFD-Reinf e a conferência; nada é recalculado nem inventado (valor ausente no XML = 0)
+  if(tomada){const k=t.nota;nt.ret={irrf:k.ret_irrf||0,csll:k.ret_csll||0,pis:k.ret_pis||0,cofins:k.ret_cofins||0,inss:k.ret_inss||0,issRetido:!!k.iss_retido}}
+  d.notas.push(nt);
+  return (tomada?'entrada':'serviço prestado')+' '+n.numero+' de '+MM(m)+', '+R(n.valor_total)+(tomada?' (confira o acumulador)'+(nt.ret&&(nt.ret.irrf||nt.ret.csll||nt.ret.pis||nt.ret.cofins||nt.ret.inss)?' · retenções guardadas: '+[['IRRF',nt.ret.irrf],['CSLL',nt.ret.csll],['PIS',nt.ret.pis],['Cofins',nt.ret.cofins],['INSS',nt.ret.inss]].filter(x=>x[1]).map(x=>x[0]+' '+R(x[1])).join(', '):''):'')+(r.alertas.length?' · '+r.alertas.join('; '):'')}
 // Reforma tributária do consumo: o que foi lido na fonte e um comparativo com os números da própria empresa. Alíquotas CBS/IBS são digitadas por quem simula.
 // Enquadramento do ISS fixo (03/12/2026). Não calcula o valor: ele é da lei do município. Fontes: LC 123 art. 13 VIII, art. 18 §§18, 18-A, 19 e 22-A (projeto/contabilidade-pj-conferencia-oficial-2026-11-16.md, item 25).
 function issFixo(c,S){const s=S.sel.iss||{};let h='<h2>Enquadramento do ISS fixo</h2>'+cab(c)+'<p class="sub">No Simples Nacional o ISS é parte do DAS (LC 123, art. 13, VIII). O valor fixo só existe nas hipóteses abaixo e o valor é o da lei do município. Esta tela diz se há caminho e o que perguntar; não calcula o valor.</p>'

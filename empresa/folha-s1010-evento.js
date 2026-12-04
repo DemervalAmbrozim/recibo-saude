@@ -73,6 +73,7 @@
     if(nat===9253&&fg!=='31')erros.push('com natRubr 9253 o codIncFGTS é obrigatório e exclusivamente 31');
     if(fg==='31'&&nat!==9253)erros.push('codIncFGTS 31 (eConsignado) só vale com natRubr 9253');
     if(d.observacao&&String(d.observacao).length>255)erros.push('observacao: até 255 caracteres');
+    if(tp===4&&!String(d.observacao||'').trim())erros.push('observacao: obrigatória quando tpRubr = 4 (informativa dedutora), conforme o XSD de 23/11/2026 (evtTabRubrica)');
     if(erros.length)return{ok:false,erros};
     const ev={ideEvento:{tpAmb:+d.tpAmb,procEmi:1,verProc:'lado-a-lado-previa'},ideEmpregador:{tpInsc:+e.tpInsc,nrInsc:ni},
       infoRubrica:{inclusao:{ideRubrica:{codRubr:cr,ideTabRubr:tb,iniValid:d.iniValid,...(d.fimValid?{fimValid:d.fimValid}:{})},

@@ -12,7 +12,27 @@ if(typeof window!=='undefined')window.TABELAS_FOLHA=TABELAS_FOLHA;
 
 // Registra a tabela de um ano com os parâmetros legais do banco (pj_parametro_legal). Recusa tabela incompleta.
 function registraTabelaFolha(ano,t){const ok=t&&[t.sm,t.teto,t.depIR,t.sfLimite,t.sfCota,t.vtPct,t.fgts].every(x=>typeof x==='number'&&isFinite(x))&&Array.isArray(t.inss)&&t.inss.length>=2&&t.inss.every(f=>f.length===2&&isFinite(f[0])&&isFinite(f[1]));if(!ok)throw new Error('tabela da folha inválida para '+ano);TABELAS_FOLHA[ano]=t}
-function tabelaFolha(ano){const t=TABELAS_FOLHA[ano];if(!t)throw new Error('Tabela da folha de '+ano+' não cadastrada: cadastre em TABELAS_FOLHA antes de calcular');return t}
+// Virada de ano (04/12/2026): a Portaria de 2027 (INSS, teto, salário-família) e o salário mínimo de 2027 ainda NÃO foram lidos de fonte oficial; nenhum valor é inventado aqui.
+// Quando saírem: cadastraTabelaFolha(2027,{sm,teto,inss,depIR,sfLimite,sfCota,vtPct,fgts,fonte,conferido}). Antes disso a folha de 2027 falha com mensagem clara. IRRF mensal e redução da Lei 15.270 vêm de regras.js (não dependem desta tabela): conferir lá a tabela de 2027.
+function validaTabelaFolha(t){const erros=[];
+  if(!t||typeof t!=='object')return {ok:false,erros:['tabela ausente']};
+  for(const k of['sm','teto','depIR','sfLimite','sfCota','vtPct','fgts'])if(!(typeof t[k]==='number'&&isFinite(t[k])&&t[k]>0))erros.push('campo '+k+' ausente ou não numérico positivo');
+  if(!Array.isArray(t.inss)||t.inss.length<2||!t.inss.every(f=>Array.isArray(f)&&f.length===2&&isFinite(f[0])&&isFinite(f[1])&&f[0]>0&&f[1]>0&&f[1]<1))erros.push('faixas do INSS inválidas: use [[limite, alíquota decimal], ...] com pelo mínimo 2 faixas');
+  else{for(let i=1;i<t.inss.length;i++)if(!(t.inss[i][0]>t.inss[i-1][0]))erros.push('faixas do INSS devem ter limites crescentes');
+    for(let i=1;i<t.inss.length;i++)if(!(t.inss[i][1]>=t.inss[i-1][1]))erros.push('alíquotas do INSS devem ser crescentes (progressivas)');
+    if(isFinite(t.teto)&&t.inss[t.inss.length-1][0]!==t.teto)erros.push('o limite da última faixa do INSS deve ser igual ao teto');
+    if(isFinite(t.sm)&&t.inss[0][0]!==t.sm)erros.push('o limite da 1ª faixa do INSS deve ser igual ao salário mínimo')}
+  if(isFinite(t.sm)&&isFinite(t.teto)&&!(t.sm<=t.teto))erros.push('salário mínimo maior que o teto do INSS');
+  if(isFinite(t.fgts)&&t.fgts>=1)erros.push('alíquota do FGTS deve ser decimal (0,08)');
+  if(!t.teste){if(!t.fonte||String(t.fonte).trim().length<10)erros.push('fonte oficial obrigatória (portaria e data); só tabela marcada como teste:true dispensa');if(!t.conferido||String(t.conferido).trim().length<10)erros.push('informe quem/quando conferiu no texto oficial (campo conferido)')}
+  let contribMax=null;if(!erros.length){let tot=0,ant=0;for(const [lim,al] of t.inss){tot+=(lim-ant)*al;ant=lim}contribMax=r2f(tot)}
+  return {ok:!erros.length,erros,contribuicaoMaxima:contribMax}}
+function cadastraTabelaFolha(ano,t){const a=+ano;if(!Number.isInteger(a)||a<2026||a>2100)throw new Error('ano inválido para a tabela da folha: '+ano);
+  if(TABELAS_FOLHA[a]&&!TABELAS_FOLHA[a].teste&&!(t&&t.teste))throw new Error('a tabela de '+a+' já está cadastrada; não é sobrescrita (corrija no código com a fonte)');
+  const v=validaTabelaFolha(t);if(!v.ok)throw new Error('tabela da folha de '+a+' recusada: '+v.erros.join('; '));
+  TABELAS_FOLHA[a]=t;return {ok:true,ano:a,contribuicaoMaxima:v.contribuicaoMaxima,teste:!!t.teste}}
+function anosSemTabela(anoAtual){const mx=Math.max(...Object.keys(TABELAS_FOLHA).filter(k=>!TABELAS_FOLHA[k].teste).map(Number));const falta=[];for(let a=mx+1;a<=anoAtual;a++)falta.push(a);return falta}
+function tabelaFolha(ano){const t=TABELAS_FOLHA[ano];if(!t)throw new Error('Tabela da folha de '+ano+' ainda não cadastrada: aguarde a Portaria oficial e cadastre com cadastraTabelaFolha('+ano+', {...}) antes de calcular');return t}
 
 // Modo do arredondamento do INSS (21/11/2026): 'total' = soma as faixas e arredonda no fim; 'truncado' = trunca cada faixa em centavos (como o eSocial S-5001, leitura de 17/11).
 // O Daniel decide na 1ª folha-sombra; trocar aqui (ou na tela da folha em lote) vale para folha, férias, 13º e rescisão. Padrão: 'total' (não muda nenhum número já conferido).
@@ -29,6 +49,23 @@ function inssFolhaTruncado(base,ano){const t=tabelaFolha(ano);let tot=0,ant=0;fo
 function calculaProLabore(socio,ano=2026){const T=tabelaFolha(ano),P=+socio.proLabore;if(!(P>0))return {ok:false,erros:['pró-labore inválido']};
   const inss=r2f(.11*Math.min(P,T.teto)),irrf=r2f(carneLeao(P,inss+(socio.dependentes||0)*T.depIR).devido);
   return {ok:true,bruto:r2f(P),inss,irrf,fgts:0,liquido:r2f(P-inss-irrf),categoriaESocial:723,naturezaRubrica:'3508',codReceitaIRRF:'056107',aviso:'Estimativa; o contador confere. Pró-labore não paga FGTS; INSS limitado ao teto.'}}
+// Custo patronal por regime (04/12/2026). Só o que o projeto já documenta (dctfweb-conferencia.js: Lei 8.212 art. 22 I, II e III; MOS S-5011): patronal 20% sobre a remuneração; GILRAT = RAT (1, 2 ou 3%) x FAP; terceiros por código, NÃO há terceiros no Anexo IV (analogia do MOS, [a conferir com o contador]).
+// Simples Anexos I, II, III e V: a CPP está dentro do DAS, então patronal, RAT e terceiros = 0 aqui. Regimes: 'simples_anexos_i_ii_iii_v' | 'simples_anexo_iv' | 'demais' (Lucro Presumido/Real e outros).
+// Parâmetro vazio (rat, fap, terceiros) NÃO é chutado: o item fica null e o resultado sai completo:false com aviso "a conferir com o contador". Não cobre CPRB (Lei 12.546), entidades isentas, cooperativas nem doméstico.
+const REGIMES_PATRONAL=['simples_anexos_i_ii_iii_v','simples_anexo_iv','demais'];
+function custoPatronal(base,p={}){const b=+base,avisos=[],CONF='a conferir com o contador';
+  if(!(b>=0))return {ok:false,erros:['base do patronal inválida']};
+  if(!p||!REGIMES_PATRONAL.includes(p.regime))return {ok:false,erros:['regime do patronal obrigatório: '+REGIMES_PATRONAL.join(', ')]};
+  if(p.regime==='simples_anexos_i_ii_iii_v')return {ok:true,regime:p.regime,base:r2f(b),patronal:0,rat:0,terceiros:0,total:0,completo:true,avisos:['Simples Anexos I, II, III e V: a contribuição patronal está dentro do DAS (LC 123, art. 13 §1º, VI e §3º: [conferir no texto oficial]); nada a somar fora do DAS.']};
+  const al=p.aliquotaPatronal!=null?+p.aliquotaPatronal:20;
+  const patronal=r2f(b*al/100);let rat=null,terc=null,completo=true;
+  if(p.rat!=null&&p.fap!=null&&[1,2,3].includes(+p.rat)&&+p.fap>0)rat=r2f(b*(+p.rat)/100*(+p.fap));
+  else{completo=false;avisos.push('RAT x FAP: informe rat (1, 2 ou 3, pelo CNAE) e fap (multiplicador da empresa); sem isso fica null ('+CONF+').')}
+  if(p.regime==='simples_anexo_iv'){terc=0;avisos.push('Anexo IV: sem terceiros (analogia do MOS aplicada no projeto, '+CONF+').')}
+  else if(Array.isArray(p.terceiros)&&p.terceiros.every(t=>t&&+t.aliquota>=0&&isFinite(+t.aliquota))){terc=r2f(p.terceiros.reduce((s,t)=>s+b*(+t.aliquota)/100,0))}
+  else{completo=false;avisos.push('Terceiros: informe terceiros [{cr, aliquota}] pelo FPAS da empresa; alíquotas não lidas aqui, fica null ('+CONF+').')}
+  const total=r2f(patronal+(rat||0)+(terc||0));
+  return {ok:true,regime:p.regime,base:r2f(b),aliquotaPatronal:al,patronal,rat,terceiros:terc,total,completo,avisos}}
 function calculaFolha(emp,mov={},ano=2026){
   const T=tabelaFolha(ano),erros=[];
   const S=+emp.salario,div=emp.divisor||220;
@@ -85,8 +122,10 @@ function calculaFolha(emp,mov={},ano=2026){
   const fgtsExtra=r2f(+m.fgtsExtra||0),baseF=r2f(baseFGTS+feriasBase+fgtsExtra),fgts=MODO_INSS==='truncado'?Math.floor(baseF*fgtsAl*100+1e-6)/100:r2f(baseF*fgtsAl); // no modo que corta os centavos (eSocial), o FGTS também é cortado
   const prov=baseFGTS/12+baseFGTS/12*4/3,custo=r2f(bruto+sf+fgts+prov+fgtsAl*prov+Math.max(0,(+emp.vtCusto||0)-vtDesc));
   if(liquido<0)return {ok:false,erros:['líquido negativo: descontos maiores que os proventos; revisar os lançamentos']};
-  return {ok:true,ano,fgtsExtra,fatorHE:fHE,proventos:P,descontos:D,bruto,baseINSS:baseTot,baseIRRF:baseINSS,baseFGTS:baseF,feriasBase,inssFerias:fer?Math.min(feriasInss,inssTot):0,inss,inssOutroVinculo,irrf:ir,fgts,vt:vtDesc,salarioFamilia:sf,totalProventos:totP,totalDescontos:totD,liquido,valorHora:r2f(vhS),valorHoraBase:r2f(vh),custoMensal:custo,
-    aviso:'Estimativa: o contador responsável confere a folha antes de qualquer pagamento ou envio ao eSocial.'}}
+  let patronal=null;if(emp.patronal){patronal=custoPatronal(baseTot,emp.patronal);if(!patronal.ok)return {ok:false,erros:patronal.erros}}
+  const avisoTab=T.teste?' ATENÇÃO: tabela de '+ano+' é de TESTE (valores fictícios), não vale para folha real.':'';
+  return {ok:true,ano,tabelaDeTeste:!!T.teste,patronal,custoMensalComPatronal:patronal?r2f(custo+patronal.total):null,fgtsExtra,fatorHE:fHE,proventos:P,descontos:D,bruto,baseINSS:baseTot,baseIRRF:baseINSS,baseFGTS:baseF,feriasBase,inssFerias:fer?Math.min(feriasInss,inssTot):0,inss,inssOutroVinculo,irrf:ir,fgts,vt:vtDesc,salarioFamilia:sf,totalProventos:totP,totalDescontos:totD,liquido,valorHora:r2f(vhS),valorHoraBase:r2f(vh),custoMensal:custo,
+    aviso:'Estimativa: o contador responsável confere a folha antes de qualquer pagamento ou envio ao eSocial.'+avisoTab+(patronal&&!patronal.completo?' Custo patronal incompleto (parâmetros vazios): a conferir com o contador.':'')}}
 
 const esc2=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const brl=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
@@ -144,6 +183,22 @@ function calculaFerias(emp,o={},ano=2026){const T=tabelaFolha(ano),erros=[];
 
 // IRRF do 13º: cálculo separado do salário, tributação exclusiva na fonte. Sem desconto simplificado por padrão [conferir se a Receita o admite no 13º];
 // a redução da Lei 15.270 vale também para o 13º (fonte secundária; mesma fórmula do mensal: até R$ 5.000 zera, entre 5.000 e 7.350 reduz).
+// Férias vencidas e dobra (CLT art. 137, 04/12/2026): a empresa tem 12 meses depois do período aquisitivo (período concessivo) para CONCEDER as férias; passado o prazo sem gozo, paga em dobro. Súmula 450 do TST: a dobra inclui o 1/3 constitucional [conferir com o contador/advogado].
+// o: {periodoAquisitivoInicio (aaaa-mm-dd, normalmente a admissão ou o último aniversário), referencia (data do cálculo ou da saída), gozadas (bool: já concedidas no prazo), diasDireito (padrão 30; use direitoFerias(faltas)), mediaVariaveis}
+function calculaFeriasEmDobro(emp,o={}){const erros=[],S=+emp.salario;
+  if(!(S>0))erros.push('salário inválido');
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(o.periodoAquisitivoInicio||'')||!/^\d{4}-\d{2}-\d{2}$/.test(o.referencia||''))erros.push('periodoAquisitivoInicio e referencia são obrigatórios (AAAA-MM-DD)');
+  const dias=o.diasDireito!=null?+o.diasDireito:30;if(!(dias>=0&&dias<=30))erros.push('dias de direito entre 0 e 30');
+  if(erros.length)return {ok:false,erros};
+  const ini=parseIsoR(o.periodoAquisitivoInicio),fimAq=new Date(addMeses(ini,12).getTime()-86400000),fimCo=new Date(addMeses(fimAq,12).getTime()),ref=parseIsoR(o.referencia);
+  const aquisitivoCompleto=ref>fimAq,vencida=aquisitivoCompleto&&!o.gozadas,emDobro=vencida&&ref>fimCo;
+  const base=S+(+o.mediaVariaveis||0),simples=r2f(base/30*dias*4/3),porPeriodo=r2f(base/30*dias),terco=r2f(porPeriodo/3);
+  const dobra=emDobro?simples:0;
+  return {ok:true,fimAquisitivo:isoR(fimAq),fimConcessivo:isoR(fimCo),aquisitivoCompleto,vencida,emDobro,
+    diasParaVencerConcessivo:vencida&&!emDobro?diasEntre(ref,fimCo):0,
+    ferias:porPeriodo,tercoConstitucional:terco,valorSimples:simples,adicionalDobra:dobra,total:r2f(simples+dobra),
+    alertas:[...(emDobro?['férias vencidas fora do período concessivo (em '+o.referencia+'; prazo terminou em '+isoR(fimCo)+'): pagamento em DOBRO (art. 137), inclui o 1/3 (Súmula 450 do TST); o contador/advogado confere']:[]),...(vencida&&!emDobro?['férias vencidas ainda dentro do período concessivo: conceder até '+isoR(fimCo)+' para evitar a dobra']:[])],
+    aviso:'Estimativa; o contador confere. Dobra sobre férias não gozadas na época própria, sem abono; férias gozadas fora do prazo (parte dentro e parte fora) devem ser conferidas dia a dia.'}}
 function irrf13(rend,inss,dependentes,T,{simplificado=false,reducao=true,extra=0}={}){const ded=inss+dependentes*T.depIR+extra,d=simplificado?Math.max(ded,SIMPL):ded,base=Math.max(0,rend-d);
   const [,al,pd]=TAB.find(f=>base<=f[0]),bruto=Math.max(0,base*al-pd);
   const red=!reducao?0:rend<=LIM?Math.min(bruto,RED_TETO):rend<=LIM2?Math.max(0,RED_A-RED_B*rend):0;
@@ -167,7 +222,9 @@ function calculaDecimoTerceiro(emp,o={},ano=2026){const T=tabelaFolha(ano),erros
 // Lei 12.506/2011 (aviso proporcional: 30 dias + 3 por ano completo, máximo 90); Lei 8.036/1990 (FGTS, multa de 40%, 20% no acordo); Súmulas 305 e 261 do TST.
 // Incidências adotadas: saldo de salário e 13º proporcional pagam INSS e IRRF (o 13º em separado); aviso indenizado, férias indenizadas e 1/3 não pagam INSS nem IRRF; FGTS incide sobre saldo, 13º e aviso indenizado, não sobre férias indenizadas.
 // ESTIMATIVA: rescisão é onde o passivo trabalhista nasce; o contador confere cada uma e o advogado trabalhista revisa as primeiras.
-const TIPOS_RESCISAO=['sem_justa_causa','pedido_demissao','justa_causa','acordo','termino_contrato'];
+const TIPOS_RESCISAO=['sem_justa_causa','pedido_demissao','justa_causa','acordo','termino_contrato','indireta','falecimento'];
+// Estabilidades provisórias reconhecidas (lista curta; cada uma com a fonte a conferir). A dispensa sem justa causa dentro do período é ilegal: reintegração ou indenização substitutiva.
+const ESTABILIDADES={gestante:'ADCT art. 10, II, b (da confirmação da gravidez até 5 meses após o parto)',cipa:'CLT art. 165 e ADCT art. 10, II, a (membro eleito da CIPA, até 1 ano após o mandato)',acidente:'Lei 8.213/91 art. 118 (12 meses após a alta do auxílio por acidente)',dirigente_sindical:'CLT art. 543 §3º (candidatura até 1 ano após o mandato; exige inquérito para justa causa)',outra:'estabilidade prevista em convenção/lei: informar a fonte em estabilidade.fonte'};
 const parseIsoR=s=>{const [a,m,d]=String(s).split('-').map(Number);return new Date(Date.UTC(a,m-1,d))};
 const isoR=d=>d.toISOString().slice(0,10);
 const diasEntre=(a,b)=>Math.round((b-a)/86400000);
@@ -195,18 +252,21 @@ function calculaRescisao(emp,o={},ano){
   const sg=+(o.saldoFgts||0),venc=Math.max(0,Math.floor(+(o.periodosVencidos||0)));
   if(sg<0)erros.push('saldo do FGTS inválido');
   if(erros.length)return {ok:false,erros};
-  const anos=anosCompletos(o.admissao,o.saida),jc=tipo==='justa_causa',tem13=!jc,temProp=!jc;
+  const anos=anosCompletos(o.admissao,o.saida),jc=tipo==='justa_causa',tem13=!jc,temProp=!jc,sjc=tipo==='sem_justa_causa'||tipo==='indireta',fal=tipo==='falecimento';
+  const pDobra=Math.max(0,Math.floor(+(o.periodosEmDobro||0)));if(pDobra>venc)erros.push('períodos em dobro ('+pDobra+') não podem passar dos períodos vencidos ('+venc+')');
+  const est=o.estabilidade||null;if(est&&(!Object.keys(ESTABILIDADES).includes(est.tipo)||!/^\d{4}-\d{2}-\d{2}$/.test(est.ate||'')))erros.push('estabilidade: informe tipo ('+Object.keys(ESTABILIDADES).join(', ')+') e ate (AAAA-MM-DD)');
+  if(erros.length)return {ok:false,erros};
   // aviso prévio
   let avisoDias=0,avisoValor=0,avisoDesconto=0,projDias=0;const nota=[];
-  if(tipo==='sem_justa_causa'||tipo==='acordo'){const dias=Math.min(90,30+3*anos);
+  if(sjc||tipo==='acordo'){const dias=Math.min(90,30+3*anos);
     if(o.avisoIndenizado){avisoDias=tipo==='acordo'?dias/2:dias;avisoValor=base/30*avisoDias;projDias=avisoDias;if(tipo==='acordo')nota.push('acordo: aviso indenizado pela metade; a projeção para 13º e férias foi limitada à metade [conferir]')}
     else nota.push('aviso trabalhado: o contrato termina no fim do aviso; informe a data de saída final')}
   if(tipo==='pedido_demissao'&&!o.avisoTrabalhado&&!o.dispensaAviso){avisoDesconto=S;nota.push('pedido de demissão sem cumprir o aviso: desconto de 30 dias, salvo dispensa do empregador')}
   nota.push('eSocial: enviar o S-2299 em até 10 dias a contar do desligamento, sem contar o dia do desligamento; se cair em dia não útil, antecipar (MOS S-1.3, lido 27/11). Exceção: transferência ou mudança de CPF, até o dia 15 do mês seguinte. Pagamento das verbas e comunicação da extinção: até 10 dias do término do contrato (CLT art. 477 §6º)');
-  if(tipo==='sem_justa_causa'||tipo==='acordo')nota.push('Nota Orientativa FGTS Digital 13/2026 (lida; revoga a 11/2025): desligamento em dezembro ou janeiro: o FGTS do 13º vence junto com a rescisão (10 dias), e o FGTS Digital antecipa sozinho desde 28/10/2026, sem ajustar a folha anual. Se o 13º adiantado passou do proporcional e o excedente é descontado de verba mensal, a rubrica de desconto deve usar codIncFGTS 11 (não 12), senão o FGTS da folha mensal é cobrado a mais');
-  if(tipo==='sem_justa_causa'||tipo==='acordo')nota.push('FGTS rescisório (Manual FGTS Digital v1.60 de 05/05/2026, lido): a guia rescisória é gerada no FGTS Digital (substitui a GRRF desde 01/03/2024) e vence 10 dias após a data do desligamento, antecipada se cair em dia não útil; cobre o FGTS do mês da rescisão, 13º proporcional, aviso indenizado e a multa (40% ou 20%). Doméstico e MEI seguem outro caminho (DAE/guia própria)');
-  if(tipo==='sem_justa_causa')nota.push('seguro-desemprego (Res. Codefat 957/2022, texto lido 27/11): na dispensa sem justa causa o empregador transmite os dados no portal empregador web (certificado digital ICP-Brasil, art. 40 §1º) e entrega ao trabalhador o formulário do requerimento (§3º); o trabalhador requer do 7º ao 120º dia após a dispensa (art. 41; doméstico: 7 a 90 dias, art. 46). Confirme se norma posterior alterou o canal. [CONFERIR COM O CONTADOR]');
-  if(tipo==='sem_justa_causa')nota.push('multa de 40% sobre todos os depósitos do contrato, atualizados (Lei 8.036 art. 18 §1º, texto lido no Planalto 27/11); culpa recíproca ou força maior reconhecida pela Justiça do Trabalho: 20% (§2º), caso fora desta conta');
+  if(sjc||tipo==='acordo')nota.push('Nota Orientativa FGTS Digital 13/2026 (lida; revoga a 11/2025): desligamento em dezembro ou janeiro: o FGTS do 13º vence junto com a rescisão (10 dias), e o FGTS Digital antecipa sozinho desde 28/10/2026, sem ajustar a folha anual. Se o 13º adiantado passou do proporcional e o excedente é descontado de verba mensal, a rubrica de desconto deve usar codIncFGTS 11 (não 12), senão o FGTS da folha mensal é cobrado a mais');
+  if(sjc||tipo==='acordo')nota.push('FGTS rescisório (Manual FGTS Digital v1.60 de 05/05/2026, lido): a guia rescisória é gerada no FGTS Digital (substitui a GRRF desde 01/03/2024) e vence 10 dias após a data do desligamento, antecipada se cair em dia não útil; cobre o FGTS do mês da rescisão, 13º proporcional, aviso indenizado e a multa (40% ou 20%). Doméstico e MEI seguem outro caminho (DAE/guia própria)');
+  if(sjc)nota.push('seguro-desemprego (Res. Codefat 957/2022, texto lido 27/11): na dispensa sem justa causa o empregador transmite os dados no portal empregador web (certificado digital ICP-Brasil, art. 40 §1º) e entrega ao trabalhador o formulário do requerimento (§3º); o trabalhador requer do 7º ao 120º dia após a dispensa (art. 41; doméstico: 7 a 90 dias, art. 46). Confirme se norma posterior alterou o canal. [CONFERIR COM O CONTADOR]');
+  if(sjc)nota.push('multa de 40% sobre todos os depósitos do contrato, atualizados (Lei 8.036 art. 18 §1º, texto lido no Planalto 27/11); culpa recíproca ou força maior reconhecida pela Justiça do Trabalho: 20% (§2º), caso fora desta conta');
   if(tipo==='termino_contrato')nota.push('contrato por prazo: sem aviso nem multa do FGTS; se a empresa encerrar antes do prazo, há indenização do art. 479 da CLT (fora desta conta)');
   const fim=projDias?isoR(new Date(parseIsoR(o.saida).getTime()+projDias*86400000)):o.saida;
   // verbas
@@ -219,9 +279,11 @@ function calculaRescisao(emp,o={},ano){
   add(P,'R01','Saldo de salário',Math.min(30,diasSaldo)+' dias',saldo,{inss:true,irrf:true,fgts:true});
   add(P,'R02','Aviso prévio indenizado',avisoDias+' dias',avisoValor,{inss:false,irrf:false,fgts:true});
   add(P,'R03','13º salário proporcional',avos13+'/12',v13,{inss:true,irrf:true,fgts:true,separado13:true});
-  add(P,'R04','Férias vencidas',venc+' período(s)',feriasVenc,{inss:false,irrf:false,fgts:false});
-  add(P,'R05','1/3 sobre férias vencidas',' ',tercoVenc,{inss:false,irrf:false,fgts:false});
-  add(P,'R06','Férias proporcionais',avosF+'/12',feriasProp,{inss:false,irrf:false,fgts:false});
+  // dobra (art. 137): o período em dobro soma mais uma vez as férias e o 1/3 dentro de R04/R05 (sem código novo: o catálogo do S-1010 só conhece R04 e R05)
+  const dobraV=r2f((feriasVenc+tercoVenc)/Math.max(1,venc)*pDobra);
+  add(P,'R04','Férias vencidas'+(pDobra?' (com '+pDobra+' em dobro, art. 137)':''),venc+' período(s)'+(pDobra?', '+pDobra+' em dobro':''),feriasVenc+(venc?feriasVenc/venc*pDobra:0),{inss:false,irrf:false,fgts:false});
+  add(P,'R05','1/3 sobre férias vencidas'+(pDobra?' (dobrado, Súmula 450 TST)':''),' ',tercoVenc+(venc?tercoVenc/venc*pDobra:0),{inss:false,irrf:false,fgts:false});
+    add(P,'R06','Férias proporcionais',avosF+'/12',feriasProp,{inss:false,irrf:false,fgts:false});
   add(P,'R07','1/3 sobre férias proporcionais',' ',tercoProp,{inss:false,irrf:false,fgts:false});
   // banco de horas na saída (CLT art. 59 §3º): crédito não compensado é pago como hora extra de 50%, sobre o salário da rescisão; saldo negativo NÃO é descontado aqui (o limite do desconto na rescisão não foi conferido) e vira alerta
   const bMin=+o.saldoBancoMin||0,hBanco=bMin>0?r2f(bMin/60*(S/(+emp.divisor||220))*1.5):0;
@@ -237,21 +299,30 @@ function calculaRescisao(emp,o={},ano){
   if(liquido<0)return {ok:false,erros:['líquido negativo: os descontos passam das verbas; revisar (aviso não cumprido e adiantamentos)']};
   // FGTS: depósito sobre as verbas que incidem; multa e saque pelo saldo
   const baseFgts=saldo+avisoValor+v13+hBanco,dep=r2f(baseFgts*(emp.fgtsAliq!=null?+emp.fgtsAliq:T.fgts));
-  const multaPct=tipo==='sem_justa_causa'?.4:tipo==='acordo'?.2:0,saqPct=tipo==='sem_justa_causa'||tipo==='termino_contrato'?1:tipo==='acordo'?.8:0;
+  const multaPct=sjc?.4:tipo==='acordo'?.2:0,saqPct=sjc||tipo==='termino_contrato'||fal?1:tipo==='acordo'?.8:0;
   const multa=r2f((sg+dep)*multaPct);
   // prazo: 10 dias da comunicação do aviso indenizado, da saída (aviso trabalhado) ou do término do contrato (CLT art. 477 §6º)
   const vencimento=isoR(new Date(parseIsoR(o.saida).getTime()+10*86400000));
   const alertas=[];if(venc>1)alertas.push('mais de um período de férias vencido: pode haver pagamento em dobro (CLT art. 137); o contador confere');
   if(fim.slice(0,4)>o.saida.slice(0,4)&&avisoDias>0){const fd=parseIsoR(fim),jan=fd.getUTCMonth()===0?fd.getUTCDate():31;if(jan>=15)alertas.push('o aviso prévio indenizado projeta o contrato até '+fim.split('-').reverse().join('/')+', com '+jan+' dias em janeiro: pela Súmula 371 do TST pode caber mais 1/12 de 13º do ano seguinte, que NÃO está nesta conta; o contador confere')}
   if(bMin<0)alertas.push('o banco de horas está NEGATIVO em '+(-bMin/60).toLocaleString('pt-BR',{maximumFractionDigits:2})+' h: este cálculo não desconta nada; o desconto na rescisão exige previsão no acordo e tem limite, o contador decide');
+  if(tipo==='indireta')alertas.push('rescisão INDIRETA (CLT art. 483): só vale se reconhecida pela Justiça do Trabalho (ou aceita pela empresa); as verbas são as da dispensa sem justa causa (aviso, multa de 40%, saque do FGTS, seguro-desemprego), com o prazo e a prova a cargo do advogado trabalhista. Não use sem o advogado [CONFERIR]');
+  if(fal){alertas.push('FALECIMENTO do empregado: sem aviso prévio e sem multa de 40% (entendimento majoritário, conferir com o advogado); saldo, 13º, férias vencidas e proporcionais com 1/3 e FGTS são pagos aos dependentes habilitados na Previdência (Lei 6.858/1980); sem dependentes, aos sucessores por alvará. Comprovar a certidão de óbito; o IRRF das verbas pagas ao espólio/dependentes e o eSocial (S-2299, motivo 09) [CONFERIR COM O CONTADOR]');if(o.avisoIndenizado)alertas.push('falecimento: avisoIndenizado foi ignorado, não há aviso prévio na morte do empregado')}
+  if(pDobra>0)alertas.push('dobra de férias vencidas aplicada em '+pDobra+' período(s) (art. 137): conferir no cálculo de férias em dobro se o período concessivo realmente terminou');
+  let estabilidade=null;if(est){const ativa=o.saida<=est.ate,dias=ativa?diasEntre(parseIsoR(o.saida),parseIsoR(est.ate)):0;
+    estabilidade={tipo:est.tipo,ate:est.ate,fonte:est.fonte||ESTABILIDADES[est.tipo],ativa,diasRestantes:dias,indenizacaoEstimada:r2f(S/30*dias),incluidaNoLiquido:false};
+    if(ativa&&(sjc||tipo==='acordo'||tipo==='termino_contrato'))alertas.unshift('CRÍTICO: ESTABILIDADE ('+est.tipo+') vigente até '+est.ate.split('-').reverse().join('/')+': a dispensa sem justa causa é nula; cabe reintegração ou indenização substitutiva do período restante (cerca de '+brl(estabilidade.indenizacaoEstimada)+' em salários, SEM reflexos, NÃO incluída no líquido). NÃO desligar sem o advogado trabalhista');
+    if(ativa&&jc)alertas.unshift('CRÍTICO: justa causa de empregado com ESTABILIDADE ('+est.tipo+'): '+(est.tipo==='dirigente_sindical'||est.tipo==='cipa'?'exige inquérito judicial para apuração de falta grave (CLT art. 853, conferir)':'prove a falta grave; a reversão gera reintegração e indenização')+'. Advogado trabalhista antes de qualquer ato');
+    if(ativa&&tipo==='pedido_demissao')alertas.unshift('CRÍTICO: pedido de demissão de empregado com estabilidade ('+est.tipo+'): a validade exige assistência/homologação quando prevista (ex.: gestante, CIPA, conferir); registre por escrito e consulte o advogado');
+    if(ativa&&fal)alertas.push('estabilidade informada, mas o desligamento é por falecimento: sem efeito')}
   if(jc)alertas.push('justa causa: confirme a falta grave e a prova; erro aqui gera reversão e indenização');
   if(tipo==='acordo')alertas.push('acordo (art. 484-A): sem seguro-desemprego e saque de 80% do FGTS; registrar o acordo por escrito');
   if(anos<1&&tipo!=='termino_contrato')alertas.push('menos de 1 ano de contrato: as férias proporcionais são devidas (Súmula 261 do TST)');
-  return {ok:true,tipo,anosCompletos:anos,avos13,avosFerias:avosF,avisoDias,proventos:P,descontos:D,totalProventos:totP,totalDescontos:totD,liquido,
+  return {ok:true,tipo,anosCompletos:anos,avos13,avosFerias:avosF,avisoDias,estabilidade,dobraFerias:dobraV,proventos:P,descontos:D,totalProventos:totP,totalDescontos:totD,liquido,
     fgts:{deposito:dep,multa,multaPct,saquePct:saqPct,saqueEstimado:r2f((sg+dep)*saqPct)},vencimento,projecaoAte:fim,notas:nota,alertas,
     aviso:'Estimativa; o contador confere cada rescisão e o advogado trabalhista revisa as primeiras. O termo de rescisão (TRCT) oficial é gerado a partir destes valores.'}}
 
 
 // Multa do art. 477 §8º da CLT: se as verbas rescisórias passarem do prazo (vencimento da rescisão), a multa é de um salário do empregado. Fonte: resumo de acórdãos (TRT-3/TST); o texto do artigo no Planalto NÃO foi aberto: o contador/advogado confere. Datas em aaaa-mm-dd.
 function multaAtraso477(salario,vencimento,pagamento){const atrasou=!!(vencimento&&pagamento&&pagamento>vencimento);return {atrasou,multa:atrasou?r2f(+salario||0):0,fonte:'CLT art. 477 §8º (a conferir no texto oficial)'}}
-if(typeof module!=='undefined')module.exports={TABELAS_FOLHA,tabelaFolha,inssFolha,calculaFolha,holeriteHTML,direitoFerias,fracionamentoOk,prazosFerias,calculaFerias,calculaDecimoTerceiro,irrf13,inssFolhaTruncado,definirModoINSS,modoINSS,calculaProLabore,calculaRescisao,multaAtraso477,anosCompletos,avos13Rescisao,avosFeriasRescisao,TIPOS_RESCISAO};
+if(typeof module!=='undefined')module.exports={TABELAS_FOLHA,validaTabelaFolha,cadastraTabelaFolha,anosSemTabela,registraTabelaFolha,custoPatronal,REGIMES_PATRONAL,calculaFeriasEmDobro,ESTABILIDADES,tabelaFolha,inssFolha,calculaFolha,holeriteHTML,direitoFerias,fracionamentoOk,prazosFerias,calculaFerias,calculaDecimoTerceiro,irrf13,inssFolhaTruncado,definirModoINSS,modoINSS,calculaProLabore,calculaRescisao,multaAtraso477,anosCompletos,avos13Rescisao,avosFeriasRescisao,TIPOS_RESCISAO};
