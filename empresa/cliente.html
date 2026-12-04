@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-9/JZFY88BiEa7u7+/VT36plpezCDVeuWqIYDDs/tZEs=' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://yfcogdqahsmaynyggqnk.supabase.co; connect-src 'self' https://yfcogdqahsmaynyggqnk.supabase.co wss://yfcogdqahsmaynyggqnk.supabase.co; font-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-QlhgTiKiQkoFgoMnK+VT6l3DMCEZMYvxtg+1N/0UVxk=' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://yfcogdqahsmaynyggqnk.supabase.co; connect-src 'self' https://yfcogdqahsmaynyggqnk.supabase.co wss://yfcogdqahsmaynyggqnk.supabase.co; font-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Minha empresa · Lado a Lado Saúde</title>
 <meta name="robots" content="noindex">
@@ -54,6 +54,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
     <div class="card"><h2>Resumo do mês</h2><div id="rel"></div></div>
     <div class="card"><h2>Avisos</h2><div id="avisos"></div></div>
     <div class="card" id="so-leitura" hidden><h2>Acesso de leitura</h2><p class="sub">Você está vendo esta empresa como sócio, só para consulta. Para pedir algo, fale com quem deu o acesso.</p></div>
+    <div class="card" id="c-perg" hidden><h2>Perguntas do seu contador</h2><p class="sub">O contador pediu uma informação sobre um lançamento ou uma nota. Responda aqui; só você e o contador leem. Não mande senha.</p>
+      <div id="q-lista" aria-live="polite"></div><div id="q-out" role="status" aria-live="polite" class="sub"></div></div>
     <div class="card" id="c-msg"><h2>Conversa com o contador</h2><p class="sub">Escreva aqui para o contador da sua empresa. Ele responde por aqui. Só você e o contador leem. Não mande senha.</p>
       <div id="m-lista" aria-live="polite" style="display:grid;gap:8px;max-height:340px;overflow:auto"></div>
       <label>Sua mensagem<textarea id="m-txt" rows="3" maxlength="2000"></textarea></label>
@@ -78,6 +80,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
 <script src="eventos.js"></script>
 <script src="../config.js"></script>
 <script src="pj-dados.js"></script>
+<script src="revisao-db.js"></script>
 <script>
 (function(){
  var $=function(i){return document.getElementById(i)},DB=null,EMP=null,EMPS=[];
@@ -105,6 +108,11 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
   var r=L[0],t=r.dados&&r.dados.texto;$('rel').innerHTML='<p class="sub">Competência '+esc(String(r.competencia).slice(5,7)+'/'+String(r.competencia).slice(0,4))+'</p>'+(t?'<div class="bub">'+esc(t)+'</div>':'<p class="sub">Resumo sem texto.</p>')+'<p class="sub" style="margin-top:8px">Estimativa; o contador confere antes de qualquer pagamento ou envio à Receita.</p>'}
  async function avisos(){var L=[];try{L=(await DB.alertas(EMP)).filter(function(a){return !a.resolvido_em})}catch(e){$('avisos').innerHTML='<p class="sub">'+esc(traduzErroPj(e,'ler'))+'</p>';return}
   $('avisos').innerHTML=L.length?L.map(function(a){return '<div class="alerta'+(a.nivel==='crítico'?' crit':'')+'"><b>'+esc(a.nivel)+':</b> '+esc(a.texto)+'</div>'}).join(''):'<p class="sub">Nenhum aviso agora.</p>'}
+ var RV=null;
+ async function perguntasCliente(){var card=$('c-perg');if(!RV){card.hidden=true;return}var L=[];try{L=await RV.perguntas(EMP)}catch(e){card.hidden=true;return}
+  L=L||[];var ab=L.filter(function(x){return x.status==='aberta'}),rs=L.filter(function(x){return x.status==='respondida'}).slice(0,3);card.hidden=!ab.length&&!rs.length;
+  $('q-lista').innerHTML=ab.map(function(x){return '<div class="passo" style="display:block;margin-top:10px"><p><b>'+esc(x.pergunta)+'</b></p><p class="sub">Responder até '+esc(String(x.prazo).split('-').reverse().join('/'))+'</p><label>Sua resposta<textarea id="q-t-'+esc(x.id)+'" rows="3" maxlength="2000"></textarea></label><p style="margin-top:8px"><button class="p" data-q="'+esc(x.id)+'">Enviar resposta</button></p></div>'}).join('')+(rs.length?'<h3 style="margin-top:14px">Já respondidas</h3>'+rs.map(function(x){return '<p class="sub"><b>'+esc(x.pergunta)+'</b><br>Sua resposta: '+esc(x.resposta||'')+'</p>'}).join(''):'');
+  Array.prototype.forEach.call($('q-lista').querySelectorAll('[data-q]'),function(b){b.onclick=async function(){var id=b.getAttribute('data-q'),t=($('q-t-'+id).value||'').trim();if(!t){msg('q-out','Escreva a resposta.',1);return}b.disabled=true;try{await RV.responder(id,t);msg('q-out','Resposta enviada ao contador.');await perguntasCliente()}catch(e){msg('q-out',(window.traduzErroRevisao?traduzErroRevisao(e):traduzErroPj(e)),1);b.disabled=false}}})}
  async function pedidos(){var L=[];try{L=await DB.eventos(EMP)}catch(e){$('e-lista').innerHTML='<p class="sub">'+esc(traduzErroPj(e,'ler'))+'</p>';return}
   $('e-lista').innerHTML=L.length?'<div style="margin-top:10px">'+L.map(function(x){var f=(x.passos||[]).filter(function(p){return p.feito}).length;return '<div class="passo"><span class="bol'+(x.status==='concluido'?' f':'')+'" aria-hidden="true">'+(x.status==='concluido'?'✓':'•')+'</span><span>'+esc(NOMES_EVENTO[x.tipo]||x.tipo)+'<br><span class="sub">'+f+' de '+(x.passos||[]).length+' passos · '+esc(x.status)+'</span></span><span>'+(x.status==='aberto'||x.status==='andamento'?'<button class="p" data-cancela="'+esc(x.id)+'" style="background:transparent;color:var(--bad);border:1px solid var(--bad);padding:6px 12px;min-height:44px">Cancelar</button>':'')+'</span></div>'}).join('')+'</div>':''
   Array.prototype.forEach.call(document.querySelectorAll('[data-cancela]'),function(b){b.onclick=async function(){b.disabled=true;try{await DB.cancelarEvento(b.getAttribute('data-cancela'));msg('e-out','Pedido cancelado.');await pedidos()}catch(e){msg('e-out',traduzErroPj(e),true);b.disabled=false}}})}
@@ -123,7 +131,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
  $('d-env').onclick=async function(){var b=this,f=$('d-arq').files[0];if(!f){msg('d-out','Escolha o arquivo.',1);return}b.disabled=true;try{await DB.enviarDocumento(EMP,$('d-tipo').value,f);$('d-arq').value='';msg('d-out','Documento enviado.');await docs()}catch(e){msg('d-out',/Arquivo|Tipo de arquivo|Escolha/.test(e.message)?e.message:traduzErroPj(e),1)}b.disabled=false};
  $('s-dar').onclick=async function(){var b=this,m=$('s-email').value.trim();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m)){msg('s-out','Escreva o e-mail completo.',1);return}b.disabled=true;try{await DB.darAcessoSocio(EMP,m);$('s-email').value='';msg('s-out','Acesso de leitura dado.');await socios()}catch(e){msg('s-out',traduzErroPj(e),1)}b.disabled=false};
  async function escolhe(id){EMP=id;var e=EMPS.filter(function(x){return x.id===id})[0];if(e)cabecalho(e);var dono=true;try{dono=await DB.souDono()}catch(e){console.warn('[rs] cliente.html:124',e)}
-  ['c-msg','c-socio','c-docs'].forEach(function(i){$(i).hidden=!dono});
+  ['c-msg','c-socio','c-docs'].forEach(function(i){$(i).hidden=!dono});if(dono)perguntasCliente();else $('c-perg').hidden=true;
   var q=$('so-leitura');if(q)q.hidden=dono;
   await Promise.all([passos(),relatorio(),avisos(),pedidos()].concat(dono?[conversa(),docs(),socios()]:[]))}
  $('p-ok').onclick=async function(){var b=this;b.disabled=true;try{await DB.concluirPasso(EMP,+$('p-sel').value,$('p-prova').value);msg('p-out','Passo concluído. Obrigado!');$('p-prova').value='';await passos()}catch(e){msg('p-out',traduzErroPj(e),true)}b.disabled=false};
@@ -132,7 +140,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
  (async function(){await carrega();var sb=window.__SB_MOCK||(typeof supabase!=='undefined'&&typeof CONFIG!=='undefined'?supabase.createClient(CONFIG.url,CONFIG.chave):null),st=$('st');
   if(!sb){st.textContent='Não consegui conectar agora. Tente de novo em instantes.';return}
   try{var s=await sb.auth.getSession();if(!s.data||!s.data.session){st.innerHTML='Para ver a sua empresa, <a href="entrar.html">entre com o seu e-mail</a>.';return}
-   DB=criaDados(sb);EMPS=await DB.empresas();
+   DB=criaDados(sb);RV=typeof criaRevisaoDB==="function"?criaRevisaoDB(sb):null;EMPS=await DB.empresas();
    if(!EMPS.length){st.innerHTML='Você ainda não cadastrou uma empresa. <a href="entrar.html">Cadastrar agora</a>.';return}
    var sel=$('sel');EMPS.forEach(function(e){var o=document.createElement('option');o.value=e.id;o.textContent=e.razao_social||'Empresa em abertura';sel.appendChild(o)});$('sel-l').hidden=EMPS.length<2;sel.onchange=function(){escolhe(sel.value)};
    st.textContent='Conta conectada.';$('area').hidden=false;try{var ti=await DB.souTitular();if(ti&&ti.autonoma_ativa){var v=$('volta-aut');if(v)v.hidden=false}}catch(e){console.warn('[rs] cliente.html:137',e)}await escolhe(EMPS[0].id)}
