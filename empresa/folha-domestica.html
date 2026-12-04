@@ -39,6 +39,11 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:7px 6px;b
 <p><button id="d-calc" type="button">Calcular</button></p>
 </div>
 <div id="d-out" aria-live="polite"></div>
+<div class="card nao-imprime"><h2 style="margin-top:0">Rescisão do empregado doméstico (guia)</h2>
+<p class="sub">Só o que o manual oficial do eSocial Doméstico diz. <b>Não calcula as verbas</b>: o portal do eSocial Doméstico calcula a rescisão. <b>Não use a rescisão da Folha comum (CLT) para o doméstico</b>: a multa de 40% do FGTS não vale aqui; a indenização compensatória é o 3,2% mensal do DAE.</p>
+<div class="grid"><label>Anos completos de serviço<input id="r-anos" inputmode="numeric" placeholder="0"></label>
+<label>Motivo do desligamento<select id="r-mot"><option value="02">02 Sem justa causa, por iniciativa do empregador</option><option value="01">01 Com justa causa</option><option value="03">03 Rescisão antecipada do contrato</option><option value="04">04 (ver o manual)</option><option value="05">05 Culpa recíproca</option><option value="06">06 Término de contrato a termo</option><option value="07">07 Iniciativa do empregado (pedido de demissão)</option><option value="08">08 (ver o manual)</option><option value="09">09 (ver o manual)</option><option value="10">10 (ver o manual)</option></select></label></div>
+<p><button id="r-calc" type="button">Ver o aviso prévio e a guia do FGTS</button></p><div id="r-out" aria-live="polite"></div></div>
 <div class="card nao-imprime"><h2 style="margin-top:0">13º salário</h2><p id="d-13" class="sub"></p></div>
 </main>
 <script src="../regras.js"></script><script src="contab.js"></script><script src="folha.js"></script><script src="folha-domestica.js"></script><script src="folha-domestica-tela.js"></script>

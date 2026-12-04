@@ -26,4 +26,9 @@ function calcula(){
     const b=$('d-print');if(b)b.onclick=()=>window.print();
   }catch(e){out.innerHTML='<div class="erro">'+esc(e.message)+'</div>'}}
 $('d-calc').onclick=calcula;
+function rescisao(){const out=$('r-out');try{const ap=avisoPrevioDomestica(num($('r-anos').value)),d=daeRescisorioDomestica($('r-mot').value);
+  out.innerHTML='<table><tbody><tr><td>Aviso prévio</td><td class="n"><b>'+ap.dias+' dias</b></td></tr></tbody></table><p class="sub">30 dias mais 3 por ano completo de serviço, no máximo 90. '+esc(ap.fonte)+'</p>'
+   +'<p><b>FGTS na rescisão (motivo '+esc(d.motivo)+'):</b> '+esc(d.texto)+'</p><p class="sub">'+esc(d.fonte)+'</p>'
+   +'<div class="aviso">Depois do desligamento: imprimir o termo de rescisão, emitir e pagar o DAE rescisório do FGTS (quando houver) e fechar as folhas do mês. Tudo isso é feito no portal do eSocial Doméstico; esta tela é só um guia.</div>'}catch(e){out.innerHTML='<div class="erro">'+esc(e.message)+'</div>'}}
+$('r-calc').onclick=rescisao;
 })();
