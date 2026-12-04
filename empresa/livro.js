@@ -7,7 +7,7 @@ var ABAS=[['lancar','Lançar'],['livro','Livro'],['meses','Meses'],['rel','Relat
 var esc=function(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
 var R=function(n){return window.Mascaras?window.Mascaras.reais(+n||0):String(n)};   // reais com 2 casas
 var N=function(id){var e=$(id);return e?(window.Mascaras?window.Mascaras.numeroDe(e.value):+e.value||0):0};
-function aviso(t,erro){var m=$('msg');m.hidden=!t;m.textContent=t||'';m.className='msg'+(erro?' erro':'')}
+function aviso(t,erro){var m=$('msg');m.hidden=!t;m.textContent=t||'';m.className='msg'+(erro?' erro':'');if(m.setAttribute)m.setAttribute('role',erro?'alert':'status')}
 // e.tela = mensagem de validação escrita para a tela: aparece como está (o tradutor trocaria por "Não consegui salvar").
 function avisoTela(m){var e=new Error(m);e.tela=true;return e}
 async function ok(f,manter){try{if(!manter)aviso('');return await f()}catch(e){aviso(e&&e.tela?e.message:window.traduzErroPj?window.traduzErroPj(e):String(e.message||e),true);return null}}
@@ -16,17 +16,24 @@ function mesIni(d){return d.slice(0,7)+'-01'}
 function fimMes(d){var a=+d.slice(0,4),m=+d.slice(5,7);return new Date(Date.UTC(a,m,0)).toISOString().slice(0,10)}
 function tabela(cols,linhas,num){return '<div class="tw"><table><thead><tr>'+cols.map(function(c,i){return '<th class="'+((num||[]).indexOf(i)>=0?'n':'')+'">'+esc(c)+'</th>'}).join('')+'</tr></thead><tbody>'+(linhas.length?linhas.map(function(l){return '<tr>'+l.map(function(c,i){return '<td class="'+((num||[]).indexOf(i)>=0?'n':'')+'">'+c+'</td>'}).join('')+'</tr>'}).join(''):'<tr><td colspan="'+cols.length+'">Nada neste período.</td></tr>')+'</tbody></table></div>'}
 // 04/12/2026: 41 abas em seções (a barra de cima escolhe a seção; embaixo ficam só as abas dela). Os botões continuam todos no DOM, só escondidos.
-var SECOES=[['dia','Dia a dia',['lancar','livro','notas','pagar','extrato','conciliar','regras-extrato','recorrentes','bens','baixabens']],
- ['fecha','Fechamento',['meses','fechamento','auditor','balanco','dre','rel','abertura','virada','distrato','discrep']],
- ['fiscal','Fiscal e folha',['simples','apuracao','historico','declopt','lucros','rubricas','pessoas','folhalivro','reproc']],
- ['escr','Escritório',['revisao','clientes','tarefas','honorarios','tempo','cliente','excecoes','rastro']],
- ['ctrl','Controle',['auditoria','acessos','equipepapeis','plano']]];
+// Auditoria de usabilidade 04/12: seções equilibradas 9/11/7/9/5, ordem dentro da seção, ARIA de abas (tabpanel, aria-controls, setas), foco devolvido ao botão.
+var SECOES=[['dia','Dia a dia',['lancar','livro','notas','pagar','extrato','conciliar','discrep','regras-extrato','recorrentes']],
+ ['fecha','Fechamento',['revisao','meses','fechamento','auditor','balanco','dre','rel','lucros','bens','baixabens','virada']],
+ ['fiscal','Fiscal e folha',['simples','apuracao','historico','rubricas','pessoas','folhalivro','reproc']],
+ ['escr','Escritório',['clientes','tarefas','honorarios','tempo','cliente','excecoes','abertura','distrato','declopt']],
+ ['ctrl','Controle',['auditoria','acessos','equipepapeis','plano','rastro']]];
 function secaoDe(k){for(var i=0;i<SECOES.length;i++)if(SECOES[i][2].indexOf(k)>=0)return SECOES[i][0];return 'outros'}
-function abas(){var sa=secaoDe(aba),ls=SECOES.map(function(x){return [x[0],x[1]]});if(ABAS.some(function(a){return secaoDe(a[0])==='outros'}))ls.push(['outros','Outros']);
-  var sc=$('secoes');if(sc){sc.innerHTML=ls.map(function(x){return '<button role="tab" data-s="'+x[0]+'" aria-selected="'+(x[0]===sa)+'">'+x[1]+'</button>'}).join('');
-    sc.querySelectorAll('button').forEach(function(b){b.onclick=function(){var s=b.getAttribute('data-s'),p=ABAS.filter(function(a){return secaoDe(a[0])===s})[0];if(p){aba=p[0];abas();desenha()}}})}
-  $('abas').innerHTML=ABAS.map(function(a){var g=secaoDe(a[0]);return '<button role="tab" data-a="'+a[0]+'" data-g="'+g+'" aria-selected="'+(a[0]===aba)+'"'+(g===sa?'':' hidden')+'>'+a[1]+'</button>'}).join('');
-  $('abas').querySelectorAll('button').forEach(function(b){b.onclick=function(){aba=b.getAttribute('data-a');abas();desenha()}})}
+function ordemAba(k){for(var i=0;i<SECOES.length;i++){var x=SECOES[i][2].indexOf(k);if(x>=0)return i*100+x}return 9999}
+function foco(id){if(!document.querySelector)return;var b=document.querySelector('#'+id+' button[aria-selected=true]');if(b&&b.focus)b.focus()}
+function setas(nav,idn){nav.onkeydown=function(e){var k=e.key;if(k!=='ArrowRight'&&k!=='ArrowLeft'&&k!=='Home'&&k!=='End')return;var bs=Array.prototype.filter.call(nav.querySelectorAll('button'),function(b){return !b.hidden});if(!bs.length)return;var i=bs.indexOf(document.activeElement);if(i<0)i=0;if(k==='ArrowRight')i=(i+1)%bs.length;else if(k==='ArrowLeft')i=(i-1+bs.length)%bs.length;else if(k==='Home')i=0;else i=bs.length-1;e.preventDefault();bs[i].click()}}
+function abas(comFoco){var sa=secaoDe(aba),ls=SECOES.map(function(x){return [x[0],x[1]]});if(ABAS.some(function(a){return secaoDe(a[0])==='outros'}))ls.push(['outros','Outros']);
+  var sc=$('secoes');if(sc){sc.innerHTML=ls.map(function(x){return '<button role="tab" data-s="'+x[0]+'" id="sec-'+x[0]+'" aria-selected="'+(x[0]===sa)+'" tabindex="'+(x[0]===sa?0:-1)+'">'+x[1]+'</button>'}).join('');
+    sc.querySelectorAll('button').forEach(function(b){b.onclick=function(){var s=b.getAttribute('data-s'),p=ABAS.filter(function(a){return secaoDe(a[0])===s}).sort(function(x,y){return ordemAba(x[0])-ordemAba(y[0])})[0];if(p){aba=p[0];abas('secoes');desenha()}}});setas(sc)}
+  var ord=ABAS.slice().sort(function(x,y){return ordemAba(x[0])-ordemAba(y[0])});
+  $('abas').innerHTML=ord.map(function(a){var g=secaoDe(a[0]);return '<button role="tab" data-a="'+a[0]+'" data-g="'+g+'" id="aba-'+a[0]+'" aria-controls="tela" aria-selected="'+(a[0]===aba)+'" tabindex="'+(a[0]===aba?0:-1)+'"'+(g===sa?'':' hidden')+'>'+a[1]+'</button>'}).join('');
+  $('abas').querySelectorAll('button').forEach(function(b){b.onclick=function(){aba=b.getAttribute('data-a');abas('abas');desenha()}});setas($('abas'));
+  var t=$('tela');if(t&&t.setAttribute)t.setAttribute('aria-labelledby','aba-'+aba);
+  if(comFoco)foco(comFoco)}
 async function contasBanco(){var p=await DB.planoDaEmpresa(EMP);return p.filter(function(c){return /^1\.1\.1\./.test(c.codigo)&&c.ativa&&!p.some(function(f){return f.codigo!==c.codigo&&f.codigo.indexOf(c.codigo+'.')===0})})}
 async function contasDespesa(){var p=await DB.planoDaEmpresa(EMP);return p.filter(function(c){return c.grupo==='despesa'&&c.ativa&&!p.some(function(f){return f.codigo.indexOf(c.codigo+'.')===0})})}
 var opt=function(l,v,t){return l.map(function(x){return '<option value="'+esc(x[v])+'">'+esc(x[t])+'</option>'}).join('')};

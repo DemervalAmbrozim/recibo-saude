@@ -325,9 +325,30 @@ const primeiroDia=comp=>/^\d{4}-\d{2}$/.test(comp)?comp+'-01':comp;
 const CAMPOS_EMPREGADO_NOVOS=['pis','ctps_numero','ctps_serie','ctps_uf','cbo','categoria_esocial','sindicato','forma_pagamento','banco_codigo','agencia','conta_numero','pix_chave','tipo_vinculo','nascimento','fim_contrato','estagio_nivel','horas_semanais','valor_hora'];
 function camposNovosEmpregado(e){const o={};for(const k of CAMPOS_EMPREGADO_NOVOS){if(e[k]!==undefined&&e[k]!==null&&String(e[k]).trim()!=='')o[k]=['horas_semanais','valor_hora'].includes(k)?+e[k]:String(e[k]).trim()}
   if(e.opcao_fgts!==undefined)o.opcao_fgts=!!e.opcao_fgts;if(e.pcd!==undefined)o.pcd=!!e.pcd;return o}
+// 139 (04/12/2026): o banco recusa lançar/alterar/excluir em área de mês fechado e NÃO grava a própria recusa. Estas funções do cliente de dados que gravam nas tabelas cobertas
+// pelos gatilhos (receber = pj_documento_fiscal/pj_documento_recebimento, pagar = pj_conta_pagar, folha = pj_folha_mes, conciliação = pj_extrato_item) chamam
+// pj_registrar_tentativa_recusada DEPOIS do erro. Mapa: função -> [tabela, operação] e, onde um mesmo RPC mexe em mais de uma tabela, a tabela certa por área do erro.
+// O erro original sobe intacto (a tela mostra a mensagem de sempre, uma vez só); o registro leva só tabela, operação, área, mês e emp, e nunca derruba a tela.
+const RECUSA_TABELAS={
+  registrarNota:['pj_documento_fiscal','insert'],cancelarNota:['pj_documento_fiscal','update'],
+  registrarNotaTomada:['pj_conta_pagar','insert'],lancarContaPagar:['pj_conta_pagar','insert'],pagarConta:['pj_conta_pagar','update'],
+  guardarFolha:['pj_folha_mes','insert'],importarExtrato:['pj_extrato_item','insert'],
+  parearTransferencia:['pj_extrato_item','update'],
+  conciliar:['pj_extrato_item','update',{receber:['pj_documento_recebimento','insert'],pagar:['pj_conta_pagar','update']}],
+  conciliarCartao:['pj_extrato_item','update',{receber:['pj_documento_recebimento','insert'],pagar:['pj_conta_pagar','update']}],
+  desfazerConciliacao:['pj_extrato_item','update',{receber:['pj_documento_recebimento','delete'],pagar:['pj_conta_pagar','update']}]};
+let _fechDB;
+function fechamentoDBDaRecusa(sb){try{let F=typeof criaFechamentoDB==='function'?{cria:criaFechamentoDB,tent:tentativaDoErro}:null;
+  if(!F&&typeof require!=='undefined'){const m=require('./fechamento-db.js');F={cria:m.criaFechamentoDB,tent:m.tentativaDoErro}}
+  if(!F)return null;if(!_fechDB||_fechDB.sb!==sb)_fechDB={sb,db:F.cria(sb),tent:F.tent};return _fechDB}catch(_){return null}}
+async function registraRecusa(sb,nome,args,erro){try{const emp=args[0];if(!emp||typeof emp!=='string')return;
+  const F=fechamentoDBDaRecusa(sb);if(!F)return;const t=F.tent(erro),mapa=RECUSA_TABELAS[nome];if(!mapa||!t)return;
+  const [tab,op]=(mapa[2]&&mapa[2][t.area])||mapa;await F.db.registrarSeRecusada(emp,erro,tab,op)}catch(_){/* o registro da recusa nunca atrapalha a tela: o erro original segue */}}
+function comRegistroDeRecusa(sb,db){for(const nome of Object.keys(RECUSA_TABELAS)){const f=db[nome];if(typeof f!=='function')continue;
+  db[nome]=async function(...a){try{return await f.apply(this,a)}catch(e){await registraRecusa(sb,nome,a,e);throw e}}}return db}
 function criaDados(sb){
   const ck=r=>{if(r&&r.error)throw new Error(r.error.message||String(r.error));return r&&r.data};
-  return {
+  return comRegistroDeRecusa(sb,{
     async empresas(){return ck(await sb.rpc('pj_minhas_empresas'))||[]},
     async passos(emp){return ck(await sb.from('pj_passo').select('passo,status,dono,prova,prazo').eq('empresa_id',emp).order('passo'))||[]},
     async empregados(emp){return ck(await sb.from('pj_empregado').select('id,nome').eq('empresa_id',emp).order('nome'))||[]},
@@ -583,5 +604,5 @@ function criaDados(sb){
     async conferirApuracao(emp,apuracao,valorReferencia,fonte,explicacao){return ck(await sb.from('pj_simples_conferencia').insert({empresa_id:emp,apuracao_id:apuracao,valor_referencia:Math.round(valorReferencia*100)/100,fonte,explicacao:explicacao||null}))},
     async inssOutroVinculo(emp,empregado){return ck(await sb.from('pj_inss_outro_vinculo').select('competencia,remuneracao_outro,inss_outro,origem').eq('empresa_id',emp).eq('empregado_id',empregado).order('competencia',{ascending:false}))||[]},
     async salvarInssOutroVinculo(emp,empregado,v){return ck(await sb.from('pj_inss_outro_vinculo').upsert({empresa_id:emp,empregado_id:empregado,competencia:primeiroDia(v.competencia),remuneracao_outro:+v.remuneracao,inss_outro:+v.inss,origem:v.origem||'declaracao_do_empregado'},{onConflict:'empregado_id,competencia'}))}
-  }}
+  })}
 if(typeof module!=='undefined')module.exports={criaDados,traduzErroPj,partidasParaBanco,primeiroDia,camposNovosEmpregado};
