@@ -369,9 +369,9 @@ A.registra('tempo','Tempo por cliente',async function(){var c=L(),$=c.$,esc=c.es
   var mes=(window.__mesTempo||hj.slice(0,7)),de=mes+'-01',ate=fimDoMes(de),eu=await T.meuId(),
   tf=await c.tenta(function(){return T.tarefas(c.EMP,de)},[]),ds=await c.tenta(function(){return T.designados(c.EMP)},[]),rg=await c.tenta(function(){return T.registros(c.EMP,de,ate)},[]),
   rc=await c.tenta(function(){return T.resumoCliente(de,ate)},[]),rl=await c.tenta(function(){return T.resumoColaborador(de,ate)},[]),
-  quem=function(u){return u&&eu&&u===eu?'Você':u?'Colega '+String(u).slice(0,8):'—'},tit={};tf.forEach(function(t){tit[t.id]=t.titulo});
+  quem=function(u){return T.quem?T.quem(u,eu):(u&&eu&&u===eu?'Você':u?'Colega':'—')},tit={};tf.forEach(function(t){tit[t.id]=t.titulo});
   var estornados={};rg.forEach(function(x){if(x.estorna_id)estornados[x.estorna_id]=1});
-  var pessoas=[];if(eu)pessoas.push({id:eu,n:'Eu'});ds.forEach(function(d){if(d.user_id!==eu)pessoas.push({id:d.user_id,n:'Contador designado '+String(d.user_id).slice(0,8)})});
+  var pessoas=[];if(eu)pessoas.push({id:eu,n:'Eu'});ds.forEach(function(d){if(d.user_id!==eu)pessoas.push({id:d.user_id,n:(T.nomeConhecido&&T.nomeConhecido(d.user_id))||'Contador designado'})});
   var tfOpt='<option value="">(sem tarefa: tempo geral do cliente)</option>'+tf.map(function(t){return '<option value="'+esc(t.id)+'">'+esc(t.titulo)+(t.responsavel?' · resp.: '+esc(quem(t.responsavel)):'')+'</option>'}).join('');
   $('tela').innerHTML='<h2>Tempo por cliente</h2><p class="sub">Quanto tempo cada cliente consome da equipe. Dado interno: o cliente não vê. Erro se corrige por estorno com motivo.</p>'
    +'<div class="grid"><label>Mês<input type="month" id="tp-mes" value="'+esc(mes)+'"></label></div>'

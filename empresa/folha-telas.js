@@ -336,7 +336,7 @@
   var AVISO_CERT='Este XML está SEM assinatura e NÃO foi enviado. Para valer no eSocial ele precisa ser assinado com o certificado digital da empresa (e-CNPJ A1) e transmitido pelo contador, com procuração. Sem o certificado, serve só para conferir.';
   var CONFERIR_NA_FILA='Esta tela monta o essencial do evento. O que não aparece nos campos pode ser acrescentado no quadro "Campos avançados" (formato técnico).';
   // ---- ordem da fila (esocial-fila.js): quem vem antes de quem e o que precisa estar aceito
-  var ORDEM_PAINEL=['S-1000','S-1005','S-1020','S-2300','S-2205','S-2206','S-2306','S-2399','S-3000','S-1210','S-1298','S-1299'];
+  var ORDEM_PAINEL=['S-1000','S-1005','S-1020','S-2300','S-2205','S-2206','S-2306','S-2399','S-2210','S-2220','S-2240','S-3000','S-1210','S-1298','S-1299'];
   function ordemFila(){try{if(typeof ORDEM!=='undefined'&&ORDEM&&ORDEM.length)return ORDEM}catch(e){return null}return null} // const global de esocial-fila.js (visível por nome, não é propriedade de window)
   function prereqFila(){try{if(typeof PREREQ!=='undefined')return PREREQ}catch(e){return null}return null}
   function ordenaPainel(){var O=ordemFila();return O?ORDEM_PAINEL.slice().sort(function(a,b){return O.indexOf(a)-O.indexOf(b)}):ORDEM_PAINEL.slice()}
@@ -349,7 +349,7 @@
     return out.join('; ')}
   function infoFila(tipo){var o=ordenaPainel(),n=o.indexOf(tipo)+1,O=ordemFila();
     return '<p class="sub"><b>Ordem de envio:</b> '+n+'º dos '+o.length+' eventos deste painel'+(O?' (posição '+(O.indexOf(tipo)+1)+' na fila do eSocial)':'')+'. <b>Antes de enviar, precisa estar aceito:</b> '+ESC(textoPrereq(tipo))+'.</p>'}
-  var DESCR={'S-1000':'Dados da empresa (o primeiro evento; sem ele aceito, nenhum outro é aceito)','S-1005':'Cadastro dos estabelecimentos, obras ou unidades','S-1020':'Cadastro das lotações tributárias (onde a pessoa trabalha, para o cálculo das contribuições)','S-2300':'Início de autônomo ou de sócio sem vínculo de emprego','S-2205':'Alteração dos dados pessoais da pessoa (nome, sexo, raça/cor, instrução)','S-2206':'Alteração do contrato de trabalho (cargo, salário, local)','S-2306':'Alteração do contrato de autônomo ou de sócio (cargo, pró-labore)','S-2399':'Término do autônomo ou do sócio','S-3000':'Exclusão de um evento que o eSocial já aceitou (pelo número do recibo)','S-1210':'Pagamentos feitos no mês (o líquido pago a cada pessoa)','S-1298':'Reabertura do mês, para corrigir algo depois de fechado','S-1299':'Fechamento do mês (mesmo sem movimento)'};
+  var DESCR={'S-1000':'Dados da empresa (o primeiro evento; sem ele aceito, nenhum outro é aceito)','S-1005':'Cadastro dos estabelecimentos, obras ou unidades','S-1020':'Cadastro das lotações tributárias (onde a pessoa trabalha, para o cálculo das contribuições)','S-2300':'Início de autônomo ou de sócio sem vínculo de emprego','S-2205':'Alteração dos dados pessoais da pessoa (nome, sexo, raça/cor, instrução)','S-2206':'Alteração do contrato de trabalho (cargo, salário, local)','S-2306':'Alteração do contrato de autônomo ou de sócio (cargo, pró-labore)','S-2399':'Término do autônomo ou do sócio','S-3000':'Exclusão de um evento que o eSocial já aceitou (pelo número do recibo)','S-1210':'Pagamentos feitos no mês (o líquido pago a cada pessoa)','S-1298':'Reabertura do mês, para corrigir algo depois de fechado','S-1299':'Fechamento do mês (mesmo sem movimento)','S-2210':'Comunicação de acidente de trabalho (CAT): acidente típico, de trajeto ou doença do trabalho','S-2220':'Monitoramento da saúde do trabalhador: um evento para cada ASO (admissional, periódico, retorno, mudança de risco, demissional)','S-2240':'Condições ambientais do trabalho: agentes nocivos a que o empregado está exposto, como no laudo (LTCAT/PGR)'};
   function blocoEvento(tipo,r){
     if(!r||!r.ok)return ERROS((r&&r.erros)||['Não consegui montar o evento.']);
     ULTXML={tipo:tipo,xml:r.xml,arq:tipo.toLowerCase().replace('-','')+'-previa-sem-assinatura.xml'};
@@ -368,6 +368,8 @@
   var SEL_OP=['e-op','O que fazer','inclusao','s',[['inclusao','Incluir (primeira vez)'],['alteracao','Alterar'],['exclusao','Excluir o período de validade']]];
   var SEL_SX=['e-sx','Sexo','F','s',[['F','Feminino'],['M','Masculino']]],SEL_RC=['e-rc','Raça/cor (autoclassificação)','1','s',[['1','Branca'],['2','Preta'],['3','Parda'],['4','Amarela'],['5','Indígena'],['6','Não informada']]];
   var SEL_IA=['e-ia','Tipo de apuração','1','s',[['1','Mensal'],['2','Anual (13º salário)']]];
+  var SEL_UFS=['AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG','PA','PB','PR','PE','PI','RJ','RN','RS','RO','RR','SC','SP','SE','TO'].map(function(u){return [u,u]});
+  function opc(o,k,id){var v=TXT(id);if(v!=='')o[k]=v} // só leva ao evento o que foi digitado
   function base(){return {tpAmb:2,empregador:{tpInsc:1,nrInsc:TXT('e-cnpj')}}}
   function retif(d){if(CHK('e-ret'))d.retif={nrRecibo:TXT('e-rec')};return d}
   function opcaoVal(d){var op=TXT('e-op');d.operacao=op;if(TXT('e-fim'))d.fimValid=TXT('e-fim');if(op==='alteracao'&&TXT('e-nv'))d.novaValidade={iniValid:TXT('e-nv')};return op}
@@ -412,20 +414,98 @@
       function(){var d=base();d.indApuracao=NUM('e-ia');d.perApur=TXT('e-per');return d}],
     'S-1299':['eSocial S-1299: fechar o mês',[C_CNPJ,SEL_IA,['e-per','Mês (aaaa-mm) ou ano (aaaa) da apuração','2026-11','t'],
       ['e-rem','O mês teve remuneração (S-1200 enviados)','1','c'],['e-pag','O mês teve pagamentos (S-1210 enviados)','1','c'],['e-com','Teve comercialização da produção rural','','c'],['e-cnp','Teve contratação de avulso não portuário','','c'],['e-inf','Teve informação complementar do período','','c'],['e-dct','Transmitir os dados à DCTFWeb (a empresa tem guia ou classificação 04)','','c']],
-      function(){var d=base();d.indApuracao=NUM('e-ia');d.perApur=TXT('e-per');d.evtRemun=CHK('e-rem');d.evtPgtos=CHK('e-pag');d.evtComProd=CHK('e-com');d.evtContratAvNP=CHK('e-cnp');d.evtInfoComplPer=CHK('e-inf');if(CHK('e-dct'))d.transDCTFWeb=true;return d}]
+      function(){var d=base();d.indApuracao=NUM('e-ia');d.perApur=TXT('e-per');d.evtRemun=CHK('e-rem');d.evtPgtos=CHK('e-pag');d.evtComProd=CHK('e-com');d.evtContratAvNP=CHK('e-cnp');d.evtInfoComplPer=CHK('e-inf');if(CHK('e-dct'))d.transDCTFWeb=true;return d}],
+    'S-2210':['eSocial S-2210: CAT (comunicação de acidente de trabalho)',[C_CNPJ,
+      ['e-cpf','CPF do empregado','529.982.247-25','t'],['e-mat','Matrícula (a do S-2200; se vazia, usa a categoria)','0001','t'],['e-cat','Categoria (3 números; só se não tiver matrícula)','','t'],['e-adm','Data de admissão (opcional; serve só para conferir as datas)','','d'],
+      ['e-da','Data do acidente','2026-11-20','d'],['e-ta','Tipo do acidente','1','s',[['1','Típico (no trabalho)'],['2','Doença do trabalho'],['3','De trajeto (casa-trabalho)']]],['e-ha','Hora do acidente (HHMM, ex.: 0930; não vale para doença)','0930','t'],['e-ht','Horas trabalhadas antes do acidente (HHMM, ex.: 0200; não vale para doença)','0200','t'],
+      ['e-tc','Tipo da CAT','1','s',[['1','Inicial'],['2','Reabertura'],['3','Comunicação de óbito']]],['e-io','Houve óbito','N','s',[['N','Não'],['S','Sim']]],['e-do','Data do óbito (só se houve óbito)','','d'],['e-ip','A polícia foi comunicada','N','s',[['N','Não'],['S','Sim']]],
+      ['e-sg','Situação geradora (Tabela 15, 9 números)','200004300','t'],['e-in','Quem emitiu a CAT','1','s',[['1','O empregador'],['2','Ordem judicial'],['3','Órgão fiscalizador']]],['e-ud','Último dia trabalhado','2026-11-20','d'],['e-hf','Houve afastamento','S','s',[['S','Sim'],['N','Não']]],['e-oc','Observação da CAT (opcional)','','t'],
+      ['e-tl','Local do acidente','1','s',[['1','Estabelecimento do empregador no Brasil'],['2','Estabelecimento do empregador no exterior'],['3','Estabelecimento de terceiros no Brasil'],['4','Via pública'],['5','Área rural'],['6','Embarcação'],['9','Outros']]],
+      ['e-lg','Rua, avenida ou lugar','Rua Exemplo','t'],['e-ln','Número (sem número: S/N)','10','t'],['e-lb','Bairro (opcional)','','t'],['e-lc','CEP (8 números)','29100-000','t'],['e-lm','Município (código IBGE, 7 números)','3205200','t'],['e-lu','UF do local (estado)','ES','s',SEL_UFS],
+      ['e-lp','Só local no exterior: país (Tabela 06, 3 números)','','t'],['e-lz','Só local no exterior: código postal','','t'],['e-lt','Quem é o dono do local (tipo de inscrição)','1','s',[['1','CNPJ'],['3','CAEPF'],['4','CNO (obra)']]],['e-li','Número de inscrição do dono do local (CNPJ, CAEPF ou CNO)','11.222.333/0001-81','t'],
+      ['e-pa','Parte do corpo atingida (Tabela 13, 9 números)','755070000','t'],['e-le','Lateralidade','2','s',[['0','Não se aplica'],['1','Esquerda'],['2','Direita'],['3','Ambas']]],['e-ag','Agente causador (Tabela 14, 9 números)','302010200','t'],
+      ['e-at','Data do atendimento médico','2026-11-20','d'],['e-ah','Hora do atendimento (HHMM)','1100','t'],['e-ai','Houve internação','N','s',[['N','Não'],['S','Sim']]],['e-dt','Duração estimada do tratamento (dias)','5','n'],['e-af','Houve afastamento (segundo o atestado)','S','s',[['S','Sim'],['N','Não']]],
+      ['e-dl','Natureza da lesão (Tabela 17, 9 números)','702035000','t'],['e-cid','CID (3 ou 4 caracteres, ex.: S62)','S62','t'],['e-dg','Diagnóstico provável (opcional)','','t'],
+      ['e-en','Nome do médico ou profissional que atendeu','Médico Exemplo','t'],['e-eo','Conselho do emitente','1','s',[['1','CRM (medicina)'],['2','CRO (odontologia)'],['3','RMS (outro registro)']]],['e-er','Número do registro (o real, do atestado)','12345','t'],['e-eu','UF do registro','ES','s',SEL_UFS],
+      ['e-co','Só reabertura ou óbito: recibo da CAT anterior (23 caracteres)','','t'],['e-fer','Feriados para o prazo (aaaa-mm-dd, um por linha, opcional)','','a']].concat(C_RET),
+      function(){var d=base();d.hoje=HOJE();d.cpfTrab=TXT('e-cpf');if(TXT('e-mat'))d.matricula=TXT('e-mat');else if(TXT('e-cat'))d.codCateg=TXT('e-cat');if(TXT('e-adm'))d.admissao=TXT('e-adm');
+        var c={dtAcid:TXT('e-da'),tpAcid:NUM('e-ta'),tpCat:NUM('e-tc'),indCatObito:TXT('e-io'),indComunPolicia:TXT('e-ip'),codSitGeradora:TXT('e-sg'),iniciatCAT:NUM('e-in'),ultDiaTrab:TXT('e-ud')||undefined,houveAfast:TXT('e-hf')};
+        if(c.tpAcid!==2){opc(c,'hrAcid','e-ha');opc(c,'hrsTrabAntesAcid','e-ht')}opc(c,'dtObito','e-do');opc(c,'obsCAT','e-oc');
+        var L={tpLocal:NUM('e-tl'),dscLograd:TXT('e-lg'),nrLograd:TXT('e-ln')};opc(L,'bairro','e-lb');if(TXT('e-lc'))L.cep=TXT('e-lc').replace(/\D/g,'');opc(L,'codMunic','e-lm');opc(L,'uf','e-lu');opc(L,'pais','e-lp');opc(L,'codPostal','e-lz');
+        if(TXT('e-li'))L.ideLocalAcid={tpInsc:NUM('e-lt'),nrInsc:TXT('e-li')};c.localAcidente=L;
+        c.parteAtingida={codParteAting:TXT('e-pa'),lateralidade:NUM('e-le')};c.agenteCausador={codAgntCausador:TXT('e-ag')};
+        var A={dtAtendimento:TXT('e-at'),hrAtendimento:TXT('e-ah'),indInternacao:TXT('e-ai'),durTrat:NUM('e-dt'),indAfast:TXT('e-af'),dscLesao:TXT('e-dl'),codCID:TXT('e-cid'),emitente:{nmEmit:TXT('e-en'),ideOC:NUM('e-eo'),nrOC:TXT('e-er')}};
+        opc(A,'diagProvavel','e-dg');opc(A.emitente,'ufOC','e-eu');c.atestado=A;
+        if(TXT('e-co'))c.catOrigem={nrRecCatOrig:TXT('e-co')};d.cat=c;return retif(d)}],
+    'S-2220':['eSocial S-2220: ASO (monitoramento da saúde do trabalhador)',[C_CNPJ,
+      ['e-cpf','CPF do empregado','529.982.247-25','t'],['e-mat','Matrícula (a do S-2200; se vazia, usa a categoria)','0001','t'],['e-cat','Categoria (3 números; só se não tiver matrícula)','','t'],['e-adm','Data de admissão (opcional; serve só para conferir as datas)','','d'],
+      ['e-tx','Tipo do exame','1','s',[['0','Admissional'],['1','Periódico'],['2','Retorno ao trabalho'],['3','Mudança de função ou de risco'],['4','Monitoração pontual'],['9','Demissional']]],['e-ds','Data do ASO','2026-12-01','d'],['e-rs','Resultado do ASO','1','s',[['','Não informar'],['1','Apto'],['2','Inapto']]],
+      ['e-ex','Exames (um por linha: data;código da Tabela 27;ordem 1 inicial ou 2 sequencial;resultado 1 normal, 2 alterado, 3 estável, 4 agravamento;observação). Código 0281 exige a ordem.','2026-12-01;0281;1;1;','a'],
+      ['e-mn','Médico que assinou o ASO','Médico Exemplo','t'],['e-mc','CRM do médico (o real, do ASO)','12345','t'],['e-mu','UF do CRM','ES','s',SEL_UFS],
+      ['e-rn','Coordenador do PCMSO: nome (opcional)','','t'],['e-rp','Coordenador do PCMSO: CPF (opcional)','','t'],['e-rc','Coordenador do PCMSO: CRM (se informar o nome)','','t'],['e-ru','Coordenador do PCMSO: UF do CRM','ES','s',SEL_UFS],
+      ['e-gr','Grau de risco da empresa (NR-4), só para o alerta de prazo; não vai no XML','','s',[['','Não informado'],['1','Grau 1'],['2','Grau 2'],['3','Grau 3'],['4','Grau 4']]],['e-rx','Exposto a risco do PGR ou com doença crônica, só para o alerta de prazo','','c']].concat(C_RET),
+      function(){var d=base();d.hoje=HOJE();d.cpfTrab=TXT('e-cpf');if(TXT('e-mat'))d.matricula=TXT('e-mat');else if(TXT('e-cat'))d.codCateg=TXT('e-cat');if(TXT('e-adm'))d.admissao=TXT('e-adm');
+        d.tpExameOcup=TXT('e-tx')===''?'':NUM('e-tx');d.dtAso=TXT('e-ds');if(TXT('e-rs'))d.resAso=NUM('e-rs');
+        d.exames=TXT('e-ex').split(/\n/).map(function(l){return l.trim()}).filter(Boolean).map(function(l){var p=l.split(';'),t=function(i){return (p[i]||'').trim()},o=p.slice(4).join(';').trim(),x={dtExm:t(0),procRealizado:t(1)};if(t(2))x.ordExame=t(2);if(t(3))x.indResult=t(3);if(o)x.obsProc=o;return x});
+        d.medico={nmMed:TXT('e-mn'),nrCRM:TXT('e-mc'),ufCRM:TXT('e-mu')};
+        if(TXT('e-rn')||TXT('e-rc')){d.respMonit={nmResp:TXT('e-rn'),nrCRM:TXT('e-rc'),ufCRM:TXT('e-ru')};if(TXT('e-rp'))d.respMonit.cpfResp=TXT('e-rp')}return retif(d)}],
+    'S-2240':['eSocial S-2240: condições ambientais do trabalho (agentes nocivos)',[C_CNPJ,
+      ['e-cpf','CPF do empregado','529.982.247-25','t'],['e-mat','Matrícula (a do S-2200; se vazia, usa a categoria)','0001','t'],['e-cat','Categoria (3 números; só se não tiver matrícula)','','t'],['e-adm','Data de admissão (opcional; serve só para conferir as datas)','','d'],
+      ['e-di','Início da condição (data do laudo ou da mudança)','2026-12-01','d'],['e-df','Fim da condição (opcional; só trabalhador avulso)','','d'],
+      ['e-al','Onde o trabalhador fica exposto','1','s',[['1','Estabelecimento do empregador'],['2','Estabelecimento de terceiros']]],['e-st','Setor do ambiente','Produção','t'],['e-at','Tipo de inscrição do ambiente','1','s',[['1','CNPJ'],['3','CAEPF'],['4','CNO (obra)']]],['e-ai','Inscrição do ambiente (CNPJ, CAEPF ou CNO)','11.222.333/0001-81','t'],
+      ['e-ds','Descrição das atividades (verbos no infinitivo, como no laudo)','Operar máquina de envase','a'],
+      ['e-ca','Agente nocivo (Tabela 24, formato 00.00.000; 09.01.001 = sem agente)','02.01.001','t'],['e-cd','Descrição do agente (só onde o leiaute exige)','','t'],['e-av','Tipo de avaliação','1','s',[['1','Quantitativa (com medição)'],['2','Qualitativa']]],['e-ic','Intensidade ou concentração medida (só quantitativa; até 6 inteiros e 4 decimais)','85.5','t'],['e-lt','Limite de tolerância (só 01.18.001 e 02.01.014)','','t'],['e-um','Unidade de medida (1 a 30, Tabela 21; só quantitativa)','4','t'],['e-tm','Técnica de medição (só quantitativa)','Dosimetria','t'],['e-pj','Nº do processo judicial (só 05.01.001)','','t'],
+      ['e-pc','Proteção coletiva (EPC)','1','s',[['0','Não se aplica'],['1','Não implementa'],['2','Implementa']]],['e-ec','EPC é eficaz (só se implementa)','S','s',[['S','Sim'],['N','Não']]],['e-pi','Proteção individual (EPI)','2','s',[['0','Não se aplica'],['1','Não utilizado'],['2','Utilizado']]],['e-ei','EPI é eficaz (só se utilizado)','S','s',[['S','Sim'],['N','Não']]],['e-ce','Certificado de aprovação (CA) do EPI (só se utilizado)','CA 12345','t'],
+      ['e-r1','EPI: foi respeitada a medida de proteção do PGR','1','c'],['e-r2','EPI: foram respeitadas as condições de funcionamento','1','c'],['e-r3','EPI: foi respeitado o uso ininterrupto','1','c'],['e-r4','EPI: foi observado o prazo de validade','1','c'],['e-r5','EPI: foi respeitada a periodicidade de troca','1','c'],['e-r6','EPI: foi feita a higienização','1','c'],
+      ['e-rr','CPF do responsável pelos registros ambientais','529.982.247-25','t'],['e-ro','Conselho do responsável','4','s',[['1','CRM (medicina)'],['4','CREA (engenharia)'],['9','Outro conselho']]],['e-rd','Nome do conselho (só se for "Outro")','','t'],['e-rn','Número do registro (o real, do laudo)','12345','t'],['e-ru','UF do registro','ES','s',SEL_UFS],
+      ['e-ob','Observação (opcional)','','t']].concat(C_RET),
+      function(){var d=base();d.hoje=HOJE();d.cpfTrab=TXT('e-cpf');if(TXT('e-mat'))d.matricula=TXT('e-mat');else if(TXT('e-cat'))d.codCateg=TXT('e-cat');if(TXT('e-adm'))d.admissao=TXT('e-adm');
+        d.dtIniCondicao=TXT('e-di');if(TXT('e-df'))d.dtFimCondicao=TXT('e-df');d.infoAmb=[{localAmb:NUM('e-al'),dscSetor:TXT('e-st'),tpInsc:NUM('e-at'),nrInsc:TXT('e-ai')}];d.dscAtivDes=TXT('e-ds');
+        var cod=TXT('e-ca'),a={codAgNoc:cod};
+        if(cod!=='09.01.001'){opc(a,'dscAgNoc','e-cd');a.tpAval=NUM('e-av');if(a.tpAval===1){opc(a,'intConc','e-ic');opc(a,'limTol','e-lt');if(TXT('e-um'))a.unMed=NUM('e-um');opc(a,'tecMedicao','e-tm')}opc(a,'nrProcJud','e-pj');
+          var x={utilizEPC:NUM('e-pc'),utilizEPI:NUM('e-pi')};if(x.utilizEPC===2)x.eficEpc=TXT('e-ec');
+          if(x.utilizEPI===2){x.eficEpi=TXT('e-ei');if(TXT('e-ce'))x.epi=[{docAval:TXT('e-ce')}];x.epiCompl={medProtecao:CHK('e-r1')?'S':'N',condFuncto:CHK('e-r2')?'S':'N',usoInint:CHK('e-r3')?'S':'N',przValid:CHK('e-r4')?'S':'N',periodicTroca:CHK('e-r5')?'S':'N',higienizacao:CHK('e-r6')?'S':'N'}}
+          a.epcEpi=x}
+        d.agNoc=[a];var r={cpfResp:TXT('e-rr')};opc(r,'ideOC','e-ro');opc(r,'dscOC','e-rd');opc(r,'nrOC','e-rn');opc(r,'ufOC','e-ru');d.respReg=[r];opc(d,'obsCompl','e-ob');return retif(d)}]
+  };
+
+  // ---- Alertas de prazo por evento. Só entra o que o código já traz com fonte: prazoCAT e examesSST (afastamentos.js) e EVENTOS_ESOCIAL_SST. Nada de prazo novo.
+  function glob(n){try{return n==='prazoCAT'?(typeof prazoCAT==='function'?prazoCAT:null):n==='examesSST'?(typeof examesSST==='function'?examesSST:null):n==='SST'?(typeof EVENTOS_ESOCIAL_SST!=='undefined'?EVENTOS_ESOCIAL_SST:null):null}catch(e){return null}} // funções e const globais de afastamentos.js, visíveis por nome
+  function quandoSST(t){var S=glob('SST'),q=S&&S[t]&&S[t].quando;return q?'<p class="sub"><b>Quando o evento é exigido:</b> '+ESC(q)+'.</p>':''}
+  var SEM_PRAZO='O prazo de envio deste evento no eSocial não foi conferido pelo sistema: [CONFERIR COM O CONTADOR].';
+  var EXTRA={
+    'S-2210':function(d){var P=glob('prazoCAT'),c=d.cat||{};
+      if(!P)return AVISOS(['O cálculo do prazo da CAT (Lei 8.213, art. 22) não está carregado nesta página. '+SEM_PRAZO]);
+      var fer=TXT('e-fer').split(/\s+/).filter(function(x){return /^\d{4}-\d{2}-\d{2}$/.test(x)}),r=P(c.dtAcid,{obito:c.indCatObito==='S',feriados:fer});
+      if(!r.ok)return '';
+      var h='<h3>Prazo da CAT</h3>'+(r.imediato?'<p>Comunicar <span class="big">imediatamente</span> (morte)</p>':'<p>Comunicar até <span class="big">'+DT(r.prazo)+'</span></p>')+'<p class="sub">Regra: '+ESC(r.regra)+'</p>';
+      if(!r.imediato&&HOJE()>r.prazo)h+='<div class="alerta" role="alert"><b>O prazo da CAT já passou.</b> '+ESC(r.multa||'')+' Envie assim mesmo e deixe o contador avisado.</div>';
+      return h+AVISOS((r.avisos||[]).concat([SEM_PRAZO]))},
+    'S-2220':function(d){var E=glob('examesSST'),h=quandoSST('S-2220'),t=+d.tpExameOcup,gr=NUM('e-gr');
+      if(!E)return h+AVISOS([SEM_PRAZO]);
+      var nome={0:'admissional',1:'periodico',3:'mudanca'}[t];
+      if(nome&&gr>=1&&gr<=4&&(t!==0||d.admissao)){var o={tipo:nome,grauRisco:gr,ultimoExame:t===1?d.dtAso:null,admissao:t===0?d.admissao:null,dataRef:HOJE(),expostoRiscos:CHK('e-rx'),dataMudanca:t===3?d.dtAso:null},r=E(o);
+        if(r.ok)h+='<h3>Prazo do exame</h3>'+(t===1?'<p>Próximo exame periódico até <span class="big">'+DT(r.prazo)+'</span> (a cada '+r.intervaloMeses+' meses)</p><p class="sub">'+ESC(r.regra)+'</p>':'<p>'+ESC(r.regra)+'</p>')}
+      else if(t===1&&!(gr>=1))h+='<p class="sub">Informe o grau de risco (NR-4) para ver quando vence o próximo exame periódico.</p>';
+      return h+AVISOS(['Os prazos dos exames vêm de resumo da NR-7 que o sistema não leu por inteiro (afastamentos.js). '+SEM_PRAZO])},
+    'S-2240':function(d){var h=quandoSST('S-2240'),ini=d.dtIniCondicao,h0=d.hoje,lim='';
+      if(h0&&/^\d{4}-\d{2}-\d{2}$/.test(h0)){var x=new Date(h0+'T00:00:00Z');x.setUTCDate(x.getUTCDate()+30);lim=x.toISOString().slice(0,10)}
+      if(lim)h+='<p class="sub"><b>Regra do leiaute:</b> o início da condição não pode ser depois de '+DT(lim)+' (30 dias a partir de hoje).</p>';
+      return h+AVISOS(['Os dados de exposição devem ser os do laudo real (LTCAT/PGR). '+SEM_PRAZO])}
   };
   var chaveEvento=function(t){return 'ev'+t.replace('-','').toLowerCase()};
   function telaEvento(tipo){var E=EVENTOS[tipo];
     return {nome:E[0]+' (prévia, sem assinar, sem enviar)',campos:E[1].concat(C_JSON),calc:function(){
       var fn=window['monta'+tipo.replace('-','')];if(typeof fn!=='function')return ERROS(['O montador do '+tipo+' não está carregado nesta página.']);
       var d=E[2](),er=mesclaJson(d);if(er)return ERROS([er]);
-      return '<p>'+ESC(DESCR[tipo])+'.</p>'+blocoEvento(tipo,fn(d))}}}
+      var ex='';try{ex=EXTRA[tipo]?EXTRA[tipo](d):''}catch(e){ex=''}
+      return '<p>'+ESC(DESCR[tipo])+'.</p>'+(EXTRA[tipo]?'<p class="sub">Os valores que já vêm preenchidos são só exemplo: troque pelos dados reais.</p>':'')+ex+blocoEvento(tipo,fn(d))}}}
   // painel com a ordem da fila e um botão por evento
-  function telaFila(){return {nome:'eSocial: montar os eventos na ordem da fila (12 eventos, sem assinar e sem enviar)',campos:[],calc:function(){
+  function telaFila(){return {nome:'eSocial: montar os eventos na ordem da fila (15 eventos, sem assinar e sem enviar)',campos:[],calc:function(){
     var rows=ordenaPainel().map(function(t,i){return [String(i+1)+'º',ESC(t),ESC(DESCR[t]),ESC(textoPrereq(t)),'<button type="button" class="p" data-abre="'+chaveEvento(t)+'">Montar o '+ESC(t)+'</button>']});
     return '<p>Os eventos aparecem na ordem em que a fila do eSocial exige. Cada botão abre a tela que monta o XML, mostra os alertas e deixa copiar ou baixar o arquivo.</p>'+TAB(['Ordem','Evento','Para que serve','Precisa estar aceito antes','Montar'],rows)
       +'<div class="alerta" role="alert"><b>Depende de certificado.</b> '+ESC(AVISO_CERT)+'</div>'
-      +AVISOS(['S-1200, S-1010, S-2200, S-2299 e S-2230 têm as suas próprias telas nesta lista. Aqui estão os outros 12.'])}}}
+      +AVISOS(['S-1200, S-1010, S-2200, S-2299 e S-2230 têm as suas próprias telas nesta lista. Aqui estão os outros '+ordenaPainel().length+'.'])}}}
   // leitor dos retornos S-5001, S-5002 e S-5003
   var TELA_RETORNO={nome:'Conferir a folha contra os retornos do eSocial (S-5001, S-5002 e S-5003)',campos:[
     ['q-f','Nossa folha (id;nome;CPF;INSS;IRRF;FGTS, uma linha por empregado)','1;Ana Exemplo;529.982.247-25;501,51;0;400','a'],
@@ -455,7 +535,7 @@
   function alertasRescisao(cr){var h='',e=cr.estabilidade;
     if(e)h+='<h3>Estabilidade</h3>'+TAB(null,[['Tipo',ESC(e.tipo)],['Vai até',DT(e.ate)],['Está valendo na data da saída',e.ativa?'<b>SIM</b>':'não'],['Dias que faltam',String(e.diasRestantes)],['Indenização estimada (não entra no líquido)',BR(e.indenizacaoEstimada)],['Base legal',ESC(e.fonte)]]);
     var al=(cr.alertas||[]);return h+(al.length?'<h3>Alertas da rescisão</h3>'+al.map(function(a){return /^CRÍTICO/.test(a)?'<div class="alerta crit" role="alert">'+ESC(a)+'</div>':'<div class="alerta">'+ESC(a)+'</div>'}).join(''):'')}
-  // monta a lista final: o painel da fila, os 12 eventos (em ordem de fila), o leitor de retornos e as férias em dobro entram logo depois do S-1010
+  // monta a lista final: o painel da fila, os 15 eventos (em ordem de fila), o leitor de retornos e as férias em dobro entram logo depois do S-1010
   (function(){var novas={evfila:telaFila()};ordenaPainel().forEach(function(t){novas[chaveEvento(t)]=telaEvento(t)});novas.retorno=TELA_RETORNO;novas.ferdobro=TELA_DOBRA;
     var out={};Object.keys(TELAS).forEach(function(k){out[k]=TELAS[k];if(k==='s1010')Object.keys(novas).forEach(function(n){out[n]=novas[n]})});TELAS=out})();
   function campo(c){var id=c[0],t=c[3],h;
