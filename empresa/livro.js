@@ -8,7 +8,9 @@ var esc=function(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){re
 var R=function(n){return window.Mascaras?window.Mascaras.reais(+n||0):String(n)};   // reais com 2 casas
 var N=function(id){var e=$(id);return e?(window.Mascaras?window.Mascaras.numeroDe(e.value):+e.value||0):0};
 function aviso(t,erro){var m=$('msg');m.hidden=!t;m.textContent=t||'';m.className='msg'+(erro?' erro':'')}
-async function ok(f,manter){try{if(!manter)aviso('');return await f()}catch(e){aviso(window.traduzErroPj?window.traduzErroPj(e):String(e.message||e),true);return null}}
+// e.tela = mensagem de validação escrita para a tela: aparece como está (o tradutor trocaria por "Não consegui salvar").
+function avisoTela(m){var e=new Error(m);e.tela=true;return e}
+async function ok(f,manter){try{if(!manter)aviso('');return await f()}catch(e){aviso(e&&e.tela?e.message:window.traduzErroPj?window.traduzErroPj(e):String(e.message||e),true);return null}}
 function hoje(){return new Date(Date.now()-3*36e5).toISOString().slice(0,10)}
 function mesIni(d){return d.slice(0,7)+'-01'}
 function fimMes(d){var a=+d.slice(0,4),m=+d.slice(5,7);return new Date(Date.UTC(a,m,0)).toISOString().slice(0,10)}
@@ -54,7 +56,7 @@ async function telaConciliar(){var mv=await DB.movimentosPendentes(EMP)||[],nt=(
     var infoCartao=function(){var bruto=marcadas().reduce(function(t,x){return t+(+x.getAttribute('data-v')||0)},0),m=mv.filter(function(x){return String(x.id)===$('c-mv').value})[0],liq=m?+m.valor:0;
       $('c-cinfo').innerHTML=bruto>0&&liq>0?'Notas marcadas: <b>'+R(bruto)+'</b> · crédito do movimento: <b>'+R(liq)+'</b> · taxa implícita: <b>'+R(bruto-liq)+'</b> ('+(bruto?((bruto-liq)/bruto*100).toFixed(2).replace('.',','):'0')+'%)':'Marque as notas para ver a taxa implícita.'};
     $('c-cn').onchange=infoCartao;$('c-mv').addEventListener('change',infoCartao);infoCartao();
-    $('c-cok').onclick=function(){ok(async function(){var ms=marcadas();if(!ms.length)throw new Error('Marque as notas que o depósito pagou.');var taxa=N('c-tx');if(!(taxa>0))throw new Error('Informe a taxa da maquininha (a diferença entre as notas e o crédito).');
+    $('c-cok').onclick=function(){ok(async function(){var ms=marcadas();if(!ms.length)throw avisoTela('Marque as notas que o depósito pagou.');var taxa=N('c-tx');if(!(taxa>0))throw avisoTela('Informe a taxa da maquininha (a diferença entre as notas e o crédito).');
       var rest=await DB.conciliarCartao(EMP,$('c-mv').value,ms.map(function(x){return {id:x.getAttribute('data-cn'),valor:+x.getAttribute('data-v')}}),taxa,$('c-adq').value.trim());aviso(+rest===0?'Cartão conciliado: movimento fechado, taxa lançada e notas quitadas.':'Cartão conciliado em parte: sobram '+R(rest)+' neste movimento.');desenha()})};
     $('c-par').onclick=function(){ok(async function(){var r=await DB.sugerirConciliacao(EMP,$('c-mv').value)||[];$('c-out').innerHTML=r.length&&r[0].pontuacao>0?'<p class="msg">Sugestões (só sugere; quem concilia é o contador):</p>'+tabela(['Tipo','Documento','Em aberto','Pontos','Por quê'],r.filter(function(x){return x.pontuacao>0}).map(function(x){return [esc(x.tipo),esc(x.rotulo),R(x.valor_aberto),esc(x.pontuacao),esc(x.motivo||'')]}),[2,3]):'<p class="msg">Nenhuma nota ou conta a pagar combina com este movimento.</p>'})};
     $('c-sug').onclick=function(){ok(async function(){var g=await DB.sugerirClassificacao(EMP,$('c-mv').value);$('c-out').innerHTML=g?'<p class="msg">Regra encontrada: conta <b>'+esc(g.conta_destino)+'</b>'+(g.historico_padrao?' · "'+esc(g.historico_padrao)+'"':'')+'</p>':'<p class="msg">Nenhuma regra de classificação serve para este movimento.</p>'})}}}
@@ -89,5 +91,5 @@ async function init(){await carrega();var sb=window.__SB_MOCK||(typeof supabase!
   DB=criaDados(sb);var es=[];try{es=await DB.empresas()||[]}catch(e){var logado=false;try{logado=!!(await sb.auth.getSession()).data.session}catch(_){console.warn('sessão',_.message)}if(logado)aviso(window.traduzErroPj?window.traduzErroPj(e,'ler'):String(e.message||e),true)}if(!es.length){$('st').textContent='Entre na sua conta pelo app e volte aqui. Nenhuma empresa encontrada.';return}
   $('emp').innerHTML=es.map(function(e){return '<option value="'+esc(e.id)+'">'+esc(e.razao_social||e.id)+'</option>'}).join('');$('emp').onchange=function(){EMP=$('emp').value;desenha()};EMP=$('emp').value;$('st').textContent=es.length+' empresa(s).';abas();desenha()}
 document.addEventListener('DOMContentLoaded',init);
-window.LivroApi={registra:function(k,rot,fn){ABAS.push([k,rot]);EXTRAS[k]=fn},ctx:function(){return {DB:DB,EMP:EMP,$:$,esc:esc,R:R,N:N,tabela:tabela,aviso:aviso,ok:ok,desenha:desenha,hoje:hoje,tenta:tenta,opt:opt}}};
+window.LivroApi={registra:function(k,rot,fn){ABAS.push([k,rot]);EXTRAS[k]=fn},ctx:function(){return {avisoTela:avisoTela,DB:DB,EMP:EMP,$:$,esc:esc,R:R,N:N,tabela:tabela,aviso:aviso,ok:ok,desenha:desenha,hoje:hoje,tenta:tenta,opt:opt}}};
 })();

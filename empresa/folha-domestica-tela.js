@@ -26,9 +26,15 @@ function calcula(){
     const b=$('d-print');if(b)b.onclick=()=>window.print();
   }catch(e){out.innerHTML='<div class="erro">'+esc(e.message)+'</div>'}}
 $('d-calc').onclick=calcula;
+$('r-mot').innerHTML=Object.keys(MOTIVOS_DOMESTICA).map(k=>'<option value="'+k+'">'+k+' '+esc(MOTIVOS_DOMESTICA[k])+'</option>').join('');
+function verbasHtml(ap){const sal=num($('r-sal').value);if(!(sal>0))return '<p class="sub">Informe o salário base para ver as verbas e as bases de incidência.</p>';
+  const v=verbasRescisaoDomestica({motivo:$('r-mot').value,salario:sal,avos13:num($('r-a13').value),avosFerias:num($('r-af').value),diasAviso:$('r-api').checked?ap.dias:0,avos13Aviso:$('r-api').checked?num($('r-a13a').value):0,avosFeriasAviso:$('r-api').checked?num($('r-afa').value):0,feriasVencidas:num($('r-fv').value)});
+  const N={eSocial3020:'13º salário proporcional',eSocial3050:'Férias proporcionais',eSocial3060:'Férias vencidas',eSocial3030:'Aviso prévio indenizado',eSocial3010:'13º sobre o aviso',eSocial3065:'Férias sobre o aviso',eSocial3070:'1/3 sobre férias'};
+  return '<h3>Verbas (motivo '+esc(v.motivo)+')</h3><table><tbody>'+Object.keys(N).map(k=>'<tr><td>'+esc(N[k])+' <span class="sub">('+k+')</span></td><td class="n">'+R(v.verbas[k])+'</td></tr>').join('')+'<tr><td><b>Total</b></td><td class="n"><b>'+R(v.total)+'</b></td></tr></tbody></table>'
+   +'<table><tbody><tr><td>Base do INSS</td><td class="n">'+R(v.baseINSS)+'</td></tr><tr><td>Base do IRRF</td><td class="n">'+R(v.baseIRRF)+'</td></tr><tr><td>Base do FGTS</td><td class="n">'+R(v.baseFGTS)+'</td></tr></tbody></table><p class="sub">'+esc(v.aviso)+' '+esc(v.fonte)+'. O portal do eSocial Doméstico faz o cálculo oficial; confira lá.</p>'}
 function rescisao(){const out=$('r-out');try{const ap=avisoPrevioDomestica(num($('r-anos').value)),d=daeRescisorioDomestica($('r-mot').value);
   out.innerHTML='<table><tbody><tr><td>Aviso prévio</td><td class="n"><b>'+ap.dias+' dias</b></td></tr></tbody></table><p class="sub">30 dias mais 3 por ano completo de serviço, no máximo 90. '+esc(ap.fonte)+'</p>'
-   +'<p><b>FGTS na rescisão (motivo '+esc(d.motivo)+'):</b> '+esc(d.texto)+'</p><p class="sub">'+esc(d.fonte)+'</p>'
+   +verbasHtml(ap)+'<p><b>FGTS na rescisão (motivo '+esc(d.motivo)+'):</b> '+esc(d.texto)+'</p><p class="sub">'+esc(d.fonte)+'</p>'
    +'<div class="aviso">Depois do desligamento: imprimir o termo de rescisão, emitir e pagar o DAE rescisório do FGTS (quando houver) e fechar as folhas do mês. Tudo isso é feito no portal do eSocial Doméstico; esta tela é só um guia.</div>'}catch(e){out.innerHTML='<div class="erro">'+esc(e.message)+'</div>'}}
 $('r-calc').onclick=rescisao;
 })();
