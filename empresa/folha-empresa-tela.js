@@ -59,7 +59,17 @@ const calc=()=>calculaEmpresa(E,comp());
 const aviso=t=>'<div class="alerta">'+esc(t)+'</div>';
 const travado=()=>fechada()?aviso('Mês fechado em '+mes().fechada.em+'. Para alterar, reabra em Fechar e apurar.'):'';
 
-function tEmpresa(){return '<h2>Empresa</h2><div class="grid">'+campo('e-razao','Razão social',E.empresa.razao)+campo('e-cnpj','CNPJ',E.empresa.cnpj,'inputmode="numeric"')+'</div><div class="linha">'+bt('empresa','Guardar e continuar','p')+'</div>'}
+function patronalHtml(res){const p=res&&res.patronal;if(!p)return '<p class="sub">Custo patronal: informe o regime da empresa no passo 1 (Empresa) para ver o custo mensal com a patronal.</p>';
+  if(!p.ok)return '<div class="alerta crit" role="alert">'+esc((p.erros||[]).join(' '))+'</div>';
+  const t=res.totais,col=x=>x==null?'<b>não informado</b>':B(x);
+  return '<h3>Custo mensal com a patronal</h3>'+tab(['Item','Valor'],[['Base (INSS dos empregados)',B(p.base)],['Patronal (20%)',B(p.patronal)],['RAT x FAP',col(p.rat)],['Terceiros',col(p.terceiros)],['Patronal total',B(p.total)],['Custo mensal da equipe com a patronal','<b>'+B(t.custoMensalComPatronal)+'</b>']],[0,1])
+    +(p.completo?'':'<div class="alerta" role="alert"><b>Custo patronal incompleto:</b> faltam RAT, FAP ou terceiros na ficha da empresa. O valor acima soma só o que foi informado: a conferir com o contador.</div>')+(p.avisos||[]).map(aviso).join('')}
+const REG_PAT=[['','Não informado'],['simples_anexos_i_ii_iii_v','Simples, Anexos I, II, III ou V (a patronal já está no DAS)'],['simples_anexo_iv','Simples, Anexo IV (a patronal é paga fora do DAS)'],['demais','Lucro Presumido, Lucro Real ou outro regime']];
+function tEmpresa(){const p=E.empresa.patronal||{},tc=(p.terceiros&&p.terceiros[0])?p.terceiros[0].aliquota:'';
+  return '<h2>Empresa</h2><div class="grid">'+campo('e-razao','Razão social',E.empresa.razao)+campo('e-cnpj','CNPJ',E.empresa.cnpj,'inputmode="numeric"')+'</div>'
+  +'<h3>Contribuição patronal (custo da empresa)</h3><p class="sub">Serve para mostrar o custo mensal com a patronal. O que ficar vazio NÃO é chutado: o custo aparece como incompleto, a conferir com o contador.</p><div class="grid">'
+  +lista('e-reg','Regime da empresa',p.regime||'',REG_PAT)+campo('e-rat','RAT: 1, 2 ou 3 (pelo CNAE; vazio se não souber)',p.rat==null?'':p.rat,'inputmode="decimal"')+campo('e-fap','FAP: de 0,5 a 2 (vazio se não souber)',p.fap==null?'':p.fap,'inputmode="decimal"')+campo('e-terc','Terceiros (Sistema S): soma das alíquotas em % (vazio se não souber)',tc,'inputmode="decimal"')+'</div>'
+  +'<div class="linha">'+bt('empresa','Guardar e continuar','p')+'</div>'}
 function tPessoas(){const f=E.funcionarios.find(x=>x.id===edit)||{divisor:220},s=E.socios.find(x=>x.id===editS)||{},ben=(f.beneficios||[]).map(b=>[b.nome,b.custoEmpresa||0,b.desconto||0].join('; ')).join('\n');
   return '<h2>Funcionários ('+E.funcionarios.length+')</h2>'+(E.funcionarios.length?tab(['Nome','Cargo','Admissão','Salário',''],E.funcionarios.map(x=>[esc(x.nome),esc(x.cargo),BR(x.admissao),B(x.salario),bt('f-edit','Editar','s',x.id)+' '+bt('f-del','Excluir','s',x.id)]),[0,0,0,1,0]):'<p class="sub">Nenhum funcionário ainda.</p>')
   +'<h3>'+(edit?'Editar funcionário':'Novo funcionário')+'</h3><div class="grid">'+campo('f-nome','Nome completo',f.nome)+campo('f-cpf','CPF',f.cpf,'inputmode="numeric"')+campo('f-cargo','Cargo',f.cargo)+campo('f-adm','Admissão',f.admissao,'type="date"')+campo('f-sai','Desligamento (se houver)',f.desligamento,'type="date"')+campo('f-sal','Salário (R$)',f.salario,'inputmode="decimal"')
@@ -96,7 +106,7 @@ function tFechar(){const F=mes().fechada,res=F?F.res:calc(),t=res.totais,c=comp(
     aFR=!a.ok?a.erros.map(aviso).join(''):'<p>Fator R: <span class="big">'+(a.fatorR*100).toFixed(2).replace('.',',')+'%</span> · <span class="tag'+(a.anexo==='V'?' ruim':'')+'">Anexo '+a.anexo+'</span> · pesa no DAS de <b>'+BR(a.afeta).replace(/^\//,'')+'</b></p>'+(a.falta?aviso('Faltam '+B(a.falta)+' de folha neste mês para o Anexo III.'+(a.custo?' Se for pró-labore de '+esc(so.nome)+': passaria a '+B(a.custo.proLaboreNovo)+', com mais '+B(a.custo.inss)+' de INSS e '+B(a.custo.irrf)+' de IRRF.':'')+' '+a.alerta):'')}
   return '<h2>Apurações de '+BR(c).replace(/^\//,'')+'</h2>'+travado()
   +tab(['Apuração','Valor'],[['Líquido a pagar aos funcionários',B(t.liquido)],['Líquido de pró-labore',B(t.liquidoSocios)],['INSS a recolher (descontado, menos salário-família)','<b>'+B(t.inssRecolher)+'</b>'],['IRRF a recolher',B(t.irrfRecolher)],['FGTS a recolher','<b>'+B(t.fgts)+'</b>'],['Pensão a repassar',B(t.pensao)],['Consignado a repassar',B(t.consignado)],['Benefícios pagos pela empresa',B(t.beneficios)],['Folha que conta no Fator R (remuneração, pró-labore e FGTS)',B(t.folhaFatorR)]],[0,1])
-  +'<p class="sub">No Simples (Anexos III e V) a contribuição patronal já está no DAS. A compensação do salário-família é do contador.</p>'
+  +patronalHtml(res)+'<p class="sub">No Simples (Anexos I, II, III e V) a contribuição patronal já está no DAS. A compensação do salário-família é do contador.</p>'
   +'<h3>Vencimentos</h3>'+tab(['Obrigação','Vence em','Dia','Se não for útil'],venc)+'<div class="linha">'+bt('v-salva','Aplicar vencimentos')+'</div><p class="sub">Feriados nacionais e Sexta-feira Santa já contam; os locais o contador confere.</p>'
   +'<h3>Fator R</h3><div class="grid">'+campo('fr-rec','Receita dos 12 meses até este (R$)',fr.receita12||'','inputmode="decimal"')+campo('fr-fol','Folha do Fator R nos 11 meses anteriores (R$)',fr.folha11||'','inputmode="decimal"')+'</div><div class="linha">'+bt('fr-calc','Calcular o Fator R')+'</div>'+aFR
   +(F?'<h3>Holerites</h3><div class="linha">'+res.itens.map(i=>bt('hol','Holerite de '+i.nome,'s',i.id)).join('')+'</div><div id="hol-out"></div>'
@@ -117,7 +127,12 @@ function guardaLanc(forca){if(passo!==3||fechada()||!$('l-heNormais'))return tru
   l.itens=itens;M.lancamentos[f.id]=l;grava();return true}
 const A={
   ir:d=>{if(!guardaLanc())return false;passo=+d},
-  empresa:()=>{if(v('e-razao').length<3)return msg('Informe a razão social.');E.empresa={razao:v('e-razao'),cnpj:v('e-cnpj')};passo=1;grava()},
+  empresa:()=>{if(v('e-razao').length<3)return msg('Informe a razão social.');
+    const rat=v('e-rat'),fap=v('e-fap'),tc=v('e-terc'),r=num(rat),fp=num(fap),t=num(tc),reg=v('e-reg');
+    if(reg&&reg!=='simples_anexos_i_ii_iii_v'&&((rat&&![1,2,3].includes(r))||(fap&&!(fp>=0.5&&fp<=2))||(tc&&!(t>=0&&t<=100))))return msg('Confira os números da patronal: RAT é 1, 2 ou 3; FAP vai de 0,5 a 2; terceiros é uma porcentagem.');
+    const emp={razao:v('e-razao'),cnpj:v('e-cnpj')};
+    if(reg){emp.patronal={regime:reg};if(rat)emp.patronal.rat=r;if(fap)emp.patronal.fap=fp;if(tc)emp.patronal.terceiros=[{cr:'total',aliquota:t}]}
+    E.empresa=emp;passo=1;grava()},
   'f-edit':d=>{edit=d},'f-novo':()=>{edit=null},'s-edit':d=>{editS=d},
   'f-del':d=>{if(Object.values(E.meses).some(m=>m.fechada&&m.fechada.res.itens.some(i=>i.id===d)))return msg('Este funcionário está em mês fechado: informe o desligamento em vez de excluir.');E.funcionarios=E.funcionarios.filter(x=>x.id!==d);for(const m of Object.values(E.meses))delete m.lancamentos[d];if(edit===d)edit=null;grava()},
   'f-salva':()=>{const ben=[];for(const l of v('f-ben').split('\n').map(x=>x.trim()).filter(Boolean)){const p=l.split(';').map(x=>x.trim()),c=num(p[1]),d=num(p[2]);if(!p[0]||isNaN(c)||isNaN(d)||c<0||d<0)return msg('Benefício inválido: '+l);ben.push({nome:p[0],custoEmpresa:c,desconto:d})}

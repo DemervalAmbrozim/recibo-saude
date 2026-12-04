@@ -90,8 +90,13 @@ function calculaEmpresa(estado,comp){
     proLabore:soma(so,'bruto'),inssSocios:soma(so,'inss'),irrfSocios:soma(so,'irrf'),liquidoSocios:soma(so,'liquido'),
     pensao:c(ok.reduce((s,r)=>s+(r.pensao?r.pensao.valor:0),0)),consignado:c(ok.reduce((s,r)=>s+(r.consignado?r.consignado.desconto:0),0))};
   t.inssRecolher=c(Math.max(0,t.inssEmpregados+t.inssSocios-t.salarioFamilia));t.irrfRecolher=c(t.irrfEmpregados+t.irrfSocios);
+  // 04/12/2026: custo patronal da empresa (custoPatronal, folha.js) sobre a base de INSS dos empregados. Só se a ficha da empresa tiver o regime; sem RAT, FAP ou terceiros fica incompleto e avisa. Pró-labore dos sócios NÃO entra aqui (o contador confere).
+  const pe=estado.empresa&&estado.empresa.patronal;let patronal=null;
+  if(pe&&pe.regime&&ok.length){patronal=f('custoPatronal')(soma(ok,'baseINSS'),pe);
+    if(patronal.ok){t.patronal=patronal.total;t.custoMensalComPatronal=c(soma(ok,'custoMensal')+patronal.total);
+      if(pe.regime!=='simples_anexos_i_ii_iii_v'&&so.length)patronal={...patronal,avisos:patronal.avisos.concat(['O pró-labore dos sócios não está na base do patronal: a conferir com o contador.'])}}}
   t.folhaFatorR=c(t.bruto+t.proLabore+t.fgts+soma(ok,'feriasBase')); // remuneração, pró-labore e FGTS (Res. CGSN 140, art. 26 §1º); conta o que for efetivamente pago e recolhido
-  return {ok:!erros.length,erros,comp,itens,socios,totais:t}}
+  return {ok:!erros.length,erros,comp,itens,socios,totais:t,patronal}}
 const mais=(comp,n)=>{const [a,m]=comp.split('-').map(Number),d=new Date(Date.UTC(a,m-1+n,1));return d.toISOString().slice(0,7)};
 // DAS em que a folha deste mês começa a pesar: até 2026, o mês seguinte; apuração de 2027 em diante, dois meses depois (janela encerra no mês anterior ao anterior da apuração).
 function dasAfetado(comp){const p=mais(comp,1);return p<'2027-01'?p:mais(comp,2)}

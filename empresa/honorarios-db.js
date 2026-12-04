@@ -23,9 +23,11 @@ const ERROS_HONORARIO={
 const traduzErroHonorario=e=>{const s=String((e&&e.message)||e||'');const k=Object.keys(ERROS_HONORARIO).find(x=>s.includes(x));if(k)return ERROS_HONORARIO[k];
   if(/Could not find the function|does not exist/i.test(s))return 'O módulo de honorários ainda não está ligado no servidor.';return 'Não consegui concluir. Confira a internet e tente de novo.'};
 const mesPrimeiro=m=>/^\d{4}-\d{2}$/.test(m)?m+'-01':m;
-function criaHonorariosDB(sb){
+function criaHonorariosDB(sb,opts){
+  const traduz=(opts&&opts.traduz)||traduzErroHonorario; // na tela do livro usa o tradutor geral (traduzErroPj); sozinho, o próprio
+
   const ck=r=>{if(r&&r.error)throw new Error(r.error.message||String(r.error));return r&&r.data};
-  const rpc=async(n,a)=>{try{return ck(await sb.rpc(n,a))}catch(e){throw new Error(traduzErroHonorario(e))}};
+  const rpc=async(n,a)=>{try{return ck(await sb.rpc(n,a))}catch(e){const er=new Error(traduz(e));er.tela=true;throw er}};
   return {
     criarContrato:(emp,c)=>rpc('pj_criar_honorario_contrato',{emp,p_descricao:c.descricao,p_valor:+c.valorMensal,p_dia_vencimento:+c.diaVencimento,p_inicio:mesPrimeiro(c.inicio),p_escritorio:c.escritorioEmpresaId||null}),
     encerrarContrato:async(emp,id,fim,motivo)=>{await rpc('pj_encerrar_honorario_contrato',{emp,p_id:id,p_fim:fim,p_motivo:String(motivo||'')});return true},
@@ -36,5 +38,7 @@ function criaHonorariosDB(sb){
     cancelarParcela:async(emp,parcela,data,motivo)=>{await rpc('pj_cancelar_parcela_honorario',{emp,p_parcela:parcela,p_data:data,p_motivo:String(motivo||'')});return true},
     situacao:async(emp,de,ate,hoje)=>(await rpc('pj_honorario_situacao',{emp,p_de:mesPrimeiro(de),p_ate:ate,p_hoje:hoje||new Date().toISOString().slice(0,10)}))||[],
     async contratos(emp){return ck(await sb.from('pj_honorario_contrato').select('id,descricao,valor_mensal,dia_vencimento,inicio,fim,status,anterior_id,escritorio_empresa_id').eq('empresa_id',emp).order('inicio',{ascending:false}))||[]},
+    async recebimentos(emp){return ck(await sb.from('pj_honorario_recebimento').select('id,parcela_id,data,valor,forma,conta_banco').eq('empresa_id',emp).order('data',{ascending:false}))||[]},
+    async estornos(emp){return ck(await sb.from('pj_honorario_estorno').select('recebimento_id,motivo,criado_em').eq('empresa_id',emp))||[]},
     async trilha(emp){return ck(await sb.from('pj_honorario_trilha').select('id,contrato_id,parcela_id,acao,detalhe,em').eq('empresa_id',emp).order('id',{ascending:false}))||[]}};}
 if(typeof module!=='undefined')module.exports={criaHonorariosDB,traduzErroHonorario,ERROS_HONORARIO};

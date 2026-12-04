@@ -381,6 +381,10 @@ function criaDados(sb){
     async limitesSimples(emp,ano){return ck(await sb.rpc('pj_limites_simples',{emp,p_ano:+ano}))||[]},
     async adquirirImobilizado(emp,b){return ck(await sb.rpc('pj_adquirir_imobilizado',{emp,p_descricao:b.descricao,p_classe:b.classe||null,p_data:b.data,p_valor:+b.valor,p_conta_ativo:b.contaAtivo,p_conta_credito:b.contaCredito,p_taxa:b.taxa==null||b.taxa===''?null:+b.taxa,p_residual:+b.residual||0}))},
     async depreciarMes(emp,mes){return ck(await sb.rpc('pj_depreciar_mes',{emp,p_mes:primeiroDia(mes)}))},
+    // 133: depreciar até um mês (põe em dia o que ficou atrasado) e baixar bem por venda ou perda. O banco confere conta, mês fechado e depreciação já lançada.
+    async depreciarAte(emp,ate){return ck(await sb.rpc('pj_depreciar_ate',{emp,p_ate:ate}))},
+    async baixarImobilizado(emp,b){return ck(await sb.rpc('pj_baixar_imobilizado',{emp,p_bem:b.bem,p_data:b.data,p_tipo:b.tipo,p_valor_venda:+b.valorVenda||0,p_conta_recebimento:b.contaRecebimento||null,p_motivo:String(b.motivo||'')}))},
+    async baixasImobilizado(emp){return ck(await sb.from('pj_imobilizado_baixa').select('imobilizado_id,data_baixa,tipo,valor_venda,custo,depreciacao_acumulada,valor_contabil,resultado,motivo').eq('empresa_id',emp).order('data_baixa',{ascending:false}))||[]},
     async imobilizado(emp,ate){return ck(await sb.rpc('pj_imobilizado_resumo',{emp,p_ate:ate}))||[]},
     async lancarDespesaAntecipada(emp,d){return ck(await sb.rpc('pj_lancar_despesa_antecipada',{emp,p_descricao:d.descricao,p_valor:+d.valor,p_data_pagamento:d.dataPagamento,p_meses:+d.meses,p_inicio:d.inicio,p_conta_despesa:d.contaDespesa,p_conta_credito:d.contaCredito}))},
     async apropriarAntecipadas(emp,mes){return ck(await sb.rpc('pj_apropriar_antecipadas',{emp,p_mes:primeiroDia(mes)}))},

@@ -169,16 +169,19 @@
       ['r-t','Recibo','ferias','s',[['ferias','Férias'],['rescisao','Rescisão (verbas, não é o TRCT)'],['rpa','RPA (autônomo)'],['inter','Intermitente (convocação)']]],
       ['r-n','Nome','Ana Souza','t'],['r-c','CPF','123.456.789-09','t'],['r-s','Salário (R$), valor do serviço (RPA) ou valor da HORA (intermitente)','3.000','n'],
       ['r-ad','Admissão (rescisão)','2024-02-01','t'],['r-sa','Saída ou início das férias (aaaa-mm-dd)','2026-11-20','t'],
-      ['r-ti','Motivo da rescisão','sem_justa_causa','s',[['sem_justa_causa','Sem justa causa'],['pedido_demissao','Pedido de demissão'],['justa_causa','Justa causa'],['acordo','Acordo (art. 484-A)'],['termino_contrato','Término de contrato']]],
+      ['r-ti','Motivo da rescisão','sem_justa_causa','s',[['sem_justa_causa','Sem justa causa'],['pedido_demissao','Pedido de demissão'],['justa_causa','Justa causa'],['acordo','Acordo (art. 484-A)'],['termino_contrato','Término de contrato'],['indireta','Rescisão indireta (o empregado rescinde por falta grave da empresa)'],['falecimento','Falecimento do empregado']]],
+      ['r-pv','Rescisão: períodos de férias vencidos e não gozados','0','n'],['r-pd','Rescisão: desses, quantos pagar em dobro (só se o prazo para conceder já passou)','0','n'],
+      ['r-es','Rescisão: o empregado tem estabilidade?','','s',[['','Não tem'],['gestante','Gestante'],['cipa','Membro da CIPA'],['acidente','Acidente de trabalho (12 meses após a alta)'],['dirigente_sindical','Dirigente sindical'],['outra','Outra (lei ou convenção coletiva)']]],['r-ea','Rescisão: a estabilidade vai até (aaaa-mm-dd)','','t'],
       ['r-nr','Nº do recibo (RPA)','1','n'],['r-h','Horas da convocação (intermitente)','100','n']],
-      calc:function(){var emp={nome:TXT('r-n'),cpf:TXT('r-c'),salario:NUM('r-s')},empresa={nome:'Empresa (exemplo)',cnpj:''},t=TXT('r-t'),r,out;
+      calc:function(){var emp={nome:TXT('r-n'),cpf:TXT('r-c'),salario:NUM('r-s')},empresa={nome:'Empresa (exemplo)',cnpj:''},t=TXT('r-t'),r,out,extra='';
         ULT=null;
         if(t==='ferias'){var cf=window.calculaFerias(emp,{diasGozo:30});r=window.reciboFeriasHTML(cf,empresa,emp,{inicio:TXT('r-sa')});if(cf.ok)ULT={tipo:'ferias',resultado:cf,bruto:cf.bruto,liquido:cf.liquido,competencia:TXT('r-sa'),referencia:'Férias a partir de '+TXT('r-sa')}}
-        else if(t==='rescisao'){var cr=window.calculaRescisao(emp,{tipo:TXT('r-ti'),admissao:TXT('r-ad'),saida:TXT('r-sa')});r=window.reciboRescisaoHTML(cr,empresa,emp,{saida:TXT('r-sa')});if(cr.ok)ULT={tipo:'rescisao',resultado:cr,bruto:cr.totalProventos,liquido:cr.liquido,competencia:TXT('r-sa'),referencia:'Rescisão ('+TXT('r-ti')+') em '+TXT('r-sa')}}
+        else if(t==='rescisao'){var es=TXT('r-es');if(es&&!/^\d{4}-\d{2}-\d{2}$/.test(TXT('r-ea')))return ERROS(['Informe até quando vai a estabilidade, no formato aaaa-mm-dd.']);
+          var cr=window.calculaRescisao(emp,{tipo:TXT('r-ti'),admissao:TXT('r-ad'),saida:TXT('r-sa'),periodosVencidos:NUM('r-pv'),periodosEmDobro:NUM('r-pd'),estabilidade:es?{tipo:es,ate:TXT('r-ea')}:null});extra=cr.ok?alertasRescisao(cr):'';r=window.reciboRescisaoHTML(cr,empresa,emp,{saida:TXT('r-sa')});if(cr.ok)ULT={tipo:'rescisao',resultado:cr,bruto:cr.totalProventos,liquido:cr.liquido,competencia:TXT('r-sa'),referencia:'Rescisão ('+TXT('r-ti')+') em '+TXT('r-sa')}}
         else if(t==='inter'){r=window.reciboIntermitenteHTML(window.calculaIntermitente({valorHora:NUM('r-s'),dependentes:0},{horas:NUM('r-h'),diasUteis:25,diasDescanso:5},2026),empresa,emp,{})}
         else{r=window.reciboRPAHTML(window.calculaRPA({nome:emp.nome,cpf:emp.cpf,valor:NUM('r-s')}),empresa,emp,{numero:NUM('r-nr'),data:TXT('r-sa')})}
         if(!r.ok)return ERROS(r.erros);
-        return '<iframe title="Recibo" style="width:100%;height:520px;border:1px solid #999;background:#fff" srcdoc="'+r.html.replace(/&/g,'&amp;').replace(/"/g,'&quot;')+'"></iframe><p class="sub">Para imprimir, abra o recibo e use Imprimir do navegador. Estimativa até o contador conferir.</p>'}},
+        return '<iframe title="Recibo" style="width:100%;height:520px;border:1px solid #999;background:#fff" srcdoc="'+r.html.replace(/&/g,'&amp;').replace(/"/g,'&quot;')+'"></iframe><p class="sub">Para imprimir, abra o recibo e use Imprimir do navegador. Estimativa até o contador conferir.</p>'+extra}},
     comp:{nome:'Folha complementar (pagamento adicional de um mês já calculado)',campos:[
       ['c-s','Salário do mês (R$)','3.000','n'],['c-dep','Dependentes','1','n'],
       ['c-d','Descrição do que será pago a mais','Diferença salarial','t'],['c-v','Valor (R$)','500','n'],
@@ -305,13 +308,16 @@
           +'<p><b>Em 12 meses:</b> DAS mantendo '+BR(t.dasManter)+' · DAS trocando '+BR(t.dasTrocar)+' · economia '+BR(t.economiaDas)+' · INSS e IRRF do sócio a mais '+BR(t.custoExtraEncargos)+' · <b>ganho líquido '+BR(t.ganhoLiquido)+'</b></p>'+AVISOS([r.aviso])}},
     custo:{nome:'Custo total do empregado e previsão de 12 meses (simula contratação e reajuste)',campos:[
       ['u-s','Salário (R$)','3.000','n'],['u-dep','Dependentes','0','n'],['u-vt','Custo do vale-transporte (R$/mês)','0','n'],['u-ben','Outros benefícios pagos pela empresa (R$/mês)','0','n'],
-      ['u-an','Anexo do Simples da empresa','III','s',[['III','Anexo III (a contribuição patronal já está no DAS)'],['V','Anexo V (a contribuição patronal já está no DAS)'],['IV','Anexo IV (paga a contribuição patronal de 20% fora do DAS)']]],
+      ['u-an','Regime da empresa (define a contribuição patronal)','simples_anexos_i_ii_iii_v','s',[['simples_anexos_i_ii_iii_v','Simples, Anexos I, II, III ou V (a patronal já está no DAS)'],['simples_anexo_iv','Simples, Anexo IV (a patronal é paga fora do DAS)'],['demais','Lucro Presumido, Lucro Real ou outro regime']]],
+      ['u-rat','RAT: 1, 2 ou 3 (pelo CNAE; deixe vazio se não souber)','','t'],['u-fap','FAP: multiplicador da empresa, de 0,5 a 2 (deixe vazio se não souber)','','t'],['u-tc','Terceiros (Sistema S): soma das alíquotas em % (deixe vazio se não souber)','','t'],
       ['u-rj','Reajuste de salário (%)','0','n'],['u-mj','A partir de qual mês (1 a 12)','7','n']],
       calc:function(){var X=F(),S=NUM('u-s'),dep=NUM('u-dep'),vt=NUM('u-vt'),ben=NUM('u-ben'),an=TXT('u-an'),rj=NUM('u-rj')/100,mj=Math.max(1,Math.min(12,Math.floor(NUM('u-mj')||7))),rows=[],tot={bruto:0,fgts:0,custo:0,liq:0},er=[];
-        for(var m=1;m<=12;m++){var sal=Math.round(S*(m>=mj?1+rj:1)*100)/100,r=X.calculaFolha({salario:sal,dependentes:dep,vtCusto:vt},{});if(!r.ok){er=r.erros;break}
-          var cpp=an==='IV'?Math.round(sal*0.2*100)/100:0,custo=Math.round((r.custoMensal+cpp+ben)*100)/100;rows.push([String(m),BR(sal),BR(r.liquido),BR(r.fgts),BR(cpp),BR(custo)]);tot.bruto+=sal;tot.fgts+=r.fgts;tot.liq+=r.liquido;tot.custo+=custo}
+        var pat={regime:an};if(TXT('u-rat')!=='')pat.rat=NUM('u-rat');if(TXT('u-fap')!=='')pat.fap=NUM('u-fap');if(TXT('u-tc')!=='')pat.terceiros=[{cr:'total',aliquota:NUM('u-tc')}];var inc=false,avP=[];
+        for(var m=1;m<=12;m++){var sal=Math.round(S*(m>=mj?1+rj:1)*100)/100,r=X.calculaFolha({salario:sal,dependentes:dep,vtCusto:vt,patronal:pat},{});if(!r.ok){er=r.erros;break}
+          var pt=r.patronal,cpp=pt.total,custo=Math.round((r.custoMensalComPatronal+ben)*100)/100;if(!pt.completo)inc=true;if(m===1)avP=pt.avisos;rows.push([String(m),BR(sal),BR(r.liquido),BR(r.fgts),BR(cpp)+(pt.completo?'':' *'),BR(custo)]);tot.bruto+=sal;tot.fgts+=r.fgts;tot.liq+=r.liquido;tot.custo+=custo}
         if(er.length)return ERROS(er);
         return TAB(['Mês','Salário','Líquido do empregado','FGTS','Contribuição patronal fora do DAS','Custo total para a empresa'],rows,[0,1,1,1,1,1])+'<p><b>Em 12 meses:</b> salários '+BR(tot.bruto)+' · custo total '+BR(tot.custo)+' · custo por mês, em média '+BR(tot.custo/12)+' ('+(tot.bruto?Math.round(tot.custo/tot.bruto*100):0)+'% sobre o salário).</p>'
+          +(inc?'<div class="alerta" role="alert">* Custo patronal INCOMPLETO: faltam RAT, FAP ou terceiros, e o sistema não chuta esses números. O custo acima soma só o que foi informado: a conferir com o contador.</div>':'')+AVISOS(avP)
           +AVISOS(['O custo mensal já traz o 13º e as férias com 1/3 provisionados e o FGTS sobre eles. Não inclui rescisão, exames e uniforme. É simulação: nada é gravado. [CONFERIR COM O CONTADOR]'])}},
     ficha:{nome:'Ficha financeira e informe do empregado',campos:[
       ['h-s','Salário (R$)','3.000','n'],['h-ano','Ano','2026','n'],['h-m','Meses trabalhados','12','n'],['h-he','Horas extras por mês','5','n'],['h-d13','Incluir 13º','1','c'],['h-fer','Mês das férias (1 a 12, 0 = nenhum)','7','n']],
@@ -324,6 +330,134 @@
           +'<h3>Informe de rendimentos '+ano+' (resumo)</h3>'+TAB(null,[['Rendimentos tributáveis',BR(inf.rendimentosTributaveis)],['Previdência oficial',BR(inf.previdenciaOficial)],['IRRF',BR(inf.irrf)],['13º salário (exclusivo na fonte)',BR(inf.decimoTerceiro)],['IRRF sobre o 13º',BR(inf.irrf13)],['Pensão alimentícia paga',BR(inf.pensaoAlimenticia)]])+AVISOS(inf.alertas)}}
   };
 
+  // ===== 04/12/2026: capacidades que antes só existiam como biblioteca, agora na tela do contador. Nada é enviado nem assinado; tudo é prévia para conferir.
+  var HOJE=function(){return new Date().toISOString().slice(0,10)};
+  var ULTXML=null; // último XML montado (o que os botões Copiar e Baixar usam)
+  var AVISO_CERT='Este XML está SEM assinatura e NÃO foi enviado. Para valer no eSocial ele precisa ser assinado com o certificado digital da empresa (e-CNPJ A1) e transmitido pelo contador, com procuração. Sem o certificado, serve só para conferir.';
+  var CONFERIR_NA_FILA='Esta tela monta o essencial do evento. O que não aparece nos campos pode ser acrescentado no quadro "Campos avançados" (formato técnico).';
+  // ---- ordem da fila (esocial-fila.js): quem vem antes de quem e o que precisa estar aceito
+  var ORDEM_PAINEL=['S-1000','S-1005','S-1020','S-2300','S-2205','S-2206','S-2306','S-2399','S-3000','S-1210','S-1298','S-1299'];
+  function ordemFila(){try{if(typeof ORDEM!=='undefined'&&ORDEM&&ORDEM.length)return ORDEM}catch(e){return null}return null} // const global de esocial-fila.js (visível por nome, não é propriedade de window)
+  function prereqFila(){try{if(typeof PREREQ!=='undefined')return PREREQ}catch(e){return null}return null}
+  function ordenaPainel(){var O=ordemFila();return O?ORDEM_PAINEL.slice().sort(function(a,b){return O.indexOf(a)-O.indexOf(b)}):ORDEM_PAINEL.slice()}
+  function textoPrereq(tipo){var P=prereqFila(),r=P&&P[tipo],out=[];if(tipo!=='S-1000')out.push('S-1000 aceito');if(!r)return out.join('; ')||'nada: é o primeiro da fila';
+    (r.todos||[]).forEach(function(t){out.push(t+' aceito')});
+    if(r.umDeMesmoEmpregado)out.push((r.umDeMesmoEmpregado.join(' ou '))+' aceito para a mesma pessoa');
+    if(r.umDeMesmoEmpregadoECompetencia)out.push('S-1200 aceito para a mesma pessoa e o mesmo mês');
+    if(r.umDeMesmaCompetencia)out.push('S-1299 aceito deste mês (o S-1298 só reabre mês já fechado)');
+    if(r.fechamento)out.push('todos os S-1200 e S-1210 do mês aceitos');
+    return out.join('; ')}
+  function infoFila(tipo){var o=ordenaPainel(),n=o.indexOf(tipo)+1,O=ordemFila();
+    return '<p class="sub"><b>Ordem de envio:</b> '+n+'º dos '+o.length+' eventos deste painel'+(O?' (posição '+(O.indexOf(tipo)+1)+' na fila do eSocial)':'')+'. <b>Antes de enviar, precisa estar aceito:</b> '+ESC(textoPrereq(tipo))+'.</p>'}
+  var DESCR={'S-1000':'Dados da empresa (o primeiro evento; sem ele aceito, nenhum outro é aceito)','S-1005':'Cadastro dos estabelecimentos, obras ou unidades','S-1020':'Cadastro das lotações tributárias (onde a pessoa trabalha, para o cálculo das contribuições)','S-2300':'Início de autônomo ou de sócio sem vínculo de emprego','S-2205':'Alteração dos dados pessoais da pessoa (nome, sexo, raça/cor, instrução)','S-2206':'Alteração do contrato de trabalho (cargo, salário, local)','S-2306':'Alteração do contrato de autônomo ou de sócio (cargo, pró-labore)','S-2399':'Término do autônomo ou do sócio','S-3000':'Exclusão de um evento que o eSocial já aceitou (pelo número do recibo)','S-1210':'Pagamentos feitos no mês (o líquido pago a cada pessoa)','S-1298':'Reabertura do mês, para corrigir algo depois de fechado','S-1299':'Fechamento do mês (mesmo sem movimento)'};
+  function blocoEvento(tipo,r){
+    if(!r||!r.ok)return ERROS((r&&r.erros)||['Não consegui montar o evento.']);
+    ULTXML={tipo:tipo,xml:r.xml,arq:tipo.toLowerCase().replace('-','')+'-previa-sem-assinatura.xml'};
+    var al=(r.alertas||[]).filter(function(x){return !/^Prévia SEM assinatura/.test(x)});
+    return infoFila(tipo)+'<div class="alerta" role="alert"><b>Depende de certificado.</b> '+ESC(AVISO_CERT)+'</div>'
+      +(al.length?'<h3>Alertas deste evento</h3>'+AVISOS(al):'')
+      +'<h3>XML do evento '+ESC(tipo)+' (prévia, sem assinatura)</h3><pre id="vx-xml" tabindex="0" style="white-space:pre-wrap;word-break:break-all;font-size:12px;max-height:360px;overflow:auto">'+ESC(r.xml)+'</pre>'
+      +'<p><button class="p" type="button" data-acao="copiar">Copiar o XML</button> <button class="p" type="button" data-acao="baixar">Baixar o arquivo (.xml)</button></p><p id="vx-xml-msg" class="sub" role="status" aria-live="polite"></p>'
+      +AVISOS([r.aviso,CONFERIR_NA_FILA].filter(Boolean))}
+  function mesclaJson(d){var t=TXT('e-json');if(!t)return null;var j;try{j=JSON.parse(t)}catch(e){return 'Os campos avançados não estão no formato esperado (JSON): '+e.message}
+    if(!j||typeof j!=='object'||Array.isArray(j))return 'Os campos avançados precisam ser um objeto JSON, por exemplo {"fone":"27999990000"}.';soma(d,j);return null}
+  function soma(d,j){Object.keys(j).forEach(function(k){var v=j[k];if(v&&typeof v==='object'&&!Array.isArray(v)&&d[k]&&typeof d[k]==='object'&&!Array.isArray(d[k]))soma(d[k],v);else d[k]=v})} // objetos se somam; listas e valores substituem
+  var C_RET=[['e-ret','É uma retificação (corrige um evento que o eSocial já aceitou)','','c'],['e-rec','Número do recibo do evento aceito (só na retificação)','','t']];
+  var C_JSON=[['e-json','Campos avançados (opcional, formato técnico JSON). O que escrever aqui é somado ao que está nos campos acima; um valor de mesmo nome substitui o do campo.','','a']];
+  var C_CNPJ=['e-cnpj','CNPJ do empregador','11.222.333/0001-81','t'];
+  var SEL_OP=['e-op','O que fazer','inclusao','s',[['inclusao','Incluir (primeira vez)'],['alteracao','Alterar'],['exclusao','Excluir o período de validade']]];
+  var SEL_SX=['e-sx','Sexo','F','s',[['F','Feminino'],['M','Masculino']]],SEL_RC=['e-rc','Raça/cor (autoclassificação)','1','s',[['1','Branca'],['2','Preta'],['3','Parda'],['4','Amarela'],['5','Indígena'],['6','Não informada']]];
+  var SEL_IA=['e-ia','Tipo de apuração','1','s',[['1','Mensal'],['2','Anual (13º salário)']]];
+  function base(){return {tpAmb:2,empregador:{tpInsc:1,nrInsc:TXT('e-cnpj')}}}
+  function retif(d){if(CHK('e-ret'))d.retif={nrRecibo:TXT('e-rec')};return d}
+  function opcaoVal(d){var op=TXT('e-op');d.operacao=op;if(TXT('e-fim'))d.fimValid=TXT('e-fim');if(op==='alteracao'&&TXT('e-nv'))d.novaValidade={iniValid:TXT('e-nv')};return op}
+  // [nome da tela, campos, função que monta os dados]
+  var EVENTOS={
+    'S-1000':['eSocial S-1000: dados da empresa',[C_CNPJ,SEL_OP,['e-ini','Início da validade (aaaa-mm)','2026-01','t'],['e-fim','Fim da validade (aaaa-mm, opcional)','','t'],['e-nv','Só na alteração: novo início da validade (aaaa-mm)','','t'],
+      ['e-ct','Classificação tributária (Tabela 08, 2 números; o contador define)','99','t'],['e-df','Desoneração da folha','0','s',[['0','Não se aplica'],['1','Empresa dos arts. 7º a 9º da Lei 12.546/2011'],['2','Folha desonerada por outra norma']]],
+      ['e-reg','Registro eletrônico de empregados (só vale para início antes de 2026-02)','0','s',[['0','Não optou'],['1','Optou']]]],
+      function(){var d=base(),op=opcaoVal(d);d.iniValid=TXT('e-ini');if(op!=='exclusao'){d.cadastro={classTrib:TXT('e-ct'),indDesFolha:NUM('e-df')};if(d.iniValid<'2026-02')d.cadastro.indOptRegEletron=NUM('e-reg')}return d}],
+    'S-1005':['eSocial S-1005: estabelecimentos, obras ou unidades',[C_CNPJ,SEL_OP,['e-ti','Tipo de inscrição do estabelecimento','1','s',[['1','CNPJ'],['3','CAEPF'],['4','CNO (obra)']]],['e-ni','Número do estabelecimento (CNPJ, CAEPF ou CNO)','11.222.333/0001-81','t'],
+      ['e-ini','Início da validade (aaaa-mm)','2026-01','t'],['e-fim','Fim da validade (aaaa-mm, opcional)','','t'],['e-nv','Só na alteração: novo início da validade (aaaa-mm)','','t'],['e-cnae','CNAE preponderante (7 números)','8630504','t'],
+      ['e-rat','RAT: 1, 2 ou 3 (opcional; o contador confere pelo CNAE)','','t'],['e-fap','FAP: de 0,5 a 2 (opcional)','','t']],
+      function(){var d=base(),op=opcaoVal(d);d.estab={tpInsc:NUM('e-ti'),nrInsc:TXT('e-ni'),iniValid:TXT('e-ini')};delete d.fimValid;if(TXT('e-fim'))d.estab.fimValid=TXT('e-fim');
+        if(op!=='exclusao'){d.dados={cnaePrep:TXT('e-cnae')};if(TXT('e-rat')!=='')d.dados.aliqRat=NUM('e-rat');if(TXT('e-fap')!=='')d.dados.fap=NUM('e-fap')}return d}],
+    'S-1020':['eSocial S-1020: lotações tributárias',[C_CNPJ,SEL_OP,['e-cod','Código da lotação (o mesmo usado na folha)','LOT1','t'],['e-ini','Início da validade (aaaa-mm)','2026-01','t'],['e-fim','Fim da validade (aaaa-mm, opcional)','','t'],['e-nv','Só na alteração: novo início da validade (aaaa-mm)','','t'],
+      ['e-tl','Tipo de lotação (Tabela 10, 2 números)','01','t'],['e-fpas','FPAS (3 números; depende da atividade, o contador confere)','507','t'],['e-terc','Código de terceiros (4 números; 0000 se não há)','0000','t']],
+      function(){var d=base(),op=opcaoVal(d);d.lotacao={codLotacao:TXT('e-cod'),iniValid:TXT('e-ini')};delete d.fimValid;if(TXT('e-fim'))d.lotacao.fimValid=TXT('e-fim');
+        if(op!=='exclusao')d.dados={tpLotacao:TXT('e-tl'),fpas:TXT('e-fpas'),codTercs:TXT('e-terc')};return d}],
+    'S-2300':['eSocial S-2300: início de autônomo ou sócio',[C_CNPJ,['e-cpf','CPF da pessoa','529.982.247-25','t'],['e-nm','Nome completo','João Teste Autônomo','t'],SEL_SX,SEL_RC,['e-gi','Grau de instrução (Tabela 25, 2 números)','07','t'],['e-nasc','Nascimento (aaaa-mm-dd)','1985-03-10','t'],
+      ['e-cat','Categoria','701','s',[['701','Autônomo'],['721','Diretor sem vínculo de emprego, com FGTS'],['722','Diretor sem vínculo de emprego, sem FGTS'],['723','Sócio, empresário ou membro de conselho (pró-labore)']]],
+      ['e-mat','Matrícula (opcional)','A001','t'],['e-dt','Data de início (aaaa-mm-dd)','2026-12-01','t'],['e-ci','Cadastro inicial?','N','s',[['N','Não: começa agora'],['S','Sim: já estava na empresa antes de enviar o eSocial']]]].concat(C_RET),
+      function(){var d=base();d.hoje=HOJE();d.trabalhador={cpf:TXT('e-cpf'),nome:TXT('e-nm'),sexo:TXT('e-sx'),racaCor:NUM('e-rc'),grauInstr:TXT('e-gi'),nascimento:TXT('e-nasc')};d.cadIni=TXT('e-ci');if(TXT('e-mat'))d.matricula=TXT('e-mat');d.codCateg=TXT('e-cat');d.dtInicio=TXT('e-dt');return retif(d)}],
+    'S-2205':['eSocial S-2205: alteração dos dados pessoais',[C_CNPJ,['e-cpf','CPF da pessoa','529.982.247-25','t'],['e-dt','Data da alteração (aaaa-mm-dd)','2026-12-01','t'],['e-nm','Nome completo (atual)','Ana Teste Silva','t'],SEL_SX,SEL_RC,['e-gi','Grau de instrução (Tabela 25, 2 números)','09','t']].concat(C_RET),
+      function(){var d=base();d.hoje=HOJE();d.cpfTrab=TXT('e-cpf');d.dtAlteracao=TXT('e-dt');d.trabalhador={nome:TXT('e-nm'),sexo:TXT('e-sx'),racaCor:NUM('e-rc'),grauInstr:TXT('e-gi')};return retif(d)}],
+    'S-2206':['eSocial S-2206: alteração do contrato de trabalho',[C_CNPJ,['e-cpf','CPF do empregado','529.982.247-25','t'],['e-mat','Matrícula (a do S-2200)','0001','t'],['e-dt','Data da alteração (aaaa-mm-dd)','2026-12-01','t'],['e-cat','Categoria','101','t'],
+      ['e-cg','Cargo (opcional)','Recepcionista','t'],['e-cbo','CBO (6 números, opcional)','422105','t'],['e-sal','Novo salário (R$, opcional)','2.100,50','n'],['e-ds','Motivo da alteração (opcional)','Reajuste por convenção coletiva','t']].concat(C_RET),
+      function(){var d=base();d.hoje=HOJE();d.cpfTrab=TXT('e-cpf');d.matricula=TXT('e-mat');d.dtAlteracao=TXT('e-dt');if(TXT('e-ds'))d.descricao=TXT('e-ds');
+        var k={codCateg:TXT('e-cat'),localTrabalho:{tpInsc:1,nrInsc:TXT('e-cnpj')}};if(TXT('e-cg'))k.cargo=TXT('e-cg');if(TXT('e-cbo'))k.cbo=TXT('e-cbo');if(NUM('e-sal')>0){k.salario=NUM('e-sal');k.undSalFixo=5}d.contrato=k;return retif(d)}],
+    'S-2306':['eSocial S-2306: alteração do contrato de autônomo ou sócio',[C_CNPJ,['e-cpf','CPF da pessoa','529.982.247-25','t'],['e-mat','Matrícula (a do S-2300)','S001','t'],['e-dt','Data da alteração (aaaa-mm-dd)','2026-12-01','t'],['e-cg','Novo cargo (opcional)','','t'],['e-cbo','CBO (6 números, opcional)','','t'],['e-sal','Novo valor mensal, por exemplo o pró-labore (R$, opcional)','','n']].concat(C_RET),
+      function(){var d=base();d.hoje=HOJE();d.cpfTrab=TXT('e-cpf');d.matricula=TXT('e-mat');d.dtAlteracao=TXT('e-dt');
+        if(TXT('e-cg')||TXT('e-cbo')||NUM('e-sal')>0){var k={};if(TXT('e-cg'))k.cargo=TXT('e-cg');if(TXT('e-cbo'))k.cbo=TXT('e-cbo');if(NUM('e-sal')>0){k.salario=NUM('e-sal');k.undSalFixo=5}d.complementares=k}return retif(d)}],
+    'S-2399':['eSocial S-2399: término de autônomo ou sócio',[C_CNPJ,['e-cpf','CPF da pessoa','529.982.247-25','t'],['e-mat','Matrícula (a do S-2300; se vazia, usa a categoria)','S001','t'],['e-cat','Categoria (só se não tiver matrícula)','701','s',[['701','Autônomo'],['721','Diretor sem vínculo, com FGTS'],['722','Diretor sem vínculo, sem FGTS'],['723','Sócio ou empresário (pró-labore)']]],['e-dt','Data do término (aaaa-mm-dd)','2026-11-30','t']].concat(C_RET),
+      function(){var d=base();d.hoje=HOJE();d.cpfTrab=TXT('e-cpf');if(TXT('e-mat'))d.matricula=TXT('e-mat');else d.codCateg=TXT('e-cat');d.dtTerm=TXT('e-dt');return retif(d)}],
+    'S-3000':['eSocial S-3000: excluir um evento já aceito',[C_CNPJ,['e-te','Tipo do evento a excluir','S-2200','s',['S-1200','S-1210','S-2200','S-2205','S-2206','S-2230','S-2299','S-2300','S-2306','S-2399','S-1000','S-1005','S-1010','S-1020'].map(function(x){return [x,x]})],
+      ['e-nr','Número do recibo do evento a excluir (o do retorno do eSocial)','1.2.1234567890123456789','t'],['e-cpf','CPF da pessoa (para eventos de pessoa; vazio nos eventos de tabela)','529.982.247-25','t'],['e-per','Só para S-1200: mês da folha (aaaa-mm)','2026-11','t']],
+      function(){var d=base(),te=TXT('e-te');d.tpEvento=te;d.nrRecEvt=TXT('e-nr');if(TXT('e-cpf')&&!/^S-10(00|05|10|20)$/.test(te))d.cpfTrab=TXT('e-cpf');if(te==='S-1200')d.ideFolhaPagto={indApuracao:1,perApur:TXT('e-per')};return d}],
+    'S-1210':['eSocial S-1210: pagamentos do mês',[C_CNPJ,['e-per','Mês da folha (aaaa-mm)','2026-11','t'],['e-cpf','CPF de quem recebeu','529.982.247-25','t'],['e-dp','Data do pagamento (aaaa-mm-dd)','2026-11-30','t'],
+      ['e-tp','O que foi pago','1','s',[['1','Remuneração do mês (apurada no S-1200)'],['2','Verbas de rescisão (apuradas no S-2299)'],['3','Verbas de rescisão de autônomo ou sócio (S-2399)'],['4','Tipo 4 (conferir no leiaute)'],['5','Tipo 5 (conferir no leiaute)']]],
+      ['e-pr','Mês de referência (aaaa-mm)','2026-11','t'],['e-dm','Identificador do demonstrativo (o mesmo do S-1200)','DM1','t'],['e-liq','Valor líquido pago (R$)','2.500,50','n']].concat(C_RET),
+      function(){var d=base();d.perApur=TXT('e-per');d.cpfBenef=TXT('e-cpf');d.pagamentos=[{dtPgto:TXT('e-dp'),tpPgto:NUM('e-tp'),perRef:TXT('e-pr'),ideDmDev:TXT('e-dm'),vrLiq:NUM('e-liq')}];return retif(d)}],
+    'S-1298':['eSocial S-1298: reabrir o mês',[C_CNPJ,SEL_IA,['e-per','Mês (aaaa-mm) ou ano (aaaa) da apuração','2026-11','t']],
+      function(){var d=base();d.indApuracao=NUM('e-ia');d.perApur=TXT('e-per');return d}],
+    'S-1299':['eSocial S-1299: fechar o mês',[C_CNPJ,SEL_IA,['e-per','Mês (aaaa-mm) ou ano (aaaa) da apuração','2026-11','t'],
+      ['e-rem','O mês teve remuneração (S-1200 enviados)','1','c'],['e-pag','O mês teve pagamentos (S-1210 enviados)','1','c'],['e-com','Teve comercialização da produção rural','','c'],['e-cnp','Teve contratação de avulso não portuário','','c'],['e-inf','Teve informação complementar do período','','c'],['e-dct','Transmitir os dados à DCTFWeb (a empresa tem guia ou classificação 04)','','c']],
+      function(){var d=base();d.indApuracao=NUM('e-ia');d.perApur=TXT('e-per');d.evtRemun=CHK('e-rem');d.evtPgtos=CHK('e-pag');d.evtComProd=CHK('e-com');d.evtContratAvNP=CHK('e-cnp');d.evtInfoComplPer=CHK('e-inf');if(CHK('e-dct'))d.transDCTFWeb=true;return d}]
+  };
+  var chaveEvento=function(t){return 'ev'+t.replace('-','').toLowerCase()};
+  function telaEvento(tipo){var E=EVENTOS[tipo];
+    return {nome:E[0]+' (prévia, sem assinar, sem enviar)',campos:E[1].concat(C_JSON),calc:function(){
+      var fn=window['monta'+tipo.replace('-','')];if(typeof fn!=='function')return ERROS(['O montador do '+tipo+' não está carregado nesta página.']);
+      var d=E[2](),er=mesclaJson(d);if(er)return ERROS([er]);
+      return '<p>'+ESC(DESCR[tipo])+'.</p>'+blocoEvento(tipo,fn(d))}}}
+  // painel com a ordem da fila e um botão por evento
+  function telaFila(){return {nome:'eSocial: montar os eventos na ordem da fila (12 eventos, sem assinar e sem enviar)',campos:[],calc:function(){
+    var rows=ordenaPainel().map(function(t,i){return [String(i+1)+'º',ESC(t),ESC(DESCR[t]),ESC(textoPrereq(t)),'<button type="button" class="p" data-abre="'+chaveEvento(t)+'">Montar o '+ESC(t)+'</button>']});
+    return '<p>Os eventos aparecem na ordem em que a fila do eSocial exige. Cada botão abre a tela que monta o XML, mostra os alertas e deixa copiar ou baixar o arquivo.</p>'+TAB(['Ordem','Evento','Para que serve','Precisa estar aceito antes','Montar'],rows)
+      +'<div class="alerta" role="alert"><b>Depende de certificado.</b> '+ESC(AVISO_CERT)+'</div>'
+      +AVISOS(['S-1200, S-1010, S-2200, S-2299 e S-2230 têm as suas próprias telas nesta lista. Aqui estão os outros 12.'])}}}
+  // leitor dos retornos S-5001, S-5002 e S-5003
+  var TELA_RETORNO={nome:'Conferir a folha contra os retornos do eSocial (S-5001, S-5002 e S-5003)',campos:[
+    ['q-f','Nossa folha (id;nome;CPF;INSS;IRRF;FGTS, uma linha por empregado)','1;Ana Exemplo;529.982.247-25;501,51;0;400','a'],
+    ['q-x','Cole aqui o XML de retorno do eSocial (pode colar vários, um depois do outro)','','a'],['q-p','Mês da folha (aaaa-mm, opcional: só aceita retorno desse mês)','','t'],['q-cnpj','CNPJ do empregador (opcional: só aceita retorno dessa empresa)','','t'],['q-t','Tolerância por valor (R$)','0,05','n']],
+    calc:function(){var N=function(x){x=String(x||'0').trim().replace(/\./g,'').replace(',','.');return isNaN(+x)?0:+x},X=F(),xmlTxt=TXT('q-x');
+      if(typeof X.confereComRetornos!=='function')return ERROS(['O leitor de retornos não está carregado nesta página.']);
+      var fo=TXT('q-f').split(/\n/).map(function(l){return l.trim()}).filter(Boolean).map(function(l){var c=l.split(';');return {id:c[0],nome:c[1],cpf:c[2],inss:N(c[3]),irrf:N(c[4]),fgts:N(c[5])}});
+      if(!xmlTxt.trim())return AVISOS(['Cole o XML de retorno (S-5001, S-5002 ou S-5003) no segundo quadro para ver a conferência. Sem o retorno, nada foi conferido.']);
+      var xs=xmlTxt.match(/<(?:\w+:)?eSocial[\s\S]*?<\/(?:\w+:)?eSocial>/g)||[xmlTxt];
+      var o={tolerancia:NUM('q-t')};if(TXT('q-p'))o.perApur=TXT('q-p');if(TXT('q-cnpj'))o.cnpj=TXT('q-cnpj');
+      var r=X.confereComRetornos(fo,xs,o);if(!r.ok)return ERROS(r.erros);
+      var nc={};(r.naoConferidos||[]).forEach(function(n){nc[n.tributo]=(nc[n.tributo]||0)+1});
+      var rs=['inss','irrf','fgts'].map(function(t){var x=r.conferencia.resumo[t];return [ESC(x.rotulo),BR(x.nos),BR(x.governo),BR(x.dif),nc[t]?'<b>NÃO conferido</b> (faltou o retorno de '+nc[t]+' pessoa(s))':x.ok?'confere':'<b>diferente</b>']});
+      var ln=r.conferencia.linhas.filter(function(l){return l.status!=='ok'}).map(function(l){return [ESC(l.nome),ESC(l.status),ESC(Object.keys(l.difs).map(function(t){return t.toUpperCase()+' '+BR(l.difs[t].dif)}).join(' · '))]});
+      var ncl=(r.naoConferidos||[]).map(function(n){return [ESC(n.nome),ESC(n.tributo.toUpperCase()),'<b>NÃO conferido</b>',ESC(n.motivo)]});
+      return '<p>'+(r.conferido?'<b>Tudo confere.</b>':r.completo?'<b>Não confere:</b> não retransmita nem pague guia antes de fechar a diferença.':'<b>NÃO está 100% conferido:</b> '+((r.naoConferidos||[]).length)+' item(ns) ficaram sem retorno, e o que não foi conferido não conta como certo.')+'</p>'
+        +TAB(['Tributo','Nossa folha','Retorno do governo','Diferença','Situação'],rs,[0,1,1,1,0])+(ln.length?'<p class="sub">Linhas com diferença</p>'+TAB(['Empregado','Situação','Diferenças'],ln):'')
+        +(ncl.length?'<h3>Não conferido</h3>'+TAB(['Empregado','Tributo','Situação','Motivo'],ncl):'')+(r.erros&&r.erros.length?ERROS(r.erros):'')+AVISOS(r.alertas)+AVISOS([r.aviso])}};
+  // férias vencidas e em dobro
+  var TELA_DOBRA={nome:'Férias vencidas: já passou do prazo e é em dobro?',campos:[
+    ['f-s','Salário (R$)','3.000','n'],['f-ini','Início do período aquisitivo (aaaa-mm-dd; a admissão ou o último aniversário do contrato)','2025-06-01','t'],['f-ref','Data de referência (hoje ou a saída, aaaa-mm-dd)','2026-12-04','t'],
+    ['f-di','Dias de direito (até 30)','30','n'],['f-mv','Média das variáveis do período (R$, opcional)','0','n'],['f-goz','Já gozou as férias deste período','','c']],
+    calc:function(){var r=F().calculaFeriasEmDobro({salario:NUM('f-s')},{periodoAquisitivoInicio:TXT('f-ini'),referencia:TXT('f-ref'),diasDireito:NUM('f-di'),mediaVariaveis:NUM('f-mv'),gozadas:CHK('f-goz')});if(!r.ok)return ERROS(r.erros);
+      return '<p>'+(r.emDobro?'<span class="tag ruim">EM DOBRO</span> o prazo de conceder as férias terminou':r.vencida?'<span class="tag at">VENCIDA, ainda sem dobra</span> dentro do prazo de conceder':'<span class="tag">Sem dobra</span> '+(r.aquisitivoCompleto?'as férias foram gozadas':'o período aquisitivo ainda não terminou'))+'</p>'
+        +TAB(null,[['Período aquisitivo termina em',DT(r.fimAquisitivo)],['Prazo para conceder as férias termina em',DT(r.fimConcessivo)],['Férias',BR(r.ferias)],['1/3 constitucional',BR(r.tercoConstitucional)],['Férias com 1/3 (valor simples)',BR(r.valorSimples)],['Acréscimo da dobra',BR(r.adicionalDobra)],['<b>Total a pagar</b>','<b>'+BR(r.total)+'</b>']])
+        +(r.alertas||[]).map(function(a){return '<div class="'+(r.emDobro?'alerta crit" role="alert':'alerta')+'">'+ESC(a)+'</div>'}).join('')+AVISOS([r.aviso])}};
+  function alertasRescisao(cr){var h='',e=cr.estabilidade;
+    if(e)h+='<h3>Estabilidade</h3>'+TAB(null,[['Tipo',ESC(e.tipo)],['Vai até',DT(e.ate)],['Está valendo na data da saída',e.ativa?'<b>SIM</b>':'não'],['Dias que faltam',String(e.diasRestantes)],['Indenização estimada (não entra no líquido)',BR(e.indenizacaoEstimada)],['Base legal',ESC(e.fonte)]]);
+    var al=(cr.alertas||[]);return h+(al.length?'<h3>Alertas da rescisão</h3>'+al.map(function(a){return /^CRÍTICO/.test(a)?'<div class="alerta crit" role="alert">'+ESC(a)+'</div>':'<div class="alerta">'+ESC(a)+'</div>'}).join(''):'')}
+  // monta a lista final: o painel da fila, os 12 eventos (em ordem de fila), o leitor de retornos e as férias em dobro entram logo depois do S-1010
+  (function(){var novas={evfila:telaFila()};ordenaPainel().forEach(function(t){novas[chaveEvento(t)]=telaEvento(t)});novas.retorno=TELA_RETORNO;novas.ferdobro=TELA_DOBRA;
+    var out={};Object.keys(TELAS).forEach(function(k){out[k]=TELAS[k];if(k==='s1010')Object.keys(novas).forEach(function(n){out[n]=novas[n]})});TELAS=out})();
   function campo(c){var id=c[0],t=c[3],h;
     if(t==='s')h='<select id="'+id+'">'+(c[4]||[]).map(function(o){return '<option value="'+ESC(o[0])+'"'+(String(o[0])===String(c[2])?' selected':'')+'>'+ESC(o[1])+'</option>'}).join('')+'</select>';
     else if(t==='c')return '<label class="chk"><input type="checkbox" id="'+id+'"'+(c[2]?' checked':'')+'> '+ESC(c[1])+'</label>';
@@ -362,6 +496,13 @@
       var add0=Q('pa-add').onclick;Q('pa-add').onclick=function(){var antes=CFG.vigencias.length;add0();if(CFG.vigencias.length<=antes)return;var n=CFG.vigencias[CFG.vigencias.length-1];
         Promise.all(Object.keys(n.valores).map(function(k){return CTX.DB.gravarParametro(CTX.EMP,k,n.valores[k],n.desde,n.motivo)})).then(function(){Q('pa-msg').innerHTML='<div class="alerta">Vigência gravada no banco.</div>'}).catch(function(e){CFG={vigencias:CFG.vigencias.slice(0,antes)};mostra();Q('pa-msg').innerHTML=ERROS([window.traduzErroPj?window.traduzErroPj(e):'Não consegui gravar.'])})}}}
 
+  // botões Copiar e Baixar do XML montado
+  function msgXml(t){var m=Q('vx-xml-msg');if(m)m.textContent=t}
+  function acaoXml(ac){if(!ULTXML){msgXml('Monte o evento primeiro.');return}
+    if(ac==='baixar'){try{var u=URL.createObjectURL(new Blob([ULTXML.xml],{type:'application/xml'})),a=document.createElement('a');a.href=u;a.download=ULTXML.arq;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},2000);msgXml('Arquivo '+ULTXML.arq+' baixado. Lembre: sem assinatura, não vale no eSocial.')}catch(e){msgXml('Não consegui baixar: '+(e&&e.message||e)+'. Use o botão Copiar.')}return}
+    var fallback=function(){try{var t=document.createElement('textarea');t.value=ULTXML.xml;document.body.appendChild(t);t.select();var ok=document.execCommand('copy');t.remove();msgXml(ok?'XML copiado.':'Não consegui copiar: selecione o texto do quadro e copie com Ctrl+C.')}catch(e){msgXml('Não consegui copiar: selecione o texto do quadro e copie com Ctrl+C.')}};
+    if(typeof navigator!=='undefined'&&navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(ULTXML.xml).then(function(){msgXml('XML copiado.')}).catch(fallback);else fallback()}
+
   function monta(){
     var sel=Q('vx-tipo');if(!sel)return;
     function troca(){var t=sel.value;
@@ -379,8 +520,9 @@
     busca.oninput=function(){var antes=sel.value,n=opcoes(busca.value,antes);Q('vx-contagem')&&(Q('vx-contagem').textContent=n+' de '+TODAS.length+' telas');if(n&&sel.value!==antes)troca()};
     var ct=document.createElement('p');ct.id='vx-contagem';ct.className='sub';ct.textContent=TODAS.length+' de '+TODAS.length+' telas';sel.parentNode.parentNode.insertBefore(ct,sel.parentNode.nextSibling);
     opcoes('');
-    Q('vx-out').addEventListener('click',function(e){var k=e.target&&e.target.getAttribute&&e.target.getAttribute('data-abre');if(!k)return;var b=Q('vx-busca');if(b&&b.value){b.value='';opcoes('')}sel.value=k;troca();sel.scrollIntoView({block:'center'})});
+    Q('vx-out').addEventListener('click',function(e){var ac=e.target&&e.target.getAttribute&&e.target.getAttribute('data-acao');if(ac==='copiar'||ac==='baixar'){acaoXml(ac);return}
+      var k=e.target&&e.target.getAttribute&&e.target.getAttribute('data-abre');if(!k)return;var b=Q('vx-busca');if(b&&b.value){b.value='';opcoes('')}sel.value=k;troca();sel.scrollIntoView({block:'center'})});
     sel.onchange=troca;carrega();troca()}
-  if(typeof module!=='undefined'&&module.exports)module.exports={TELAS:TELAS};   // só para o teste em node (testes/telas-verbas.test.js)
+  if(typeof module!=='undefined'&&module.exports)module.exports={TELAS:TELAS,_acaoXml:acaoXml};   // só para o teste em node (testes/telas-verbas.test.js)
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',monta);else monta();
 })();

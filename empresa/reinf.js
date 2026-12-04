@@ -77,7 +77,7 @@ function pagamentosParaReinf(itens,cadastro){
 
 
 // ---- XML no leiaute oficial v2.1.2 (xmlns por evento), SEM assinatura: a assinatura (e-CNPJ A1) é feita na transmissão. Validado com referencias/reinf-xsd (ferramentas/reinf-validar.py).
-const NS_REINF={'R-1000':'evtInfoContribuinte','R-2099':'evtFechamento','R-4020':'evt4020PagtoBeneficiarioPJ','R-4099':'evt4099FechamentoDirf','R-2010':'evtTomadorServicos','R-4010':'evt4010PagtoBeneficiarioPF'};
+const NS_REINF={'R-1000':'evtInfoContribuinte','R-2099':'evtFechamento','R-4020':'evt4020PagtoBeneficiarioPJ','R-4099':'evt4099FechamentoDirf','R-2010':'evtTomadorServicos','R-4010':'evt4010PagtoBeneficiarioPF','R-9000':'evtExclusao'};
 const tg=(n,v)=>`<${n}>${escX(v)}</${n}>`, dec=v=>(Math.round((+v||0)*100)/100).toFixed(2).replace('.',',');   // o leiaute exige vírgula decimal
 // ctx: {cnpj, razao, tpAmb:'2'(homologação)|'1', verProc, classTrib, contato:{nmCtt,cpfCtt}, natRend, perApur:'AAAA-MM', indEscrituracao:'0'|'1'}
 function xmlReinfOficial(tipo,dados,ctx){
@@ -85,9 +85,9 @@ function xmlReinfOficial(tipo,dados,ctx){
   if(cnpj.length!==14)er.push('CNPJ da empresa inválido.');
   const ns=`http://www.reinf.esocial.gov.br/schemas/${NS_REINF[tipo]}/v2_01_02`;
   const seq=String(c.seq||1).padStart(5,'0'),agora=(c.agora||'20260101000000').replace(/\D/g,'').padEnd(14,'0').slice(0,14),id='ID1'+cnpj+agora+seq;
-  const ideEvento=(ret)=>'<ideEvento>'+(ret||tipo==='R-2010'?tg('indRetif','1'):'')+(tipo==='R-1000'?'':tg('perApur',c.perApur||''))+tg('tpAmb',c.tpAmb||'2')+tg('procEmi','1')+tg('verProc',c.verProc||'LadoALadoSaude-1')+'</ideEvento>';
+  const ideEvento=(ret)=>'<ideEvento>'+(ret||tipo==='R-2010'?tg('indRetif','1'):'')+(tipo==='R-1000'||tipo==='R-9000'?'':tg('perApur',c.perApur||''))+tg('tpAmb',c.tpAmb||'2')+tg('procEmi','1')+tg('verProc',c.verProc||'LadoALadoSaude-1')+'</ideEvento>';
   const ideContri='<ideContri>'+tg('tpInsc','1')+tg('nrInsc',base)+'</ideContri>';
-  if(tipo!=='R-1000'&&!/^\d{4}-\d{2}$/.test(String(c.perApur||'')))er.push('Competência (perApur) AAAA-MM obrigatória.');
+  if(tipo!=='R-1000'&&tipo!=='R-9000'&&!/^\d{4}-\d{2}$/.test(String(c.perApur||'')))er.push('Competência (perApur) AAAA-MM obrigatória.');
   let corpo='',raiz='';
   if(tipo==='R-1000'){raiz='evtInfoContri';
     const ct=c.contato||{};if(!ct.nmCtt||soDig(ct.cpfCtt).length!==11)er.push('R-1000 exige contato com nome e CPF (11 dígitos).');
@@ -134,6 +134,13 @@ function xmlReinfOficial(tipo,dados,ctx){
       tb+=+n.vlrBruto||0;
       return '<nfs>'+tg('serie',n.serie||'1')+tg('numDocto',n.numDocto)+tg('dtEmissaoNF',n.dtEmissaoNF)+tg('vlrBruto',dec(n.vlrBruto))+(n.obs?tg('obs',String(n.obs).slice(0,250)):'')+sv+'</nfs>'}).join('');
     corpo=ideEvento(false)+ideContri+'<infoServTom><ideEstabObra>'+tg('tpInscEstab','1')+tg('nrInscEstab',cnpj)+tg('indObra',String(b.indObra||0))+'<idePrestServ>'+tg('cnpjPrestador',soDig(b.cnpjPrestador))+tg('vlrTotalBruto',dec(tb))+tg('vlrTotalBaseRet',dec(tbase))+tg('vlrTotalRetPrinc',dec(tret))+tg('indCPRB',String(b.indCPRB||0))+nfs+'</idePrestServ></ideEstabObra></infoServTom>'}
+  else if(tipo==='R-9000'){raiz='evtExclusao';
+    // Exclusão de evento já enviado (XSD R-9000 v2.1.2): dados = {tpEvento:'R-4020', nrRecEvt:'número do recibo devolvido pela Receita', perApur:'AAAA-MM'}. O recibo só existe depois da transmissão (certificado): sem ele o evento não sai.
+    const b=dados||{};
+    if(!/^[Rr]-\d{4}$/.test(String(b.tpEvento||'')))er.push('R-9000: tipo do evento a excluir deve ser como R-4020.');
+    if(!/^\d{1,18}-\d{2}-\d{4}-(\d{4}|\d{6})-\d{1,18}$/.test(String(b.nrRecEvt||'')))er.push('R-9000: número do recibo do evento a excluir fora do padrão (vem do retorno da Receita, só existe depois da transmissão).');
+    if(!/^\d{4}-\d{2}$/.test(String(b.perApur||'')))er.push('R-9000: competência do evento a excluir (AAAA-MM) obrigatória.');
+    corpo=ideEvento(false)+ideContri+'<infoExclusao>'+tg('tpEvento',String(b.tpEvento||'').toUpperCase())+tg('nrRecEvt',b.nrRecEvt||'')+tg('perApur',b.perApur||'')+'</infoExclusao>'}
   else er.push('Evento '+tipo+' não suportado.');
   if(er.length)return {ok:false,erros:er};
   return {ok:true,erros:[],id,xml:`<Reinf xmlns="${ns}"><${raiz} id="${id}">${corpo}</${raiz}></Reinf>`}}
@@ -195,4 +202,5 @@ function lotesReinfOficial(ap,ctx,opc){
   if(t2010.length)add('R-2099',{temR2010:true,respInf:o.respInf});   // fechamento da série R-2xxx: evtServTm = S
   if(!t2010.length&&ap.linhas.some(l=>l.inss>0))erros.push('R-2010: há retenção de INSS (cessão de mão de obra), mas o evento exige as notas: informe em servicosTomados (série, número, data, tipo de serviço).');
   return {eventos:out,erros}}
-if(typeof module!=='undefined')module.exports={apuracaoDeNotasTomadas,pagamentosPFDeLucros,lerNotasTomadas,xmlReinfOficial,lotesReinfOficial,pagamentosParaReinf,apurarRetencoes,eventosReinf,xmlReinf,verificarECDECF,PARAM_REINF};
+const API_REINF={apuracaoDeNotasTomadas,pagamentosPFDeLucros,lerNotasTomadas,xmlReinfOficial,lotesReinfOficial,pagamentosParaReinf,apurarRetencoes,eventosReinf,xmlReinf,verificarECDECF,PARAM_REINF};
+if(typeof module!=='undefined')module.exports=API_REINF;else if(typeof window!=='undefined')window.REINF=API_REINF;
