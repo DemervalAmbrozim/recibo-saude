@@ -16,7 +16,7 @@ body{background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,sans-serif;pad
 main{max-width:1000px;margin:0 auto;display:grid;gap:14px}main>*{min-width:0}
 h1{font-size:clamp(22px,5vw,30px);margin:0}h2{font-size:18px;margin:0 0 8px}p{margin:0}.sub{color:var(--muted);font-size:14px}
 nav{display:flex;gap:6px;flex-wrap:wrap}nav button,.bt{font:inherit;padding:9px 13px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;min-height:44px}
-nav button[aria-selected=true],.bt.pri{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+nav button[hidden]{display:none}#secoes{margin-bottom:8px}#secoes button{font-weight:600}nav button[aria-selected=true],.bt.pri{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}label{display:grid;gap:3px;font-size:14px;color:var(--muted)}
 input,select{font:inherit;padding:9px 10px;border:1px solid var(--field);border-radius:8px;background:var(--card);color:var(--fg);min-height:44px;min-width:0}
@@ -29,7 +29,8 @@ html:not(.quadro) #abas button[data-a=rubricas],html:not(.quadro) #abas button[d
 <main>
 <header><h1>Livro contábil</h1><p class="sub">Lançamentos, meses, relatórios, plano de contas, lucros e conferência do livro. Só o contador escreve; o livro não se altera: correção é por estorno.</p></header>
 <div class="card"><label>Empresa<select id="emp"></select></label><p class="sub" id="st"></p><p class="sub so-fora">Rubricas, pessoas, notas e apuração agora ficam em <a href="folha-modulo.html">Folha</a> e em <a href="fiscal-modulo.html">Fiscal</a>.</p></div>
-<nav id="abas" role="tablist"></nav>
+<nav id="secoes" role="tablist" aria-label="Seções do livro"></nav>
+<nav id="abas" role="tablist" aria-label="Abas da seção"></nav>
 <section id="tela" class="card" aria-live="polite"></section>
 <p class="msg" id="msg" hidden></p>
 </main>

@@ -15,7 +15,17 @@ function hoje(){return new Date(Date.now()-3*36e5).toISOString().slice(0,10)}
 function mesIni(d){return d.slice(0,7)+'-01'}
 function fimMes(d){var a=+d.slice(0,4),m=+d.slice(5,7);return new Date(Date.UTC(a,m,0)).toISOString().slice(0,10)}
 function tabela(cols,linhas,num){return '<div class="tw"><table><thead><tr>'+cols.map(function(c,i){return '<th class="'+((num||[]).indexOf(i)>=0?'n':'')+'">'+esc(c)+'</th>'}).join('')+'</tr></thead><tbody>'+(linhas.length?linhas.map(function(l){return '<tr>'+l.map(function(c,i){return '<td class="'+((num||[]).indexOf(i)>=0?'n':'')+'">'+c+'</td>'}).join('')+'</tr>'}).join(''):'<tr><td colspan="'+cols.length+'">Nada neste período.</td></tr>')+'</tbody></table></div>'}
-function abas(){$('abas').innerHTML=ABAS.map(function(a){return '<button role="tab" data-a="'+a[0]+'" aria-selected="'+(a[0]===aba)+'">'+a[1]+'</button>'}).join('');
+// 04/12/2026: 41 abas em seções (a barra de cima escolhe a seção; embaixo ficam só as abas dela). Os botões continuam todos no DOM, só escondidos.
+var SECOES=[['dia','Dia a dia',['lancar','livro','notas','pagar','extrato','conciliar','regras-extrato','recorrentes','bens','baixabens']],
+ ['fecha','Fechamento',['meses','fechamento','auditor','balanco','dre','rel','abertura','virada','distrato','discrep']],
+ ['fiscal','Fiscal e folha',['simples','apuracao','historico','declopt','lucros','rubricas','pessoas','folhalivro','reproc']],
+ ['escr','Escritório',['revisao','clientes','tarefas','honorarios','tempo','cliente','excecoes','rastro']],
+ ['ctrl','Controle',['auditoria','acessos','equipepapeis','plano']]];
+function secaoDe(k){for(var i=0;i<SECOES.length;i++)if(SECOES[i][2].indexOf(k)>=0)return SECOES[i][0];return 'outros'}
+function abas(){var sa=secaoDe(aba),ls=SECOES.map(function(x){return [x[0],x[1]]});if(ABAS.some(function(a){return secaoDe(a[0])==='outros'}))ls.push(['outros','Outros']);
+  var sc=$('secoes');if(sc){sc.innerHTML=ls.map(function(x){return '<button role="tab" data-s="'+x[0]+'" aria-selected="'+(x[0]===sa)+'">'+x[1]+'</button>'}).join('');
+    sc.querySelectorAll('button').forEach(function(b){b.onclick=function(){var s=b.getAttribute('data-s'),p=ABAS.filter(function(a){return secaoDe(a[0])===s})[0];if(p){aba=p[0];abas();desenha()}}})}
+  $('abas').innerHTML=ABAS.map(function(a){var g=secaoDe(a[0]);return '<button role="tab" data-a="'+a[0]+'" data-g="'+g+'" aria-selected="'+(a[0]===aba)+'"'+(g===sa?'':' hidden')+'>'+a[1]+'</button>'}).join('');
   $('abas').querySelectorAll('button').forEach(function(b){b.onclick=function(){aba=b.getAttribute('data-a');abas();desenha()}})}
 async function contasBanco(){var p=await DB.planoDaEmpresa(EMP);return p.filter(function(c){return /^1\.1\.1\./.test(c.codigo)&&c.ativa&&!p.some(function(f){return f.codigo!==c.codigo&&f.codigo.indexOf(c.codigo+'.')===0})})}
 async function contasDespesa(){var p=await DB.planoDaEmpresa(EMP);return p.filter(function(c){return c.grupo==='despesa'&&c.ativa&&!p.some(function(f){return f.codigo.indexOf(c.codigo+'.')===0})})}
