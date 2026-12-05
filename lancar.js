@@ -1,9 +1,10 @@
 try{void window.top.location.href}catch(e){if(window.top){document.documentElement.innerHTML='';throw new Error('emoldurada por outro site')}}  // 04/12 (due diligence): sem frame-ancestors no GitHub Pages, bloqueia moldura de OUTRO site (a do mesmo domínio segue valendo)
 const fetchTL=(u,o={})=>{if(o.signal)return fetch(u,o);const ac=new AbortController(),t=setTimeout(()=>ac.abort(),20000);return fetch(u,{...o,signal:ac.signal}).finally(()=>clearTimeout(t))}; // 04/12: limite de 20 s em toda chamada; 05/12: AbortController com setTimeout (o atalho de timeout do AbortSignal não existe no Safari/iOS < 16)
 // 05/12: impressão a partir da janela aberta (a CSP bloqueia <script> dentro dela). Tenta imprimir sozinho e deixa um botão (alvo de 44 px, some na impressão) para quando o navegador do celular recusar o print automático.
+// 05/12: o botão fica no fluxo normal, no topo (antes era position:fixed e o título cobria o botão no iPhone)
 function imprimeJanela(w){try{const d=w.document,st=d.createElement('style'),b=d.createElement('button');st.textContent='@media print{.noprint{display:none}}';d.head.appendChild(st);
-  b.className='noprint';b.textContent='Imprimir / salvar em PDF';b.style.cssText='position:fixed;top:8px;right:8px;font:600 15px system-ui,sans-serif;padding:12px 16px;min-height:44px;border:1px solid #888;border-radius:10px;background:#fff;color:#000;cursor:pointer';
-  b.addEventListener('click',()=>{w.focus();w.print()});d.body.appendChild(b)}catch(e){console.warn('[rs] botão de imprimir',e)}
+  b.className='noprint';b.textContent='Imprimir / salvar em PDF';b.style.cssText='display:block;margin:0 0 14px;font:600 16px system-ui,sans-serif;padding:12px 16px;min-height:44px;width:100%;border:1px solid #888;border-radius:10px;background:#fff;color:#000;cursor:pointer';
+  b.addEventListener('click',()=>{w.focus();w.print()});d.body.insertBefore(b,d.body.firstChild)}catch(e){console.warn('[rs] botão de imprimir',e)}
   setTimeout(()=>{try{w.focus();w.print()}catch(e){console.warn('[rs] print automático recusado',e)}},400)}
 // App da profissional, aberto pelo link do WhatsApp (lancar.html#<código>) e instalável no celular.
 // Sem login: tudo passa pelas funções link_* do banco. O código fica guardado no aparelho para o app instalado abrir sozinho.
@@ -310,7 +311,7 @@ $('b-ir-ok').onclick=async()=>{const L=irPrevTela(),ano=$('ir-ano').value,falta=
   avisa(L.every(x=>x.ok)?'Prévia validada e enviada. A Lado a Lado Saúde fecha a declaração e avisa você.':'Enviada com as diferenças. A Lado a Lado Saúde confere com você antes de fechar.')};
 $('b-ir-pdf').onclick=()=>{const R=irDados(),w=window.open('','_blank');if(!w){avisa('Libere a janela nova para gerar o PDF.',true);return}
   const td=v=>`<td style="text-align:right">${brl(v)}</td>`;
-  w.document.write(`<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Relatório IR ${R.ano}</title><style>body{font:13px system-ui,sans-serif;margin:24px;color:#1b2b26}
+  w.document.write(`<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Relatório IR ${R.ano}</title><style>body{font:13px system-ui,sans-serif;margin:24px;color:#1b2b26}
     h1{font-size:18px;color:#0f6b55}table{border-collapse:collapse;width:100%;margin:10px 0}td,th{border-bottom:1px solid #d6e2dd;padding:5px 6px;text-align:left}tfoot td{font-weight:700}.s{color:#5b6b66;font-size:12px}</style>
     <h1>Relatório do ano ${R.ano} para a declaração do IR</h1><div>${esc(D.nome||'')}</div><div class="s">Gerado em ${new Date().toLocaleDateString('pt-BR')} pela Lado a Lado Saúde</div>
     <table><thead><tr><th>Mês</th><th style="text-align:right">Recebido (PF)</th><th style="text-align:right">Pacientes</th><th style="text-align:right">Livro-caixa usado</th><th style="text-align:right">INSS</th><th style="text-align:right">Carnê-Leão devido</th><th style="text-align:right">DARF a pagar</th><th style="text-align:right">DARF pago</th></tr></thead>
@@ -340,7 +341,7 @@ $('rm-mes').onchange=()=>{if(!$('rm-cl').hidden)rmClTela()};
 $('b-rm-pdf').onclick=()=>{const {m,ap}=rmApura(),w=window.open('','_blank');if(!w){avisa('Libere a janela nova para gerar o PDF.',true);return}
   const nome=`${MESES_PT[+m.slice(5)-1]}/${m.slice(0,4)}`,no=D.atendimentos.filter(a=>a.pago!==false&&a.data.startsWith(m)),dm=D.despesas.filter(d=>d.data.startsWith(m)&&d.codigo!==INSS),pg=(D.darfs||[]).find(x=>x.mes===m);
   const L=(a,b)=>`<tr><td>${a}</td><td style="text-align:right">${b}</td></tr>`,porConta={};dm.forEach(d=>{const k=nomeCod(d.codigo);porConta[k]=(porConta[k]||0)+ +d.valor});
-  w.document.write(`<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Fechamento ${nome}</title><style>body{font:13px system-ui,sans-serif;margin:24px;color:#1b2b26;max-width:720px}
+  w.document.write(`<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fechamento ${nome}</title><style>body{font:13px system-ui,sans-serif;margin:24px;color:#1b2b26;max-width:720px}
     h1{font-size:18px;color:#0f6b55}table{border-collapse:collapse;width:100%;margin:10px 0}td,th{border-bottom:1px solid #d6e2dd;padding:5px 6px;text-align:left}.s{color:#5b6b66;font-size:12px}</style>
     <h1>Fechamento de ${nome}</h1><div>${esc(D.nome||'')}</div><div class="s">Gerado em ${new Date().toLocaleDateString('pt-BR')} pela Lado a Lado Saúde</div>
     <table>${L('Recebido de pessoas físicas ('+no.length+' recebimento'+(no.length===1?'':'s')+')',brl(ap.rec))+L('Livro-caixa usado',brl(ap.usado))+L('INSS',brl(ap.inss))+(ap.sobra?L('Despesa que passa para o mês seguinte',brl(ap.sobra)):'')
