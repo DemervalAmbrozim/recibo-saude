@@ -92,3 +92,10 @@ $('b-sair').onclick=async()=>{await sb.auth.signOut();location.reload()};
 // Volta do link do e-mail: o Supabase avisa SIGNED_IN (fora do callback, para não travar o cliente)
 sb.auth.onAuthStateChange((ev,ses)=>{if(ev==='SIGNED_IN'){if(ses&&ses.access_token&&typeof registraAcesso==='function')registraAcesso('login',null,ses.access_token);setTimeout(inicio)}});
 inicio();
+
+// 05/12 (auditoria de produto, P0): duplo toque não dispara 2 pedidos (OTP e cadastro cairiam no limite do Supabase). Desliga os botões enquanto a chamada roda.
+(function(){const g=(id,ev)=>{const el=$(id);if(!el||typeof el[ev]!=='function')return;const h=el[ev];
+  el[ev]=async function(e){if(el._ocupado){if(e&&e.preventDefault)e.preventDefault();return}el._ocupado=true;
+    const bs=(el.tagName==='FORM'?[...el.querySelectorAll('button')]:[el]).filter(b=>!b.disabled);bs.forEach(b=>b.disabled=true);   // só mexe nos que estavam ligados (não reabilita botão que a tela deixou desligado)
+    try{return await h.call(this,e)}finally{el._ocupado=false;bs.forEach(b=>b.disabled=false)}}};
+  g('e-email','onsubmit');g('b-cod','onclick');g('e-cad','onsubmit');})();

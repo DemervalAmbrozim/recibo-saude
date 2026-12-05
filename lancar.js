@@ -1,5 +1,10 @@
 try{void window.top.location.href}catch(e){if(window.top){document.documentElement.innerHTML='';throw new Error('emoldurada por outro site')}}  // 04/12 (due diligence): sem frame-ancestors no GitHub Pages, bloqueia moldura de OUTRO site (a do mesmo domínio segue valendo)
-const fetchTL=(u,o={})=>fetch(u,{...o,signal:o.signal||AbortSignal.timeout(20000)}); // 04/12: limite de 20 s em toda chamada
+const fetchTL=(u,o={})=>{if(o.signal)return fetch(u,o);const ac=new AbortController(),t=setTimeout(()=>ac.abort(),20000);return fetch(u,{...o,signal:ac.signal}).finally(()=>clearTimeout(t))}; // 04/12: limite de 20 s em toda chamada; 05/12: AbortController com setTimeout (o atalho de timeout do AbortSignal não existe no Safari/iOS < 16)
+// 05/12: impressão a partir da janela aberta (a CSP bloqueia <script> dentro dela). Tenta imprimir sozinho e deixa um botão (alvo de 44 px, some na impressão) para quando o navegador do celular recusar o print automático.
+function imprimeJanela(w){try{const d=w.document,st=d.createElement('style'),b=d.createElement('button');st.textContent='@media print{.noprint{display:none}}';d.head.appendChild(st);
+  b.className='noprint';b.textContent='Imprimir / salvar em PDF';b.style.cssText='position:fixed;top:8px;right:8px;font:600 15px system-ui,sans-serif;padding:12px 16px;min-height:44px;border:1px solid #888;border-radius:10px;background:#fff;color:#000;cursor:pointer';
+  b.addEventListener('click',()=>{w.focus();w.print()});d.body.appendChild(b)}catch(e){console.warn('[rs] botão de imprimir',e)}
+  setTimeout(()=>{try{w.focus();w.print()}catch(e){console.warn('[rs] print automático recusado',e)}},400)}
 // App da profissional, aberto pelo link do WhatsApp (lancar.html#<código>) e instalável no celular.
 // Sem login: tudo passa pelas funções link_* do banco. O código fica guardado no aparelho para o app instalado abrir sozinho.
 // Com login (entrar.html, desde 27/10/2026): TOK fica vazio e as mesmas funções resolvem a profissional pela conta logada.
@@ -14,7 +19,7 @@ const brl=n=>(+n).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const dBR=iso=>iso.split('-').reverse().join('/');
 const iso=d=>{d=new Date(d);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
 const hojeISO=()=>iso(new Date());
-const num=v=>parseFloat(String(v).replace(/\./g,'').replace(',','.'));
+const num=v=>{try{return Dinheiro.centavosDeDigitado(String(v==null?'':v))/100}catch(e){return NaN}};   // 05/12: dinheiro digitado sem float; ambíguo ("1.250") ou 3+ casas = NaN, e as telas já tratam !(v>0)
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function cpfOk(c){c=so(c);if(c.length!==11||/^(\d)\1+$/.test(c))return false;
   for(let t=9;t<11;t++){let s=0;for(let i=0;i<t;i++)s+=+c[i]*(t+1-i);if(((s*10)%11)%10!==+c[t])return false}return true}
@@ -32,6 +37,7 @@ async function exporta(fn){let p=null;if(TOK){p=await pedePinExporta();if(p===nu
   const r=await sb.rpc(fn,{tok:TOK,p_pin:p});if(!r.error&&r.data&&r.data.erro==='pin_incorreto')return{error:{message:'pin errado'},pinErrado:true};return r}
 function msgExporta(r,padrao){const m=(r.error&&r.error.message)||'';if(r.cancelado)return 'Exportação cancelada.';if(r.pinErrado)return 'PIN errado. Confira os 4 números e tente de novo.';const b=m.match(/bloqueado ate (\S+)/);if(b)return 'Muitas tentativas. Tente de novo às '+b[1]+'.';if(/muitas exportacoes/.test(m))return 'Você já baixou 3 vezes na última hora. Tente de novo mais tarde.';if(/pede o PIN/.test(m))return 'Feche e abra o app de novo para atualizar, e tente outra vez.';return padrao}
 function avisa(t,err){const a=$('aviso');a.textContent=t;a.className='msg'+(err?' err':'');a.hidden=false;clearTimeout(avisa.t);avisa.t=setTimeout(()=>a.hidden=true,5000)}
+try{if(localStorage.getItem('rs_sair_aviso')){localStorage.removeItem('rs_sair_aviso');setTimeout(()=>avisa('Seus dados saíram deste aparelho. O servidor não confirmou o encerramento do link: se perdeu o aparelho, peça para bloquear o acesso.',true),300)}}catch(e){}
 
 // Regras fiscais (contas, locais, Carnê-Leão, sobra de despesa, reforma) ficam em regras.js, igual para o painel
 const mesDe=(a,m)=>`${a}-${String(m+1).padStart(2,'0')}`;
@@ -206,7 +212,7 @@ $('b-meu-link').onclick=async()=>{if(!confirm('Gerar link novo? Os aparelhos e o
   const r=await sb.rpc('meu_link_novo');if(r.error){avisa('Não consegui. Saia e entre de novo com o e-mail.',true);return}
   const u=new URL('lancar.html#'+r.data,location.href).href;$('meu-link').innerHTML=`Link novo: <a href="${esc(u)}">abrir e criar o PIN</a>. Salve no seu WhatsApp; não repasse.`;avisa('Link novo gerado.')};
 $('b-meu-zap').onclick=async()=>{const r=await sb.rpc('meu_whatsapp',{p_fone:$('meu-zap').value});
-  if(r.error){avisa(/invalido/.test(r.error.message)?'WhatsApp com DDD, ex.: 27 99999-9999.':'Não consegui salvar. Esse número pode já estar em outra conta.',true);return}
+  if(r.error){const m=r.error.message||'';avisa(/invalido/.test(m)?'WhatsApp com DDD, ex.: 27 99999-9999.':/entre com o e-mail/.test(m)?'Para trocar o WhatsApp, entre com o e-mail da conta (e confirme o 2º fator, se tiver).':'Não consegui salvar. Esse número pode já estar em outra conta.',true);return}
   $('meu-zap').value='';avisa('Número salvo: o zap já reconhece. A Lado a Lado Saúde confere a troca por segurança.')};
 // Próxima ação (18/11/2026): um único recado no topo do Início, na ordem de importância
 function proximaAcao(){const t=$('px-t'),sub=$('px-s'),b=$('px-b');if(!t)return;
@@ -273,8 +279,8 @@ function zip(arqs){const enc=new TextEncoder(),partes=[],dir=[];let pos=0;
   const tam=dir.reduce((s,x)=>s+x.length,0);
   return new Blob([...partes,...dir,new Uint8Array([...u32(0x06054b50),...u16(0),...u16(0),...u16(arqs.length),...u16(arqs.length),...u32(tam),...u32(pos),...u16(0)])],{type:'application/zip'})}
 // CSV para o Excel em português: ponto e vírgula, vírgula decimal, acentos (BOM)
-const csv=(cab,linhas)=>new TextEncoder().encode('﻿'+[cab,...linhas].map(l=>l.map(v=>{v=v==null?'':typeof v==='number'?String(v.toFixed(2)).replace('.',','):String(v);if(typeof v==='string'&&/^[=+\-@\t\r]/.test(v)&&!/^-?\d+([.,]\d+)?$/.test(v))v="'"+v;
-  return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(';')).join('\r\n'));
+const csv=(cab,linhas)=>new TextEncoder().encode('﻿'+[cab,...linhas].map(l=>l.map(v=>{v=v==null?'':typeof v==='number'?(Number.isFinite(v)?Dinheiro.decimalParaPostgres(Dinheiro.centavosDeCalculo(v)).replace('.',','):''):String(v);v=csvCell(v);
+  return /[;"\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(';')).join('\r\n'));
 // ---------- Relatório do ano para o IR (revisão item 8): planilha e PDF (página de impressão do aparelho) ----------
 // Andamento da declaração do IR (SQL 066, jornada J6): a equipe registra; aqui a cliente vê o estado e o recibo. Sem registro da equipe, não mostra nada.
 async function irStatusTela(){const e=$('ir-status'),s=$('ir-ano');if(!e||!s||!TOK)return;e.hidden=true;
@@ -318,8 +324,7 @@ $('b-ir-pdf').onclick=()=>{const R=irDados(),w=window.open('','_blank');if(!w){a
     <tr><td>Deduções: Livro Caixa</td><td>Livro-caixa usado (limitado ao recebido do mês)</td></tr><tr><td>Base de cálculo</td><td>Recebido − INSS − Livro-caixa (− dependentes e pensão, se você lançou lá)</td></tr>
     <tr><td>Imposto devido / a pagar</td><td>Carnê-Leão devido / DARF a pagar</td></tr><tr><td>Pagamentos</td><td>DARF pago</td></tr></table>
     <p class="s">Diferença em algum mês? Use "Prévia para validar" no app ou mande <b>suporte</b> no WhatsApp.</p>
-    <p class="s">Na declaração: importe os dados do Carnê-Leão Web (menu Declaração), que levam os rendimentos, o livro-caixa e o imposto de cada mês. Os recibos do Receita Saúde já aparecem na declaração pré-preenchida. "DARF a pagar" é o calculado; "DARF pago" é o que você marcou como pago no app ou no WhatsApp. O comprovante oficial fica no e-CAC (Pagamentos). Valores a conferir com o seu contador.</p>
-    <script>onload=()=>print()<\/script>`);w.document.close()};
+    <p class="s">Na declaração: importe os dados do Carnê-Leão Web (menu Declaração), que levam os rendimentos, o livro-caixa e o imposto de cada mês. Os recibos do Receita Saúde já aparecem na declaração pré-preenchida. "DARF a pagar" é o calculado; "DARF pago" é o que você marcou como pago no app ou no WhatsApp. O comprovante oficial fica no e-CAC (Pagamentos). Valores a conferir com o seu contador.</p>`);w.document.close();imprimeJanela(w)};   // 05/12: o <script> inline era bloqueado pela CSP; o print parte do opener
 // K5 e K6 (09/11): relatório de um mês em PDF e conferência com o Demonstrativo do Carnê-Leão Web
 const MESES_PT=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
 const rmMes=()=>{const m=$('rm-mes').value;if(m)return m;const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-1);return iso(d).slice(0,7)};
@@ -341,8 +346,7 @@ $('b-rm-pdf').onclick=()=>{const {m,ap}=rmApura(),w=window.open('','_blank');if(
     <table>${L('Recebido de pessoas físicas ('+no.length+' recebimento'+(no.length===1?'':'s')+')',brl(ap.rec))+L('Livro-caixa usado',brl(ap.usado))+L('INSS',brl(ap.inss))+(ap.sobra?L('Despesa que passa para o mês seguinte',brl(ap.sobra)):'')
       +L('Carnê-Leão devido',brl(ap.cl.devido))+L('DARF a pagar',brl(ap.darf.pagar)+(ap.darf.adia?' (abaixo de R$ 10: soma ao mês seguinte)':''))+L('DARF pago',pg?brl(+pg.valor)+' em '+dBR(pg.pago_em):ap.darf.pagar?'não marcado':'—')}</table>
     ${Object.keys(porConta).length?`<h1>Despesas do mês por conta</h1><table>${Object.entries(porConta).map(([n,v])=>L(esc(n),brl(v))).join('')}</table>`:''}
-    <p class="s">Estimativa para conferência: a apuração oficial é a do Demonstrativo do Carnê-Leão Web (gov.br). Valores a confirmar com o seu contador.</p>
-    <script>onload=()=>print()<\/script>`);w.document.close()};
+    <p class="s">Estimativa para conferência: a apuração oficial é a do Demonstrativo do Carnê-Leão Web (gov.br). Valores a confirmar com o seu contador.</p>`);w.document.close();imprimeJanela(w)};   // 05/12: o <script> inline era bloqueado pela CSP; o print parte do opener
 $('b-exportar').onclick=async()=>{const st=$('exp-st'),b=$('b-exportar');b.disabled=true;st.textContent='Juntando os seus dados...';
   try{const r=await exporta('link_exportar');if(r.error){const er=new Error(msgExporta(r,'Não consegui juntar os dados agora. Tente de novo.'));er.exporta=true;throw er}const X=r.data,pr=X.profissional||{};
     const loc=id=>(X.locais.find(l=>l.id===id)||{}).nome||'',sim=v=>v?'sim':'não',n=v=>v==null?null:+v;
@@ -673,7 +677,7 @@ function telaDesp(){
 }
 function prevDesp(){const ins=$('d-cod').value===INSS;$('l-dlocal').hidden=ins;$('l-dcomp').hidden=!ins;
   const v=num($('d-valor').value), l=!ins&&localDe($('d-local').value), f=l?TIPOS[l.tipo][1]:1;
-  $('d-prev').textContent=!(v>0)?'':f<1?`Abate ${brl(Math.round(v*f*100)/100)} (20% da conta, porque é a sua casa).`:`Abate ${brl(v)} no Carnê-Leão.`}
+  $('d-prev').textContent=!(v>0)?'':f<1?`Abate ${brl(Dinheiro.mult2(v,f))} (20% da conta, porque é a sua casa).`:`Abate ${brl(v)} no Carnê-Leão.`}
 ['d-valor','d-local','d-cod'].forEach(i=>$(i).oninput=$(i).onchange=prevDesp);
 $('d-mes').onchange=telaDesp;
 $('o-tipo').onchange=()=>$('o-regra').textContent=TIPOS[$('o-tipo').value][2];
@@ -812,9 +816,13 @@ $('pin').onsubmit=async e=>{e.preventDefault();const p=$('pin-1').value;
   const {data}=await sb.auth.getSession();if(data.session){if(typeof registraAcesso==='function')registraAcesso('login',null,data.session.access_token);TOK='';return carrega()}
   $('ruim').hidden=false})();
 $('b-sair').onclick=async()=>{const n=fila.get().length;if(n&&!confirm(`Há ${n} lançamento(s) feito(s) sem internet que ainda não foram enviados. Sair apaga esses lançamentos. Sair mesmo assim?`))return;
-  try{localStorage.removeItem(CACHE_D);localStorage.removeItem(FILA);localStorage.removeItem(AG_CHAVE)}catch(e){} // LGPD: a cópia dos dados não fica no aparelho depois de sair
-  if(TOK){if(!confirm('Sair deste aparelho? Para voltar, abra o link e digite o PIN.'))return;await sb.rpc('link_sair',{tok:TOK});guarda.set('');location.replace('lancar.html');return}
-  await sb.auth.signOut();location.replace('entrar.html')};
+  if(TOK){if(!confirm('Sair deste aparelho? Para voltar, abra o link e digite o PIN.'))return;let ok=false;try{const r=await sb.rpc('link_sair',{tok:TOK});ok=!(r&&r.error)}catch(e){ok=false}
+    // 05/12 (auditoria agy, ALTA; LGPD saúde): os dados do aparelho saem SEMPRE, mesmo sem internet ou com o link já revogado; se o servidor não confirmou, só avisa (não bloqueia)
+    try{localStorage.removeItem(CACHE_D);localStorage.removeItem(FILA);localStorage.removeItem(AG_CHAVE)}catch(e){}
+    try{if(!ok)localStorage.setItem('rs_sair_aviso','1')}catch(e){}
+    guarda.set('');location.replace('lancar.html');return}
+  try{localStorage.removeItem(CACHE_D);localStorage.removeItem(FILA);localStorage.removeItem(AG_CHAVE)}catch(e){}
+  try{await sb.auth.signOut()}catch(e){console.warn('signOut sem rede',e)}location.replace('entrar.html')};
 
 // ---------- Importar pacientes (revisão item 10, importar.js): prévia antes de gravar, um por um pelo link_paciente ----------
 let IMP=null;

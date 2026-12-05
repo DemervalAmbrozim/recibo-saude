@@ -22,7 +22,6 @@ const fmtCpf=c=>{c=so(c);return c.length===11?c.replace(/(\d{3})(\d{3})(\d{3})(\
 function avisa(t,err){const a=$('aviso');a.textContent=t;a.className='msg'+(err?' err':'');a.hidden=false;clearTimeout(avisa.t);avisa.t=setTimeout(()=>a.hidden=true,err?12000:8000)}
 async function copia(txt,el){try{await navigator.clipboard.writeText(txt);avisa('Copiado.')}catch(e){if(el){el.focus();el.select()}avisa('Selecionei o texto: use Copiar do próprio celular.')}}
 // 04/12 (due diligence): campo de CSV que começa por = + - @ TAB ou CR vira fórmula no Excel; ganha ' na frente (número negativo puro não é tocado). Campos entre aspas também.
-const csvNeutro=t=>String(t).split('\r\n').map(l=>l.split(';').map(c=>{const m=c.match(/^("?)([=+\-@\t\r].*)$/s);return m&&!/^-?\d+([.,]\d+)?"?$/.test(m[2])?m[1]+"'"+m[2]:c}).join(';')).join('\r\n');
 function baixa(nome,txt){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csvNeutro(txt)+'\r\n'],{type:'text/csv'}));
   a.download=nome;document.body.appendChild(a);a.click();a.remove();}
 // Erro do banco vira mensagem clara; devolve true se deu erro
@@ -201,8 +200,8 @@ function despTela(){
     :'<div class="sub">Nenhuma despesa neste mês.</div>';
   // Dois arquivos, como nos modelos da Receita: livro-caixa (plano de contas padrão) e INSS (pagamentos gerais: multa, juros e competência)
   const nov=ds.filter(d=>!d.lote_id), hist=d=>ascii(nomeCod(d.codigo)+(d.obs?' - '+d.obs:'')).slice(0,255);
-  $('d-csv').value=nov.filter(d=>d.codigo!==INSS).map(d=>[dBR(d.data),codRec(d.codigo),vcsv(d.valor),hist(d)].join(';')).join('\r\n');
-  $('d-csv2').value=nov.filter(d=>d.codigo===INSS).map(d=>[dBR(d.data),d.codigo,vcsv(d.valor),hist(d),'','',d.competencia||''].join(';')).join('\r\n');
+  $('d-csv').value=csvNeutro(nov.filter(d=>d.codigo!==INSS).map(d=>[dBR(d.data),codRec(d.codigo),vcsv(d.valor),hist(d)].join(';')).join('\r\n'));
+  $('d-csv2').value=csvNeutro(nov.filter(d=>d.codigo===INSS).map(d=>[dBR(d.data),d.codigo,vcsv(d.valor),hist(d),'','',d.competencia||''].join(';')).join('\r\n'));
   $('l-csv2').hidden=!$('d-csv2').value;
 }
 $('f-desp').onsubmit=async e=>{e.preventDefault();
@@ -300,7 +299,7 @@ function fech(){
   const hojeISO=new Date().toISOString().slice(0,10),cf=rs.map(r=>{const p=pacDe(r.pac);return {r,p,c:confereRecibo({nome:p.nome,cpf:p.cpf,cpfPagador:p.cpf_pagador,nomePagador:p.nome_pagador,valorContratado:p.valor_contratado,valor:r.valor,data:r.data,formas:r.formas},mes,hojeISO)}});
   $('f-confere').innerHTML=cf.length?`<div class="sub"><b>Conferência antes de importar</b> (o cancelamento só vale em 10 dias): ${cf.filter(x=>x.c.ok).length} de ${cf.length} sem erro.</div>`
     +cf.filter(x=>x.c.erros.length||x.c.avisos.length).map(x=>`<div class="msg ${x.c.erros.length?'err':''}"><b>${esc(x.p.nome||'(sem nome)')}</b>: ${esc([...x.c.erros,...x.c.avisos].join('; '))}.</div>`).join(''):'';
-  $('f-csv').value=falta||cf.some(x=>!x.c.ok)?'':linhas.join('\r\n');
+  $('f-csv').value=falta||cf.some(x=>!x.c.ok)?'':csvNeutro(linhas.join('\r\n'));
   envioTela(mes);loteTela(mes);notasTela(mes);
 }
 // Envio do recibo ao paciente (ponto 3 do Daniel): por enquanto abre o WhatsApp ou o e-mail com o texto pronto
