@@ -20,7 +20,8 @@ const mostra=id=>['e-email','e-cad','e-ok','e-equipe'].forEach(x=>$(x).hidden=x!
 // Erros do banco em português claro
 const ERROS={'cpf invalido':'CPF inválido. Confira os números.','cpf ja cadastrado':'Esse CPF já tem conta. Entre com o e-mail usado no cadastro ou fale com a Lado a Lado Saúde pelo WhatsApp.',
   'conta ja cadastrada':'Esta conta já tem cadastro.','nome invalido':'Escreva o nome completo.','registro invalido':'Escreva o registro no conselho.',
-  'whatsapp invalido':'WhatsApp inválido. Use o DDD e o número, ex.: 27 99999-9999.','precisa aceitar os termos':'Marque que leu e aceita como funciona.'};
+  'whatsapp invalido':'WhatsApp inválido. Use o DDD e o número, ex.: 27 99999-9999.','precisa aceitar os termos':'Marque que leu e aceita como funciona.',
+  'profissionais_telefone_unico':'Esse WhatsApp já está em outra conta. Entre com o e-mail usado no cadastro ou fale com a Lado a Lado Saúde pelo WhatsApp.'};
 const traduz=m=>Object.entries(ERROS).find(([k])=>String(m).includes(k))?.[1]||'Não consegui criar a conta. Confira a internet e tente de novo.';
 
 async function inicio(){

@@ -1,3 +1,4 @@
+try{void window.top.location.href}catch(e){if(window.top){document.documentElement.innerHTML='';throw new Error('emoldurada por outro site')}}  // 04/12 (due diligence): sem frame-ancestors no GitHub Pages, bloqueia moldura de OUTRO site (a do mesmo domínio segue valendo)
 // Painel da Lado a Lado Saúde (equipe e contadores): os dados ficam no Supabase, protegidos por RLS (ver supabase/001_esquema.sql).
 const sb = supabase.createClient(CONFIG.url, CONFIG.chave);
 const $=id=>document.getElementById(id);
@@ -20,7 +21,9 @@ const fmtCpf=c=>{c=so(c);return c.length===11?c.replace(/(\d{3})(\d{3})(\d{3})(\
 
 function avisa(t,err){const a=$('aviso');a.textContent=t;a.className='msg'+(err?' err':'');a.hidden=false;clearTimeout(avisa.t);avisa.t=setTimeout(()=>a.hidden=true,err?12000:8000)}
 async function copia(txt,el){try{await navigator.clipboard.writeText(txt);avisa('Copiado.')}catch(e){if(el){el.focus();el.select()}avisa('Selecionei o texto: use Copiar do próprio celular.')}}
-function baixa(nome,txt){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt+'\r\n'],{type:'text/csv'}));
+// 04/12 (due diligence): campo de CSV que começa por = + - @ TAB ou CR vira fórmula no Excel; ganha ' na frente (número negativo puro não é tocado). Campos entre aspas também.
+const csvNeutro=t=>String(t).split('\r\n').map(l=>l.split(';').map(c=>{const m=c.match(/^("?)([=+\-@\t\r].*)$/s);return m&&!/^-?\d+([.,]\d+)?"?$/.test(m[2])?m[1]+"'"+m[2]:c}).join(';')).join('\r\n');
+function baixa(nome,txt){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csvNeutro(txt)+'\r\n'],{type:'text/csv'}));
   a.download=nome;document.body.appendChild(a);a.click();a.remove();}
 // Erro do banco vira mensagem clara; devolve true se deu erro
 function falhou(r,oque){if(!r.error)return false;console.error(r.error);avisa(`Não consegui ${oque}. Confira a internet e tente de novo.`,true);return true}
@@ -74,12 +77,14 @@ async function entrar(again){
 }
 $('prof-sel').onchange=()=>abrir($('prof-sel').value);
 
+// 04/12 (due diligence C2): o PostgREST corta em 1.000 linhas SEM avisar; DARF e Carnê-Leão saíam a menor com volume. lerTudo busca em páginas ordenadas até acabar.
+async function lerTudo(mk){const T=1000,out=[];for(let i=0;i<500000;i+=T){const r=await mk().order('id').range(i,i+T-1);if(r.error)return r;const d=r.data||[];out.push(...d);if(d.length<T)return{data:out,error:null}}return{data:out,error:{message:'leitura grande demais: parei em 500 mil linhas'}}}
 async function abrir(id){
   S.prof=PROFS.find(p=>p.id===id);indTelaP();
   const [p,a,d,l,lc]=await Promise.all([
     sb.from('pacientes').select('*').eq('profissional_id',id).eq('ativo',true),
-    sb.from('atendimentos').select('*').eq('profissional_id',id),
-    sb.from('despesas').select('*').eq('profissional_id',id),
+    lerTudo(()=>sb.from('atendimentos').select('*').eq('profissional_id',id)),
+    lerTudo(()=>sb.from('despesas').select('*').eq('profissional_id',id)),
     sb.from('lotes').select('*').eq('profissional_id',id).order('criado_em',{ascending:false}),
     sb.from('locais').select('*').eq('profissional_id',id).eq('ativo',true).order('criado_em')]);
   if([p,a,d,l,lc].some(r=>falhou(r,'carregar os dados')))return;
@@ -316,8 +321,8 @@ function envioTela(mes){const g={};
 $('dt-calc').onclick=async()=>{const mes=$('f-mes').value;if(!mes){$('dt-msg').textContent='Escolha o mês.';return}
   $('dt-msg').textContent='Calculando…';$('dt-lista').innerHTML='';
   const [aa,mm]=mes.split('-').map(Number),ini=`${aa-1}-12-01`,fim=mm===12?`${aa+1}-01-01`:`${aa}-${String(mm+1).padStart(2,'0')}-01`;
-  const [P,A,D,G]=await Promise.all([sb.from('profissionais').select('id,nome,situacao').order('nome'),sb.from('atendimentos').select('profissional_id,data,valor,pago').gte('data',ini).lt('data',fim),
-    sb.from('despesas').select('profissional_id,data,valor,codigo').gte('data',ini).lt('data',fim),sb.from('darf_pagos').select('profissional_id,mes,valor,pago_em').eq('mes',mes)]);
+  const [P,A,D,G]=await Promise.all([sb.from('profissionais').select('id,nome,situacao').order('nome'),lerTudo(()=>sb.from('atendimentos').select('profissional_id,data,valor,pago').gte('data',ini).lt('data',fim)),
+    lerTudo(()=>sb.from('despesas').select('profissional_id,data,valor,codigo').gte('data',ini).lt('data',fim)),sb.from('darf_pagos').select('profissional_id,mes,valor,pago_em').eq('mes',mes)]);
   if(P.error||A.error||D.error){$('dt-msg').textContent='Não consegui ler agora. Confira a internet e tente de novo.';return}
   const venc=ultimoDiaUtil(aa,mm),vtxt=dBR(dISO(venc)),pago=new Set((G.data||[]).map(x=>x.profissional_id));let n=0,soma=0;
   const linhas=(P.data||[]).filter(p=>!['cancelada','excluida'].includes(p.situacao||'')).map(p=>{
@@ -623,8 +628,10 @@ document.addEventListener('click',e=>{const t=e.target.dataset||{};
     if(!/^\d{10,11}$/.test(f)){avisa('WhatsApp com DDD, ex.: 27 99999-9999.',true);return}
     sb.rpc('prof_whatsapp',{p_prof:t.fone,p_fone:f}).then(r=>{if(falhou(r,'salvar o WhatsApp'))return;
       PROFS.filter(p=>p.id===t.fone).forEach(p=>p.telefone=f);admTela();avisa('WhatsApp salvo: o zap já reconhece este número.')})}
-  if(t.pin&&confirm('Zerar o PIN desta profissional? Os aparelhos dela saem e ela cria outro PIN pelo link.'))
-    sb.rpc('pin_zerar',{p_prof:t.pin}).then(r=>{if(!falhou(r,'zerar o PIN'))avisa('PIN zerado: no próximo acesso pelo link ela cria outro.')});
+  if(t.pin&&confirm('Zerar o PIN desta profissional? Os aparelhos e o link antigo dela saem; você recebe um link NOVO para enviar a ela, e ela cria outro PIN por ele.'))
+    sb.rpc('pin_zerar',{p_prof:t.pin}).then(async r=>{if(falhou(r,'zerar o PIN'))return;   // 04/12 (150): o link antigo é desligado e o banco devolve o novo
+      const u=r.data?urlLink(r.data):'';try{if(u)await navigator.clipboard.writeText(u)}catch(e){console.error(e)}
+      avisa(u?'PIN zerado. O link antigo foi desligado. Link novo (copiado, envie a ela): '+u:'PIN zerado: peça o link novo em "Link novo".')});
   if(t.mais30){const d=new Date(Math.max(Date.now(),new Date(PROFS.find(x=>x.id===t.mais30).teste_ate+'T12:00')));d.setDate(d.getDate()+30);
     admMuda(t.mais30,{situacao:'teste',teste_ate:d.toISOString().slice(0,10)},`Teste até ${d.toLocaleDateString('pt-BR')}.`)}});
 document.addEventListener('change',e=>{const t=e.target.dataset||{};

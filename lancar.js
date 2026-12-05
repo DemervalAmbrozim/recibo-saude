@@ -1,3 +1,5 @@
+try{void window.top.location.href}catch(e){if(window.top){document.documentElement.innerHTML='';throw new Error('emoldurada por outro site')}}  // 04/12 (due diligence): sem frame-ancestors no GitHub Pages, bloqueia moldura de OUTRO site (a do mesmo domínio segue valendo)
+const fetchTL=(u,o={})=>fetch(u,{...o,signal:o.signal||AbortSignal.timeout(20000)}); // 04/12: limite de 20 s em toda chamada
 // App da profissional, aberto pelo link do WhatsApp (lancar.html#<código>) e instalável no celular.
 // Sem login: tudo passa pelas funções link_* do banco. O código fica guardado no aparelho para o app instalado abrir sozinho.
 // Com login (entrar.html, desde 27/10/2026): TOK fica vazio e as mesmas funções resolvem a profissional pela conta logada.
@@ -13,14 +15,14 @@ const dBR=iso=>iso.split('-').reverse().join('/');
 const iso=d=>{d=new Date(d);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
 const hojeISO=()=>iso(new Date());
 const num=v=>parseFloat(String(v).replace(/\./g,'').replace(',','.'));
-function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function cpfOk(c){c=so(c);if(c.length!==11||/^(\d)\1+$/.test(c))return false;
   for(let t=9;t<11;t++){let s=0;for(let i=0;i<t;i++)s+=+c[i]*(t+1-i);if(((s*10)%11)%10!==+c[t])return false}return true}
 const telLimpo=t=>so(t).replace(/^55(?=\d{10,11}$)/,'');
 const telOk=t=>/^\d{10,11}$/.test(telLimpo(t));
 const fmtTel=t=>{t=so(t);return t.length===11?t.replace(/(\d{2})(\d{5})(\d{4})/,'($1) $2-$3'):t.replace(/(\d{2})(\d{4})(\d{4})/,'($1) $2-$3')};
 const mailOk=m=>/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m);
-// 05/12/2026 (SQL 148): exportar dados dos pacientes pede o PIN na hora quando o acesso é pela chave do aparelho (conta logada com 2º fator não pede).
+// 04/12/2026 (SQL 148): exportar dados dos pacientes pede o PIN na hora quando o acesso é pela chave do aparelho (conta logada com 2º fator não pede).
 function pedePinExporta(){return new Promise(res=>{const d=document.createElement('dialog');d.setAttribute('aria-labelledby','pe-t');d.style.cssText='border:1px solid #bbb;border-radius:14px;padding:20px;max-width:340px;width:calc(100% - 32px)';
   d.innerHTML='<form><h2 id="pe-t" style="margin:0 0 8px;font-size:18px">Confirme com o seu PIN</h2><p style="margin:0 0 12px;font-size:14px">Para baixar os dados dos seus pacientes, digite o PIN de 4 números.</p><label style="display:block;font-size:14px">PIN<input id="pe-pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" required style="display:block;width:100%;min-height:44px;font-size:18px;margin-top:4px"></label><p id="pe-er" role="alert" style="color:#b00020;font-size:14px;min-height:20px;margin:8px 0 0"></p><p style="margin:10px 0 0;display:flex;gap:8px;justify-content:flex-end"><button type="button" id="pe-no" style="min-height:44px;padding:0 16px">Cancelar</button><button type="submit" style="min-height:44px;padding:0 16px">Confirmar</button></p></form>';
   document.body.appendChild(d);const fim=v=>{try{d.close()}catch(e){console.warn('[rs] lancar.js: fecha PIN',e)}d.remove();res(v)};
@@ -163,7 +165,7 @@ document.addEventListener('click',async e=>{const k=e.target.dataset&&e.target.d
   if(!confirm(`Plano ${p.nome}, ${ciclo}: ${brl(ciclo==='anual'?p.anual:p.mensal)}. Abrir a página de pagamento?`))return;
   e.target.disabled=true;const w=window.open('about:blank','_blank');
   try{const {data}=await sb.auth.getSession(),h={'Content-Type':'application/json',apikey:CONFIG.chave};if(data.session)h.Authorization='Bearer '+data.session.access_token;
-    const r=await fetch(CONFIG.url+'/functions/v1/cobranca',{method:'POST',headers:h,body:JSON.stringify({acao:'assinar',tok:TOK,plano:k,ciclo})});
+    const r=await fetchTL(CONFIG.url+'/functions/v1/cobranca',{method:'POST',headers:h,body:JSON.stringify({acao:'assinar',tok:TOK,plano:k,ciclo})});
     const j=await r.json();if(!r.ok||!j.link)throw new Error(j.erro||r.status);
     if(j.ensaio){if(w)w.close();avisa(`Modo de teste: nenhuma cobrança real foi criada (${brl(j.valor)}, vencimento ${dBR(j.vencimento)}).`)}
     else if(w)w.location=j.link;else location.href=j.link;
@@ -218,7 +220,7 @@ function proximaAcao(){const t=$('px-t'),sub=$('px-s'),b=$('px-b');if(!t)return;
 // Meus recibos (18/11/2026): lista os PDFs já emitidos, por mês, com os links de 1 hora que a função zap devolve (os mesmos do "baixar tudo")
 $('b-meus-rec').onclick=async()=>{const box=$('meus-rec'),b=$('b-meus-rec');b.disabled=true;box.textContent='Procurando seus recibos...';
   try{const {data}=await sb.auth.getSession(),h={'Content-Type':'application/json',apikey:CONFIG.chave};if(data.session)h.Authorization='Bearer '+data.session.access_token;
-    const f=await fetch(CONFIG.url+'/functions/v1/zap',{method:'POST',headers:h,body:JSON.stringify({acao:'exportar',tok:TOK})});
+    const f=await fetchTL(CONFIG.url+'/functions/v1/zap',{method:'POST',headers:h,body:JSON.stringify({acao:'exportar',tok:TOK})});
     const pdfs=f.ok?((await f.json()).pdfs||[]):null;
     if(pdfs===null){box.textContent='Não consegui abrir agora. Tente de novo daqui a pouco ou escreva "recibos" no WhatsApp.'}
     else if(!pdfs.length){box.textContent='Ainda não há recibos emitidos. Quando houver, eles aparecem aqui.'}
@@ -271,7 +273,7 @@ function zip(arqs){const enc=new TextEncoder(),partes=[],dir=[];let pos=0;
   const tam=dir.reduce((s,x)=>s+x.length,0);
   return new Blob([...partes,...dir,new Uint8Array([...u32(0x06054b50),...u16(0),...u16(0),...u16(arqs.length),...u16(arqs.length),...u32(tam),...u32(pos),...u16(0)])],{type:'application/zip'})}
 // CSV para o Excel em português: ponto e vírgula, vírgula decimal, acentos (BOM)
-const csv=(cab,linhas)=>new TextEncoder().encode('﻿'+[cab,...linhas].map(l=>l.map(v=>{v=v==null?'':typeof v==='number'?String(v.toFixed(2)).replace('.',','):String(v);
+const csv=(cab,linhas)=>new TextEncoder().encode('﻿'+[cab,...linhas].map(l=>l.map(v=>{v=v==null?'':typeof v==='number'?String(v.toFixed(2)).replace('.',','):String(v);if(typeof v==='string'&&/^[=+\-@\t\r]/.test(v)&&!/^-?\d+([.,]\d+)?$/.test(v))v="'"+v;
   return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(';')).join('\r\n'));
 // ---------- Relatório do ano para o IR (revisão item 8): planilha e PDF (página de impressão do aparelho) ----------
 // Andamento da declaração do IR (SQL 066, jornada J6): a equipe registra; aqui a cliente vê o estado e o recibo. Sem registro da equipe, não mostra nada.
@@ -361,9 +363,9 @@ $('b-exportar').onclick=async()=>{const st=$('exp-st'),b=$('b-exportar');b.disab
       CV.lancs.map(x=>[cn(x.convenio_id).nome,cn(x.convenio_id).cnpj,x.data_atend&&dBR(x.data_atend),x.data_pag&&dBR(x.data_pag),x.paciente,x.guia,+x.apresentado,+x.pago,+x.glosa,+x.irrf,+x.inss]))})}
     // PDFs: links de 1 h da função zap; sem a função (ou sem PDFs), seguem só as planilhas
     let pdfFalhas=0;let pdfs=[];try{const {data}=await sb.auth.getSession(),h={'Content-Type':'application/json',apikey:CONFIG.chave};if(data.session)h.Authorization='Bearer '+data.session.access_token;
-      const f=await fetch(CONFIG.url+'/functions/v1/zap',{method:'POST',headers:h,body:JSON.stringify({acao:'exportar',tok:TOK})});if(f.ok)pdfs=(await f.json()).pdfs||[]}catch(e){console.warn('[rs] exportar: lista de PDFs',e)}
+      const f=await fetchTL(CONFIG.url+'/functions/v1/zap',{method:'POST',headers:h,body:JSON.stringify({acao:'exportar',tok:TOK})});if(f.ok)pdfs=(await f.json()).pdfs||[]}catch(e){console.warn('[rs] exportar: lista de PDFs',e)}
     let k=0;for(const p of pdfs){st.textContent=`Baixando os PDFs: ${++k} de ${pdfs.length}...`;
-      try{const f=await fetch(p.url);if(f.ok)arqs.push({nome:p.nome,dados:new Uint8Array(await f.arrayBuffer())});else pdfFalhas++}catch(e){pdfFalhas++;console.warn('[rs] exportar: PDF',e)}}
+      try{const f=await fetchTL(p.url);if(f.ok)arqs.push({nome:p.nome,dados:new Uint8Array(await f.arrayBuffer())});else pdfFalhas++}catch(e){pdfFalhas++;console.warn('[rs] exportar: PDF',e)}}
     const a=document.createElement('a');a.href=URL.createObjectURL(zip(arqs));a.download=`lado-a-lado-saude-${hojeISO()}.zip`;document.body.appendChild(a);a.click();a.remove();if(pdfFalhas>0)avisa(`O arquivo foi baixado, mas ${pdfFalhas} PDF(s) não puderam ser incluídos. Tente de novo mais tarde para receber todos.`,true);
     st.textContent=`Pronto: ${ats.length} atendimentos, ${ds.length} despesas e ${arqs.filter(x=>/\.pdf$/i.test(x.nome)).length} PDF(s).`}
   catch(e){console.error(e);st.textContent='';avisa(e&&e.exporta?e.message:'Não consegui juntar os dados agora. Tente de novo.',true)}
@@ -805,12 +807,12 @@ $('pin').onsubmit=async e=>{e.preventDefault();const p=$('pin-1').value;
   if(!r.data){avisa('PIN errado.',true);return}
   TOK=r.data;guarda.set(TOK);$('pin').hidden=true;carrega();
   // obs. 32: aparelho novo avisa no zap dela (com "bloquear" se não foi ela); sem internet ou sem zap ligado, segue sem aviso
-  if(PIN!=='criar')fetch(CONFIG.url+'/functions/v1/zap',{method:'POST',headers:{'Content-Type':'application/json',apikey:CONFIG.chave},body:JSON.stringify({acao:'aparelho_novo',tok:TOK})}).catch(()=>{});};
+  if(PIN!=='criar')fetchTL(CONFIG.url+'/functions/v1/zap',{method:'POST',headers:{'Content-Type':'application/json',apikey:CONFIG.chave},body:JSON.stringify({acao:'aparelho_novo',tok:TOK})}).catch(()=>{});};
 (async()=>{if(TOK.length>=20){if(typeof registraAcesso==='function')registraAcesso('link',TOK);return partida()}
   const {data}=await sb.auth.getSession();if(data.session){if(typeof registraAcesso==='function')registraAcesso('login',null,data.session.access_token);TOK='';return carrega()}
   $('ruim').hidden=false})();
 $('b-sair').onclick=async()=>{const n=fila.get().length;if(n&&!confirm(`Há ${n} lançamento(s) feito(s) sem internet que ainda não foram enviados. Sair apaga esses lançamentos. Sair mesmo assim?`))return;
-  try{localStorage.removeItem(CACHE_D);localStorage.removeItem(FILA)}catch(e){} // LGPD: a cópia dos dados não fica no aparelho depois de sair
+  try{localStorage.removeItem(CACHE_D);localStorage.removeItem(FILA);localStorage.removeItem(AG_CHAVE)}catch(e){} // LGPD: a cópia dos dados não fica no aparelho depois de sair
   if(TOK){if(!confirm('Sair deste aparelho? Para voltar, abra o link e digite o PIN.'))return;await sb.rpc('link_sair',{tok:TOK});guarda.set('');location.replace('lancar.html');return}
   await sb.auth.signOut();location.replace('entrar.html')};
 
@@ -833,14 +835,14 @@ function agPrevia(txt,csv){const ate=hojeISO(),d=new Date();d.setDate(d.getDate(
 $('b-ag').onclick=async()=>{const url=$('ag-url').value.trim();if(!/^https:\/\/calendar\.google\.com\/calendar\/ical\/\S+\.ics$/.test(url)){avisa('Cole o endereço secreto iCal do Google Agenda (termina em .ics).',true);return}
   localStorage.setItem(AG_CHAVE,url);$('ag-prev').innerHTML='<div class="sub">Lendo a agenda...</div>';
   try{const {data}=await sb.auth.getSession(),h={'Content-Type':'application/json',apikey:CONFIG.chave};if(data.session)h.Authorization='Bearer '+data.session.access_token;
-    const f=await fetch(CONFIG.url+'/functions/v1/zap',{method:'POST',headers:h,body:JSON.stringify({acao:'agenda',tok:TOK,url})}),j=await f.json();
+    const f=await fetchTL(CONFIG.url+'/functions/v1/zap',{method:'POST',headers:h,body:JSON.stringify({acao:'agenda',tok:TOK,url})}),j=await f.json();
     if(!f.ok||!j.ics)throw new Error(j.erro||f.status);AG_TXT=j.ics;agPrevia(j.ics)}
   catch(e){console.error(e);$('ag-prev').innerHTML='';avisa('Não consegui ler a agenda. Confira o endereço ou use o arquivo .ics.',true)}};
 $('ag-arq').onchange=async e=>{const f=e.target.files[0];if(f){const t=await f.text();if(/BEGIN:VCALENDAR/i.test(t))AG_TXT=t;agPrevia(t,!/BEGIN:VCALENDAR/i.test(t))}};
 // Lembrete de consulta (31/10, F5): mensagem pronta por paciente, aberta no WhatsApp DELA (wa.me); nada é gravado nem enviado por nós
 let AG_TXT='';
 async function agLer(url){const {data}=await sb.auth.getSession(),h={'Content-Type':'application/json',apikey:CONFIG.chave};if(data.session)h.Authorization='Bearer '+data.session.access_token;
-  const f=await fetch(CONFIG.url+'/functions/v1/zap',{method:'POST',headers:h,body:JSON.stringify({acao:'agenda',tok:TOK,url})}),j=await f.json();
+  const f=await fetchTL(CONFIG.url+'/functions/v1/zap',{method:'POST',headers:h,body:JSON.stringify({acao:'agenda',tok:TOK,url})}),j=await f.json();
   if(!f.ok||!j.ics)throw new Error(j.erro||f.status);return j.ics}
 $('b-lem').onclick=async()=>{const o=$('lem-lista'),url=$('ag-url').value.trim(),d=new Date();d.setDate(d.getDate()+1);const dia=iso(d);
   if(!AG_TXT&&!/^https:\/\/calendar\.google\.com\/calendar\/ical\/\S+\.ics$/.test(url)){avisa('Cole o endereço secreto iCal acima (ou escolha o arquivo .ics) e toque de novo.',true);return}

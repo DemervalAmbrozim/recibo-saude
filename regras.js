@@ -84,8 +84,8 @@ const nano=ano=>NANO[Math.min(Math.max(+ano+1,2027),2028)];
 function reforma(recAno,ano){const lim=nano(ano),p=recAno/lim,a1=Math.max(+ano+1,2027),L=lim.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
   // 01/12/2026 (pauta 1b, resposta: "55 mil em 2027"): a lei não diz aqui qual ano de receita conta para cada ano; o texto compara o recebido com o limite sem afirmar o ano. [CONFERIR COM O CONTADOR]
   return {p,lim,txt:(p<0.8?`Recebido no ano: abaixo do limite de ${L} que vale para ${a1} na reforma tributária. Mantido esse patamar, segue sem nota fiscal.`
-    :p<1?`Atenção: perto do limite de ${L} que vale para ${a1}. Acima dele será preciso emitir nota fiscal e pagar CBS/IBS (com 60% de desconto para fisioterapia).`
-    :`Acima de ${L} no ano: pela reforma tributária, passando do limite que vale para ${a1} será preciso emitir nota fiscal e pagar CBS/IBS (com 60% de desconto para fisioterapia). A Assessoria vai orientar.`)
+    :p<1?`Atenção: perto do limite de ${L} que vale para ${a1}. Acima dele será preciso emitir nota fiscal e pagar CBS/IBS (algumas profissões de saúde têm redução na CBS/IBS; a Assessoria confere a sua).`
+    :`Acima de ${L} no ano: pela reforma tributária, passando do limite que vale para ${a1} será preciso emitir nota fiscal e pagar CBS/IBS (algumas profissões de saúde têm redução na CBS/IBS; a Assessoria confere a sua). A Assessoria vai orientar.`)
     +' O contador confirma qual ano de receita conta. Limite novo (LC 238/2026, que depende de o orçamento prever a renúncia, art. 3º), a confirmar com o contador.'};
 }
 // Relatório do ano para a declaração do IR (revisão item 8, 28/10): mês a mês o que o Carnê-Leão Web mostra, os totais e as despesas por conta.
@@ -106,7 +106,7 @@ function irPrevia(R,gov){const L=[['rec','Rendimentos de pessoas físicas (recib
 function reformaRitmo(ats,ano,meses){if(meses<1)return null;const rec=soma(ats.filter(x=>x.data.startsWith(ano)&&+x.data.slice(5,7)<=meses)),
   proj=rec/meses*12,lim=nano(ano),a1=Math.max(+ano+1,2027),B=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0});
   if(proj<0.8*lim)return null;
-  return {rec,proj,lim,txt:`Pelo ritmo de ${ano} (${B(rec)} até agora), você deve fechar o ano com cerca de ${B(proj)}, ${proj>=lim?'acima':'perto'} da linha de ${B(lim)} da reforma tributária. Acima dela, em ${a1} será preciso emitir nota fiscal e pagar CBS/IBS (fisioterapia e psicologia com 60% de desconto). Mande *reforma* para entender ou *quero conversar* para ver o CNPJ com a Assessoria.`};
+  return {rec,proj,lim,txt:`Pelo ritmo de ${ano} (${B(rec)} até agora), você deve fechar o ano com cerca de ${B(proj)}, ${proj>=lim?'acima':'perto'} da linha de ${B(lim)} da reforma tributária. Acima dela, em ${a1} será preciso emitir nota fiscal e pagar CBS/IBS (algumas profissões de saúde têm redução; a Assessoria confere a sua). Mande *reforma* para entender ou *quero conversar* para ver o CNPJ com a Assessoria.`};
 }
 
 // Pessoa física × CNPJ (comparativo de 28/10/2026, projeto/pf-x-cnpj-e-nfse.html e ferramentas/comparativo-pf-cnpj.py).

@@ -2,7 +2,7 @@
 const sb = supabase.createClient(CONFIG.url, CONFIG.chave);
 const TOK = location.hash.slice(1).replace(/^t=/, '');
 const $=id=>document.getElementById(id);
-function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function avisa(t,err){const a=$('aviso');a.textContent=t;a.className='msg'+(err?' err':'');a.hidden=false;clearTimeout(avisa.t);avisa.t=setTimeout(()=>a.hidden=true,5000)}
 const GRAV={grave:'grave',importante:'importante',sugestao:'sugestão'};
 async function lista(){
