@@ -66,7 +66,8 @@ async function entrar(again){
   SEC=!EQUIPE&&!PROFS.some(p=>p.papel!=='secretaria'&&p.papel!=='assistente');
   $('nav-adm').hidden=!EQUIPE;document.querySelectorAll('.adm-so').forEach(c=>c.hidden=!ADMIN);mfaTela();
   // atalho da contabilidade: só equipe (Assessoria/admin) ou contador designado; os demais não veem (o banco também barra)
-  (async()=>{let ok=EQUIPE;if(!ok){const r=await sb.from('pj_contador').select('empresa_id').limit(1);ok=!r.error&&Array.isArray(r.data)&&r.data.length>0}document.querySelectorAll('#mod-contab,#mod-contab-adm').forEach(c=>c.hidden=!ok)})();
+  (async()=>{try{let ok=EQUIPE===true;if(!ok){const {data:sd}=await sb.auth.getSession();const uid=sd&&sd.session&&sd.session.user&&sd.session.user.id;if(uid){const r=await sb.from('pj_contador').select('empresa_id').eq('user_id',uid).limit(1);ok=!r.error&&Array.isArray(r.data)&&r.data.length>0}}
+    const c=$('mod-contab'),a=$('mod-contab-adm');if(c)c.hidden=!ok;if(a)a.hidden=!(ADMIN===true)}catch(e){console.warn('atalho contabilidade',e)}})();
   PROFS.sort((a,b)=>(a.papel==='dono'?0:1)-(b.papel==='dono'?0:1)||a.nome.localeCompare(b.nome));
   $('prof-sel').innerHTML=PROFS.map(p=>`<option value="${p.id}">${esc(p.nome||'(sem nome)')}${p.papel==='assessor'?' (cliente)':p.papel==='secretaria'?' (clínica)':p.papel==='assistente'?' (consultório)':''}</option>`).join('');
   $('prof-sel').hidden=PROFS.length<2;
