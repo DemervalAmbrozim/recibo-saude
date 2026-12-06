@@ -248,7 +248,7 @@ details>summary{min-height:44px;display:flex;align-items:center;cursor:pointer}<
       <div class="sub" id="pl-sync" role="status" style="margin-top:8px"></div>
       <details id="pl-ajuste" style="margin-top:10px"><summary>Definir o meu orçado</summary>
         <div class="sub" style="margin:6px 0">Quanto você pretende receber e gastar por mês. O valor padrão vale para todos os meses; ajuste um mês específico se precisar. Fica guardado neste aparelho.</div>
-        <div class="row"><label>Receita por mês (R$)<input id="pl-pad-rec" inputmode="decimal" placeholder="ex.: 6000"></label><label>Despesas por mês (R$)<input id="pl-pad-desp" inputmode="decimal" placeholder="ex.: 1500"></label></div>
+        <div class="row"><label>Receita por mês (R$)<input id="pl-pad-rec" data-din inputmode="decimal" autocomplete="off" placeholder="ex.: 6000"></label><label>Despesas por mês (R$)<input id="pl-pad-desp" data-din inputmode="decimal" autocomplete="off" placeholder="ex.: 1500"></label></div>
         <div class="btns" style="margin-top:8px"><button type="button" class="small" id="pl-sug">Usar a média dos meus últimos 3 meses</button><button type="button" class="small" id="pl-limpa">Limpar orçado</button></div>
         <div class="plano-aj" id="pl-aj"></div>
       </details>
@@ -302,9 +302,12 @@ details>summary{min-height:44px;display:flex;align-items:center;cursor:pointer}<
       <label id="l-local">Onde foi o atendimento <select id="a-local"></select></label>
       <div class="row">
         <label><span id="l-data">Data do pagamento</span> <input id="data" type="date" required></label>
-        <label>Valor (R$) <input id="valor" inputmode="decimal" placeholder="150,00" required></label>
+        <label>Valor (R$) <input id="valor" data-din inputmode="decimal" autocomplete="off" placeholder="150,00" required></label>
+        <div class="sub" style="grid-column:1/-1;margin-top:-6px">Escreva com vírgula e centavos, ex.: <b>920,00</b>. Se esquecer, o app completa.</div>
       </div>
-      <label>Dia(s) do atendimento (mude ou some dias) <input id="dias-s" autocomplete="off" placeholder="ex.: 3/11, 10/11 e 17/11"></label>
+      <label>Dias das sessões (o dia do pagamento já vem; some os outros abaixo) <input id="dias-s" autocomplete="off" placeholder="ex.: 3/11, 10/11 e 17/11"></label>
+      <div class="row" style="align-items:end"><label>Somar outro dia de sessão <input type="date" id="dia-add"></label><button type="button" class="small" id="dia-mais" style="min-height:44px">+ Somar dia</button></div>
+      <div id="dia-chips" class="sub" aria-live="polite" style="display:flex;gap:8px;flex-wrap:wrap"></div>
       <label>Forma de pagamento
         <select id="forma"><option>Pix</option><option>Dinheiro</option><option>Cartão</option><option>Transferência</option></select></label>
       <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="pago" checked style="width:auto"> Já recebi o pagamento</label>
@@ -386,7 +389,7 @@ details>summary{min-height:44px;display:flex;align-items:center;cursor:pointer}<
       <label id="l-dcomp" hidden>Mês a que se refere (competência) <input id="d-comp" type="month"></label>
       <div class="row">
         <label>Data do pagamento <input id="d-data" type="date" required></label>
-        <label>Valor da conta (R$) <input id="d-valor" inputmode="decimal" placeholder="312,40" required></label>
+        <label>Valor da conta (R$) <input id="d-valor" data-din inputmode="decimal" autocomplete="off" placeholder="312,40" required></label>
       </div>
       <label>Observação (opcional) <input id="d-obs" placeholder="ex.: conta de outubro"></label>
       <div class="sub" id="d-prev"></div>
@@ -417,8 +420,8 @@ details>summary{min-height:44px;display:flex;align-items:center;cursor:pointer}<
           <label>Tipo <select id="x-cod"></select></label>
           <label>Local <select id="x-local"></select></label>
           <div class="row">
-            <label>Valor de costume (R$) <input id="x-valor" inputmode="decimal" required></label>
-            <label>Dia do vencimento <input id="x-dia" type="number" min="1" max="31" required></label>
+            <label>Valor de costume (R$) <input id="x-valor" data-din inputmode="decimal" autocomplete="off" required></label>
+            <label>Dia do vencimento <input id="x-dia" type="text" inputmode="numeric" maxlength="2" min="1" max="31" required></label>
           </div>
           <button class="pri" type="submit">Salvar conta fixa</button>
         </form>
@@ -631,7 +634,7 @@ details>summary{min-height:44px;display:flex;align-items:center;cursor:pointer}<
 <script src="plano.js?v=1"></script>
 <script src="importar.js?v=52"></script>
 <script src="convenio.js?v=52"></script>
-<script src="csv-seguro.js"></script><script src="shared/dinheiro.js"></script><script src="lancar.js?v=70"></script>
+<script src="csv-seguro.js"></script><script src="shared/dinheiro.js"></script><script src="lancar.js?v=71"></script>
 <script src="instalar.js?v=62"></script>
 </body>
 </html>

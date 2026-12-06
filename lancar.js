@@ -565,7 +565,7 @@ function contatoTela(){const v=$('pac').value,p=D.pacientes.find(x=>x.id===v);
 $('pac').onchange=contatoTela;
 // Travas ao digitar: CPF com máscara e conferência na hora (borda vermelha se os 11 números não fecham), telefone com máscara
 const mCpf=v=>{v=so(v).slice(0,11);return v.replace(/^(\d{3})(\d)/,'$1.$2').replace(/^(\d{3})\.(\d{3})(\d)/,'$1.$2.$3').replace(/\.(\d{3})(\d)/,'.$1-$2')};
-const mTel=v=>{v=so(v).slice(0,11);return v.length>6?v.replace(/^(\d{2})(\d{4,5})(\d{4})$/,'($1) $2-$3').replace(/^(\d{2})(\d+)$/,'($1) $2'):v.replace(/^(\d{2})(\d+)$/,'($1) $2')};
+const mTel=v=>{v=so(v);if(v.length>11&&v.startsWith('55'))v=v.slice(2);if(v.length>10&&v[0]==='0')v=v.slice(1);v=v.slice(0,11);return v.length>6?v.replace(/^(\d{2})(\d{4,5})(\d{4})$/,'($1) $2-$3').replace(/^(\d{2})(\d+)$/,'($1) $2'):v.replace(/^(\d{2})(\d+)$/,'($1) $2')};
 ['n-cpf','n-pag'].forEach(id=>{const e=$(id);if(!e)return;e.addEventListener('input',()=>{e.value=mCpf(e.value);const n=so(e.value).length;e.classList.toggle('bad',n===11&&!cpfOk(e.value)||n>0&&n<11&&document.activeElement!==e)});e.addEventListener('blur',()=>{const n=so(e.value).length;e.classList.toggle('bad',n>0&&!cpfOk(e.value))})});
 ['n-tel','n-tel2'].forEach(id=>{const e=$(id);if(!e)return;e.addEventListener('input',()=>{e.value=mTel(e.value)})});
 
@@ -589,8 +589,8 @@ function textoDias(lista,base){
 // 28/11: o campo de dia(s) já vem com o dia e o mês do pagamento (dia/mês; o app sempre usou a data do pagamento quando o campo ficava vazio). Se ela não mexeu, acompanha a data; se escreveu outros dias, não sobrescreve.
 let diasAuto='';
 function diasAutoValor(){const d=$('data').value,novo=d?`${+d.slice(8,10)}/${+d.slice(5,7)}`:'',at=$('dias-s').value.trim();if(!at||at===diasAuto){$('dias-s').value=novo;diasAuto=novo}}
-function diasAutoTela(){diasAutoValor();diasPrevTela()}
-function diasPrevTela(){const r=diasSessoes($('dias-s').value,$('data').value),b=$('dias-prev');
+function diasAutoTela(){diasAutoValor();if($('data').value&&!$('dia-add').value)$('dia-add').value=$('data').value;diasPrevTela()}
+function diasPrevTela(){diasChips();const r=diasSessoes($('dias-s').value,$('data').value),b=$('dias-prev');
   if(!$('data').value){b.hidden=true;return}b.hidden=false;
   if(!r.ok){b.innerHTML='<b>Confira os dias:</b> '+esc(r.msg);return}
   const pn=+so($('pac-n').value),v=num($('valor').value),base=(D.prof&&D.prof.descricao)||'Servicos de Fisioterapia';
@@ -1119,3 +1119,44 @@ $('pausa-pede')&&($('pausa-pede').onclick=async()=>{if(!confirm('Pausar o plano 
   $('pausa-msg').textContent=r.error?(/12 meses/.test(r.error.message)?'Você já usou a pausa nos últimos 12 meses.':/plano ativo/.test(r.error.message)?'A pausa vale para quem tem plano ativo.':'Não consegui pausar agora: '+r.error.message):'Plano pausado ✅ Ele volta sozinho em até 60 dias. Recarregue a página para ver a conta só para consulta.'});
 $('pausa-volta')&&($('pausa-volta').onclick=async()=>{const r=await sb.rpc('link_retomar_plano',{tok:TOK});
   $('pausa-msg').textContent=r.error?'Não consegui retomar agora: '+r.error.message:'Plano retomado ✅ Recarregue a página para voltar a lançar.'});
+
+// 06/12 (Fernanda, iPhone, pedido real de recibo): dinheiro sem vírgula/centavos e impossibilidade de somar mais de um dia de sessão.
+// Dinheiro: ao digitar só entram dígitos e UMA vírgula (2 casas); ao sair do campo completa "920" -> "920,00" (milhar com ponto). Leitura continua por Dinheiro.centavosDeDigitado. Cola "R$ 1.250,50" ou "920.5" também entra certo.
+function limpaDigita(v){v=String(v||'').replace(/[^\d.,]/g,'');
+  if(v.includes(',')){const k=v.indexOf(','),a=v.slice(0,k),b=v.slice(k+1).replace(/[.,]/g,'').slice(0,2);return a.slice(0,13)+','+b}
+  return v.slice(0,13)}
+// ao sair do campo (e ao salvar): "." decimal vira vírgula, milhar sai, completa os centavos
+function limpaDin(v){v=String(v||'').replace(/[^\d.,]/g,'');
+  if(v.includes(',')){v=v.replace(/\./g,'');const p=v.split(',');v=p[0].slice(0,9)+','+p.slice(1).join('').slice(0,2)}
+  else if(/^\d+\.\d{1,2}$/.test(v))v=v.replace('.',',');
+  else v=v.replace(/\./g,'').slice(0,9);
+  return v}
+function fmtDin(v){v=limpaDin(v);if(!v||v===',')return '';try{const c=Dinheiro.centavosDeDigitado(v.endsWith(',')?v.slice(0,-1):v),r=Math.floor(c/100),f=String(c%100).padStart(2,'0');return String(r).replace(/\B(?=(\d{3})+(?!\d))/g,'.')+','+f}catch(e){return v}}
+document.addEventListener('input',e=>{const t=e.target;if(t&&t.matches&&t.matches('input[data-din]')&&!t.dataset.fmt){const n=limpaDigita(t.value);if(n!==t.value)t.value=n}},true);
+document.addEventListener('focusout',e=>{const t=e.target;if(t&&t.matches&&t.matches('input[data-din]')){const n=fmtDin(t.value);if(n!==t.value){t.value=n;t.dataset.fmt='1';t.dispatchEvent(new Event('input',{bubbles:true}));delete t.dataset.fmt}}},true);
+// ao voltar ao campo, tira o ponto de milhar para editar (1.250,00 -> 1250,00)
+document.addEventListener('focusin',e=>{const t=e.target;if(t&&t.matches&&t.matches('input[data-din]')&&t.value.includes('.')&&t.value.includes(','))t.value=t.value.replace(/\./g,'')},true);
+// salvar com Enter (sem sair do campo): completa os valores antes de qualquer leitura
+document.addEventListener('submit',e=>{e.target.querySelectorAll&&e.target.querySelectorAll('input[data-din]').forEach(t=>{const n=fmtDin(t.value);if(n!==t.value)t.value=n});
+  if(e.target.id==='f-at'){const v=$('dia-add').value,pg=$('data').value;if(v&&pg&&v!==pg&&v<pg){const r=diasSessoes($('dias-s').value,pg);if(r.ok&&!r.lista.includes(v)&&confirm('Você escolheu o dia '+dBR(v)+' mas não tocou em "+ Somar dia". Somar esse dia ao recibo?'))$('dia-mais').click()}}},true);
+// Dias: botão "+ Somar dia" e chips com ✕ para tirar (o texto do campo continua sendo a fonte; a lógica de diasSessoes não mudou)
+const diaDM=iso=>`${+iso.slice(8,10)}/${+iso.slice(5,7)}`;
+function diasChips(){const b=$('dia-chips');if(!b)return;const r=diasSessoes($('dias-s').value,$('data').value);
+  b.innerHTML=r.ok&&r.lista.length?r.lista.map(i=>`<button type="button" class="small" data-rm="${i}" style="min-width:48px;min-height:44px" aria-label="Tirar o dia ${dBR(i)}">${diaDM(i)} ✕</button>`).join(''):''}
+function diasGrava(lista){diasAuto='';$('dias-s').value=lista.map(diaDM).join(', ');diasPrevTela()}
+$('dia-mais').onclick=()=>{const v=$('dia-add').value,pg=$('data').value;
+  if(!pg){avisa('Escolha antes a data do pagamento.',true);return}
+  if(!v){avisa('Escolha a data da sessão e toque em "+ Somar dia".',true);return}
+  if(v>pg){avisa('Esse dia é depois do pagamento. Confira a data.',true);return}
+  const r=diasSessoes($('dias-s').value,pg);if(!r.ok){avisa(r.msg,true);return}
+  const lista=[...new Set([...r.lista,v])].sort();
+  const conf=diasSessoes(lista.map(diaDM).join(', '),pg);
+  if(!conf.ok||!conf.lista.includes(v)){avisa('Só dá para somar sessões dos últimos 12 meses antes do pagamento.',true);return}
+  diasGrava(lista);avisa('Dia somado: '+dBR(v)+'.')};
+$('dia-chips').addEventListener('click',e=>{const x=e.target.closest('[data-rm]');if(!x)return;
+  const r=diasSessoes($('dias-s').value,$('data').value);if(!r.ok)return;
+  const lista=r.lista.filter(i=>i!==x.dataset.rm);
+  if(!lista.length){$('dias-s').value='';diasAuto='';diasAutoTela();return}
+  diasGrava(lista)});
+
+$('x-dia')&&$('x-dia').addEventListener('input',e=>{e.target.value=so(e.target.value).slice(0,2)});
