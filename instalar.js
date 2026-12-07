@@ -4,8 +4,9 @@
 (function(){const CH='rs-instalar-nao';
   if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
   const le=k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}};
+  const recusou=()=>{const t=+le(CH);return t>1&&Date.now()-t<3*864e5};  // 06/12: 'Agora não' esconde por 3 dias; antes era para sempre e a Fernanda ficou sem o atalho
   const instalado=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
-  if(instalado||le(CH))return;
+  if(instalado||recusou())return;
   const ua=navigator.userAgent,ios=/iphone|ipad|ipod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),cel=ios||/android/i.test(ua);
   // navegador de dentro de outro aplicativo: não cria ícone
   const dentro=/Instagram|FBAN|FBAV|FB_IAB|Line\/|MicroMessenger|; wv\)/.test(ua)||(ios&&/CriOS|FxiOS|EdgiOS|GSA\//.test(ua));
@@ -17,7 +18,7 @@
   const txt=box.querySelector('#ins-txt'),sim=box.querySelector('#ins-sim');let pedido=null,explicou=false;
   const explica=h=>{if(explicou)return;explicou=true;txt.innerHTML+='<br><br>'+h;box.hidden=false};
   const A_MAO='No Chrome: toque nos <b>3 pontinhos</b> (⋮), no alto à direita, e depois em <b>Adicionar à tela inicial</b>. Se a opção não aparecer, escolha primeiro <b>Abrir no Chrome</b>.';
-  box.querySelector('#ins-nao').onclick=()=>{try{localStorage.setItem(CH,'1')}catch(e){console.warn('[rs] instalar',e)}box.remove()};
+  box.querySelector('#ins-nao').onclick=()=>{try{localStorage.setItem(CH,String(Date.now()))}catch(e){console.warn('[rs] instalar',e)}box.remove()};
   addEventListener('appinstalled',()=>{txt.textContent='Pronto: o ícone aparece na tela inicial em alguns segundos.';sim.hidden=true});
   if(dentro){explica(ios?'Esta tela abriu dentro de outro aplicativo. Para adicionar o app, abra o mesmo endereço no <b>Safari</b>.'
       :'Esta tela abriu dentro de outro aplicativo. Para adicionar o app, toque nos <b>3 pontinhos</b> (⋮) e em <b>Abrir no Chrome</b>.');return}
@@ -26,7 +27,7 @@
       // No iPhone o ícone não herda o que o Safari guardou: quem entra por link precisa levar o acesso no endereço do ícone.
       const tok=le('rs_tok');
       if(tok&&/lancar\.html$/.test(location.pathname)){const m=document.querySelector('link[rel="manifest"]');if(m)m.remove();history.replaceState(null,'',location.pathname+'#t='+encodeURIComponent(tok))}
-      sim.hidden=true;explica('1) No Safari, toque em <b>Compartilhar</b> (quadrado com seta). 2) Toque em <b>Adicionar à Tela de Início</b>. 3) Toque em <b>Adicionar</b>.'+(tok?'':'<br>Na primeira vez pelo ícone, entre com o seu e-mail.'))};return}
+      sim.hidden=true;explica('1) No <b>Safari</b>, toque em <b>Compartilhar</b> (quadrado com seta). 2) Toque em <b>Adicionar à Tela de Início</b>. 3) Toque em <b>Adicionar</b>.<br>Abriu pelo WhatsApp ou por outro app e não achou a opção? Toque no ícone da <b>bússola</b> (Abrir no Safari) no canto de baixo e refaça os passos lá.'+(tok?'':'<br>Na primeira vez pelo ícone, entre com o seu e-mail.'))};return}
   addEventListener('beforeinstallprompt',e=>{e.preventDefault();pedido=e;sim.hidden=false;box.hidden=false});
   sim.onclick=async()=>{if(!pedido){explica(A_MAO);return}
     try{pedido.prompt();const r=await pedido.userChoice;pedido=null;

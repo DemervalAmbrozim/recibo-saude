@@ -1,7 +1,7 @@
 // Entrada da profissional (projeto completo, parte 03): e-mail com link de acesso → cadastro com 7 dias de teste → oi no WhatsApp.
 // O cadastro passa pela função cadastrar_profissional (supabase/010): CPF válido e único, conselho conferido depois pela equipe.
 const sb = supabase.createClient(CONFIG.url, CONFIG.chave);
-const ZAP = '5527999712727'; // WhatsApp da Assessoria (o mesmo de lancar.js)
+const ZAP = '5527995253255'; // WhatsApp da Assessoria (o mesmo de lancar.js)
 const TERMOS = 'v1.5-preliminar-estreia-2026-12-07'; // versão aceita, gravada na conta (PRELIMINAR: aguarda chancela final de advogado)
 const $=id=>document.getElementById(id);
 const so=s=>String(s||'').replace(/\D/g,'');
