@@ -382,6 +382,12 @@ section button,nav button,summary{min-height:44px}
       <div class="list" id="adm-ped"></div>
       <div class="sub">"Quero conversar" sobre CNPJ (app, zap ou cadastro) e "já fiz a procuração". CNPJ: marque 20 min com o contador e leve a conta da média. Procuração: confira no e-CAC e marque na profissional.</div>
     </div>
+    <div class="card" id="adm-proc-card" hidden>
+      <div class="head"><h2>Homologação de procuração</h2><button type="button" class="small" id="adm-proc-atualiza">Atualizar</button></div>
+      <div class="sub">Quem avisou que fez a procuração fica bloqueado para emitir até você conferir no e-CAC. Aprove só com as 4 conferências e a data de validade (alerta 60 dias antes de vencer). O outorgado precisa ser o CNPJ 34.114.180/0001-54, nunca um CPF.</div>
+      <div class="list" id="adm-proc"></div>
+      <div class="sub" id="adm-proc-msg" role="status"></div>
+    </div>
     <div class="card">
       <div class="head"><h2>Profissionais</h2><select id="adm-filtro" style="width:auto;padding:6px 8px">
         <option value="">Todas</option><option value="conferir">Conselho a conferir</option><option value="procuracao">Procuração a conferir</option><option value="teste">Em teste</option><option value="vence">Teste vence em 7 dias</option><option value="ativa">Ativas</option><option value="leitura">Só leitura</option><option value="cancelada">Canceladas</option></select></div>
@@ -456,5 +462,6 @@ section button,nav button,summary{min-height:44px}
 <script src="csv-seguro.js"></script><script src="app.js"></script>
 <script src="clinica.js"></script>
 <script src="clinica-tela.js"></script>
+<script src="painel-procuracao.js"></script>
 </body>
 </html>
