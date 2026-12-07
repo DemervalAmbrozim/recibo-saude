@@ -134,6 +134,9 @@ const zErro=e=>/somente leitura/.test(e)?'Sua conta está só para consulta e n�
   :/data invalida/.test(e)?'Essa data não dá: lance até um ano para trás e nunca no futuro.'
   // pedido de recibo com lista (supabase/113)
   :/ja esta no pedido (R-\d{4}-\d{6})/.test(e)?'Esse pagamento já está no pedido '+e.match(/R-\d{4}-\d{6}/)[0]+'. Mande *status* para acompanhar.'
+  // supabase/165: recibo já emitido fora do sistema (gov.br). Texto vem do banco: "possivel duplicidade: o recibo N (R$ v, pago em d) ja foi emitido fora..."
+  :/possivel duplicidade: o recibo ([^ ]+) \(R\$ ([\d.,]+), pago em (\d{2}\/\d{2}\/\d{4})\)/.test(e)?(m=>'Esse pagamento parece já ter recibo emitido por fora do sistema: nº '+m[1]+' (R$ '+m[2]+', pago em '+m[3]+'). Se for o mesmo pagamento, não emitimos de novo. Se for outro pagamento, ou se quiser ligar os dois, mande *suporte* que a equipe resolve.')(e.match(/possivel duplicidade: o recibo ([^ ]+) \(R\$ ([\d.,]+), pago em (\d{2}\/\d{2}\/\d{4})\)/))
+  :/ja emitido fora/.test(e)?'Esse pagamento já tem recibo emitido por fora do sistema. Não emitimos de novo. Mande *suporte* se precisar de ajuda.'
   :/ja emitido/.test(e)?'Esse pagamento já tem recibo emitido. Para receber o PDF de novo, mande *recibos*.'
   :/atendimento nao pago/.test(e)?'Esse pagamento está como a receber: marque como recebido antes de pedir o recibo.'
   :/atendimento invalido/.test(e)?'Não achei esse pagamento na sua conta. Confira no app, na tela de lançar.'
