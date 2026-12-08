@@ -68,7 +68,7 @@ const AJUDA=`Tudo é passo a passo, tocando nas opções:
 • foto ou PDF de uma conta paga (guardo o comprovante e lanço a despesa)
 • *comprovantes* (despesas que ainda não têm a foto guardada)
 • *dias 20 22 27 29* (depois de lançar: os dias das sessões que esse pagamento cobre; o recibo sai com eles)
-• *pedir recibo* (abre o pedido: você recebe o recibo, ou o motivo, em no máximo 24 horas) e *status* (como está o pedido)
+• *pedir recibo* (abre o pedido: você recebe o recibo, ou o motivo, em até 1 dia útil) e *status* (como está o pedido)
 • *recibos* ou *recibo Maria* (o PDF de novo, para encaminhar)
 • o código do boleto (confiro se não é adulterado)
 • *conferir* (o que olhar no gov.br a cada trimestre)
@@ -102,12 +102,12 @@ function zResumo(D,hoje){const mes=hoje.slice(0,7),[a,m]=mes.split('-').map(Numb
 // d = dias desde o cadastro (0 = o próprio dia). Outros dias: nada.
 function zSemana1(D,d){const at=D.atendimentos||[],ds=D.despesas||[],q=n=>`${n} atendimento${n===1?'':'s'}`;
   if(d===0)return at.length
-    ?`Bem-vinda! Você já lançou ${q(at.length)} (${zBrl(soma(at))}). É assim todo dia: mandou aqui, está guardado. Quando quiser o recibo, escreva *pedir recibo* e ele chega em até 24 horas.`
+    ?`Bem-vinda! Você já lançou ${q(at.length)} (${zBrl(soma(at))}). É assim todo dia: mandou aqui, está guardado. Quando quiser o recibo, escreva *pedir recibo* e ele chega em até 1 dia útil.`
     :`Bem-vinda! Seu primeiro passo leva 10 segundos: escreva *lançar* e eu pergunto passo a passo: paciente, valor, forma e dia, é só tocar nas opções. O resto (recibo, Carnê-Leão, lembretes) é com a gente. Mande *ajuda* para ver tudo que dá para fazer.`;
   if(d===2)return (at.length?`Em 3 dias: ${q(at.length)}, ${zBrl(soma(at))} guardados com recibo garantido.`:`Ainda sem atendimentos lançados. Escreva *lançar* e eu pergunto passo a passo.`)
     +(ds.length?` Despesas: ${zBrl(soma(ds))}, que já abatem do Carnê-Leão.`:` Próximo passo: a despesa do trabalho (escreva *despesa*). Ela abate do Carnê-Leão e diminui o imposto.`);
   if(d===6)return `Sua primeira semana: ${q(at.length)} (${zBrl(soma(at))})`+(ds.length?` e ${zBrl(soma(ds))} em despesas`:'')
-    +`. Mande *resumo* para ver o mês e *darf* para saber o Carnê-Leão. No último dia do mês eu aviso para conferir. Quando quiser o recibo, escreva *pedir recibo* e você recebe em no máximo 24 horas, sem digitar nada de novo.`;
+    +`. Mande *resumo* para ver o mês e *darf* para saber o Carnê-Leão. No último dia do mês eu aviso para conferir. Quando quiser o recibo, escreva *pedir recibo* e você recebe em até 1 dia útil, sem digitar nada de novo.`;
   return ''}
 
 // "paguei" (8f ressalva 2): marca o DARF do mês passado como pago hoje, pelo valor calculado ou o que ela disser ("paguei 126,42")
@@ -496,7 +496,7 @@ Você em ${ano}: ${zBrl(rec)} recebidos (${Math.round(r.p*100)}% da linha). ${r.
     if(!api.pedirNota)return 'Para pedir a nota fiscal, abra o app e toque em *Pedir a nota fiscal* na área da sua empresa. Se preferir, mande *suporte*.';
     let r;try{r=await api.pedirNota('Pedido pelo zap: '+String(linha||'').slice(0,200))}catch(e){return /sem cnpj/.test(String(e.message||e))?'A nota fiscal é para empresa com CNPJ. Informe o CNPJ no app (Ajustes > Sua empresa) e peça de novo.':zErro(String(e.message||e))}
     const quando=r&&r.prazo_ate?new Date(r.prazo_ate).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
-    return `Pedido de nota fiscal recebido ✅ Você recebe a nota, ou o motivo de não termos conseguido, em no máximo 24 horas${quando?' (até '+quando+')':''}. Para acompanhar, mande *status nota*.`}
+    return `Pedido de nota fiscal recebido ✅ Você recebe a nota, ou o motivo de não termos conseguido, em até 1 dia útil${quando?' (até '+quando+')':''}. Para acompanhar, mande *status nota*.`}
   if(/^(status nota( fiscal)?|cade( a)? (minha )?nota( fiscal)?|como esta( a)?( minha)? nota( fiscal)?)$/.test(t)){
     if(!api.statusNota)return 'Veja o andamento no app, na área da sua empresa.';
     let r;try{r=await api.statusNota()}catch(e){return zErro(String(e.message||e))}
@@ -504,7 +504,7 @@ Você em ${ano}: ${zBrl(rec)} recebidos (${Math.round(r.p*100)}% da linha). ${r.
     const f=d=>new Date(d).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
     if(r.situacao==='nao_consegui')return 'Ainda não conseguimos emitir a nota. Motivo: '+(r.motivo||'em análise')+'.';
     if(r.situacao==='desistiu')return 'O último pedido de nota foi cancelado. Mande *pedir nota* para abrir outro.';
-    if(r.situacao&&r.situacao!=='feito')return 'Seu pedido de nota está em andamento. Entrega em no máximo 24 horas'+(r.prazo_ate?' (até '+f(r.prazo_ate)+')':'')+'.';
+    if(r.situacao&&r.situacao!=='feito')return 'Seu pedido de nota está em andamento. Entrega em até 1 dia útil'+(r.prazo_ate?' (até '+f(r.prazo_ate)+')':'')+'.';
     const L=r.ultimo_lote;return 'Sua última nota foi entregue'+(r.entregue_em?' em '+f(r.entregue_em):'')+'. ✅'+(L?` Confirmadas ${L.linhas} nota(s) de ${L.mes.split('-').reverse().join('/')}.`:'')}
   // Pedido de recibo pelo zap (SLA de no máximo 24 h, supabase/039): abre o pedido com relógio e responde com o prazo
   if(/^(pedir|quero|preciso( d[oe])?|solicito|solicitar|emitir|emite|gerar|manda|mandar)( o| um| meu| os| uma)? ?recibos?\b/.test(t)||/^recibo (agora|pra hoje|urgente)$/.test(t)){
@@ -513,24 +513,24 @@ Você em ${ano}: ${zBrl(rec)} recebidos (${Math.round(r.p*100)}% da linha). ${r.
     const quando=r&&r.prazo_ate?new Date(r.prazo_ate).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
     // supabase/113: o pedido tem número de referência e cobre os pagamentos ainda sem recibo (sem a função nova, os campos não vêm e a frase é a de antes)
     const cob=r&&r.referencia?` Ref. ${r.referencia}`+(r.totais&&r.totais.qtd_solicitado?`: ${r.totais.qtd_solicitado} pagamento${r.totais.qtd_solicitado>1?'s':''}, ${zBrl(+r.totais.valor_solicitado)}.`:'.'):'';
-    return `Pedido recebido ✅${cob} Você recebe o recibo, ou o motivo de não termos conseguido, em no máximo 24 horas${quando?' (até '+quando+')':''}. Para acompanhar, mande *status*.`}
+    return `Pedido recebido ✅${cob} Você recebe o recibo, ou o motivo de não termos conseguido, em até 1 dia útil${quando?' (até '+quando+')':''}. Para acompanhar, mande *status*.`}
   if(/^(status|cade( o)? (meu )?recibo|como esta( o)?( meu)? (pedido|recibo))$/.test(t)){
     if(!api.statusRecibo)return 'Veja o andamento no app, na tela de lançar.';
     let r;try{r=await api.statusRecibo()}catch(e){return zErro(String(e.message||e))}
     if(!r)return 'Você ainda não tem pedido de recibo. Mande *pedir recibo* quando quiser.';
     const f=d=>new Date(d).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
-    if(r.legenda&&r.situacao!=='desistiu')return r.legenda+'.'+(r.situacao==='feito'?' ✅':r.situacao==='nao_consegui'?' Motivo: '+(r.motivo||'em análise')+'.':' Entrega em no máximo 24 horas'+(r.prazo_ate?' (até '+f(r.prazo_ate)+')':'')+'.'); // supabase/113
+    if(r.legenda&&r.situacao!=='desistiu')return r.legenda+'.'+(r.situacao==='feito'?' ✅':r.situacao==='nao_consegui'?' Motivo: '+(r.motivo||'em análise')+'.':' Entrega em até 1 dia útil'+(r.prazo_ate?' (até '+f(r.prazo_ate)+')':'')+'.'); // supabase/113
     if(r.situacao==='feito')return 'Seu último recibo foi entregue em '+f(r.entregue_em||r.criado_em)+'. ✅';
     if(r.situacao==='nao_consegui')return 'Ainda não conseguimos emitir. Motivo: '+(r.motivo||'em análise')+'.';
     if(r.situacao==='desistiu')return 'O último pedido foi cancelado. Mande *pedir recibo* para abrir outro.';
-    return 'Seu pedido está em andamento. Entrega em no máximo 24 horas'+(r.prazo_ate?' (até '+f(r.prazo_ate)+')':'')+'.'}
+    return 'Seu pedido está em andamento. Entrega em até 1 dia útil'+(r.prazo_ate?' (até '+f(r.prazo_ate)+')':'')+'.'}
   // Entrega do recibo (obs. 14 e 15): ela pede de novo a qualquer hora e encaminha à paciente ou a quem a paciente pedir (filha, plano)
   {const m=t.match(/^(?:recibos?|pdfs?)(?: (?:da|do|de))?(?: (.+))?$/);if(m){const nome=m[1]&&!/^(do mes|deste mes|mes)$/.test(m[1])?m[1]:'';
     const ps=nome?zAcha(D.pacientes,nome.split(' ')):[];if(nome&&!ps.length)return `Não achei paciente com o nome "${nome}". Mande *recibos* para receber todos do mês.`;
-    if(!api.recibos)return 'Os PDFs dos recibos chegam aqui assim que a Lado a Lado Saúde emitir no Receita Saúde, em no máximo 24 horas do seu pedido (escreva *pedir recibo*).';
+    if(!api.recibos)return 'Os PDFs dos recibos chegam aqui assim que a Lado a Lado Saúde emitir no Receita Saúde, em até 1 dia útil do seu pedido (escreva *pedir recibo*).';
     let r;try{r=await api.recibos(ps.length===1?ps[0]:null)}catch(e){return zErro(String(e.message||e))}
     if(!r||!r.enviados)return r&&r.mes?`Não achei o PDF ${ps.length===1?'de '+ps[0].nome+' ':''}em ${r.mes}. Se ele já foi emitido, mande *suporte* que a Lado a Lado Saúde reenvia.`
-      :'Ainda não há recibo emitido para mandar. Eles chegam aqui assim que a Lado a Lado Saúde emitir no Receita Saúde, em no máximo 24 horas do seu pedido.';
+      :'Ainda não há recibo emitido para mandar. Eles chegam aqui assim que a Lado a Lado Saúde emitir no Receita Saúde, em até 1 dia útil do seu pedido.';
     return `Mandei ${r.enviados} PDF${r.enviados>1?'s':''} de ${r.mes}. Para entregar: toque e segure no PDF > *Encaminhar* > escolha a paciente, ou quem ela pediu (filha, plano de saúde). O recibo também fica no app Receita Saúde da paciente (gov.br).`}}
   if(/^(conferir|conferencia|trimestre|conferir gov|conferir recibos)$/.test(t))return zTrimestre(D,hoje);
   {const so=linha.replace(/[\s.\-]/g,'');if(/^(boleto\s*)?\d{44,48}$/i.test(so)){const r=zBoleto(so.replace(/\D/g,''),hoje);if(r)return r}}

@@ -60,35 +60,44 @@ const semRede=e=>!navigator.onLine||/fetch|network|load failed|timed? ?out/i.tes
 const fila={get(){try{return JSON.parse(localStorage.getItem(FILA)||'[]')}catch(e){return []}},set(l){try{localStorage.setItem(FILA,JSON.stringify(l))}catch(e){}}};
 async function grava(fn,args,extra){if(navigator.onLine){const r=await sb.rpc(fn,args);if(!r.error||!semRede(r.error))return r}
   fila.set(fila.get().concat({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),fn,args,...extra,quando:new Date().toISOString()}));return {fila:true}}
-const naFila=(x,D)=>x.fn==='link_atendimento'?D.atendimentos.some(a=>a.paciente===x.nome&&a.data===x.args.p_data&&+a.valor===x.args.p_valor)
-  :D.despesas.some(d=>d.codigo===x.args.p_codigo&&d.data===x.args.p_data&&+d.valor===x.args.p_valor);
-async function envia(){if(envia.rodando||!navigator.onLine||!fila.get().length)return;envia.rodando=true;let ok=0;const ruim=[];
+const ehAtend=x=>x.fn==='link_atendimento'||x.fn==='link_atendimento_dias'; // 08/12 (agy): atendimento com 2+ sessões também é atendimento (antes virava despesa na fila)
+const sessaoExpirou=(e,st)=>{const t=[e&&e.message,e&&e.code,e&&e.details,typeof e==='string'?e:''].join(' ');return /jwt|expired|not authenticated|unauthori[sz]ed|invalid.{0,12}(token|jwt)|link invalido|PGRST30/i.test(t)||st===401||st===403||(e&&(e.status===401||e.status===403))};
+// 08/12: ignora as cópias da própria fila (fila:true) que filaAplica põe na tela; sem isso o lançamento 'tentado' casava com a sua própria cópia e era APAGADO da fila sem ser enviado.
+const naFila=(x,D)=>ehAtend(x)?D.atendimentos.some(a=>!a.fila&&a.paciente===x.nome&&a.data===x.args.p_data&&+a.valor===x.args.p_valor)
+  :D.despesas.some(d=>!d.fila&&d.codigo===x.args.p_codigo&&d.data===x.args.p_data&&+d.valor===x.args.p_valor);
+async function envia(){if(envia.rodando||!navigator.onLine||!fila.get().length)return;envia.rodando=true;let ok=0,sessao=false;const ruim=[];
   try{for(const x of fila.get()){
       if(x.tentou&&naFila(x,D)){fila.set(fila.get().filter(y=>y.id!==x.id));ok++;continue} // caiu a rede no meio do envio, mas chegou
       fila.set(fila.get().map(y=>y.id===x.id?{...y,tentou:true}:y));
-      const r=await sb.rpc(x.fn,x.args);if(r.error&&semRede(r.error))break;
+      const r=await sb.rpc(x.fn,('tok' in x.args)?{...x.args,tok:TOK}:x.args); // 08/12: usa o link/sessão ATUAL (o token guardado na fila pode ter mudado)
+      if(r.error&&semRede(r.error))break;
+      if(r.error&&sessaoExpirou(r.error,r.status)){sessao=true;fila.set(fila.get().map(y=>y.id===x.id?{...y,tentou:false}:y));break} // rejeição explícita: não chegou, então 'tentou' volta a falso // 08/12 (agy): sessão vencida NÃO descarta o lançamento: continua guardado
       fila.set(fila.get().filter(y=>y.id!==x.id));r.error?ruim.push(`${x.nome||nomeCod(x.args.p_codigo)} ${dBR(x.args.p_data)}`):ok++}}
   finally{envia.rodando=false}
-  if(ok||ruim.length){await carrega();avisa((ok?`${ok} lançamento${ok>1?'s':''} feito${ok>1?'s':''} sem internet ${ok>1?'foram enviados':'foi enviado'}.`:'')
-    +(ruim.length?` Não entrou: ${ruim.join(', ')}. Confira e lance de novo.`:''),!!ruim.length)}}
+  filaSessao=sessao;
+  if(ok||ruim.length||sessao){const n=fila.get().length;await carrega();avisa((ok?`${ok} lançamento${ok>1?'s':''} feito${ok>1?'s':''} sem internet ${ok>1?'foram enviados':'foi enviado'}.`:'')
+    +(ruim.length?` Não entrou: ${ruim.join(', ')}. Confira e lance de novo.`:'')
+    +(sessao?` Sua sessão venceu ou o link mudou. ${n} lançamento${n>1?'s':''} continua${n>1?'m':''} guardado${n>1?'s':''} no celular: abra o seu link de novo para enviar.`:''),!!ruim.length||sessao)}}
 // O que está na fila aparece nas listas e nas contas, marcado "aguardando internet"
 function filaAplica(){for(const x of fila.get()){const a=x.args;
-  if(x.fn==='link_atendimento')D.atendimentos.unshift({id:'fila-'+x.id,data:a.p_data,valor:a.p_valor,forma:a.p_forma,local_id:a.p_local,paciente:x.nome,emitido:false,pago:a.p_pago,fila:true});
+  if(ehAtend(x))D.atendimentos.unshift({id:'fila-'+x.id,data:a.p_data,valor:a.p_valor,forma:a.p_forma,local_id:a.p_local,paciente:x.nome,emitido:false,pago:a.p_pago,fila:true});
   else D.despesas.unshift({id:'fila-'+x.id,data:a.p_data,codigo:a.p_codigo,valor:a.p_valor,local_id:a.p_local,fixa_id:a.p_fixa,obs:a.p_obs,competencia:a.p_competencia,fila:true})}}
+let filaSessao=false; // true quando a fila parou por sessão vencida: o banner não fica em 'Enviando...'
 function redeTela(off,em){const n=fila.get().length,el=$('semrede');el.hidden=!off&&!n;
   el.textContent=off?`Sem internet. Dados de ${new Date(em).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}. Pode lançar: fica guardado no celular e vai sozinho quando a internet voltar.${n?` Aguardando envio: ${n}.`:''}`
-    :`Enviando ${n} lançamento${n>1?'s':''} feito${n>1?'s':''} sem internet...`}
+    :filaSessao?`${n} lançamento${n>1?'s':''} guardado${n>1?'s':''} no celular: sua sessão venceu ou o link mudou. Abra o seu link de novo para enviar.`:`Enviando ${n} lançamento${n>1?'s':''} feito${n>1?'s':''} sem internet...`}
 addEventListener('online',()=>{if(D)carrega()});addEventListener('offline',()=>{if(D)redeTela(true,D.em||new Date())});
 
 async function carrega(){
   let r=await sb.rpc('link_dados',{tok:TOK}),off=false;
   if(r.error&&semRede(r.error)){let c=null;try{c=JSON.parse(localStorage.getItem(CACHE_D)||'null')}catch(e){}
-    if(c&&c.tok===TOK){r={data:{...c.D,em:c.em}};off=true}}
+    if(c&&c.tok===TOK){r={data:{...c.D,em:c.em,cache:true}};off=true}}
   if(r.error&&!TOK){location.replace('entrar.html');return} // logada sem cadastro: termina o cadastro
   if(r.error){$('ruim').hidden=false;['t-ini','t-lan','t-desp','t-ag','t-aj','nav'].forEach(i=>$(i).hidden=true);return}
   recStatus();
   D=r.data;D.locais=D.locais||[];D.fixas=D.fixas||[];D.despesas=D.despesas||[];
-  if(!off)try{localStorage.setItem(CACHE_D,JSON.stringify({em:new Date().toISOString(),tok:TOK,D}))}catch(e){}
+  // 08/12 (decisão do Demerval 06/12, LGPD): a cópia offline NÃO guarda CPF, telefone nem e-mail de paciente; só id e nome (o resto volta quando a internet volta)
+  if(!off)try{const Dc={...D,pacientes:(D.pacientes||[]).map(x=>({id:x.id,nome:x.nome}))};localStorage.setItem(CACHE_D,JSON.stringify({em:new Date().toISOString(),tok:TOK,D:Dc}))}catch(e){}
   filaAplica();redeTela(off,D.em);
   if(TOK)guarda.set(TOK);if(location.hash)history.replaceState(null,'',location.pathname);
   if(!off)contaTela();
@@ -97,7 +106,7 @@ async function carrega(){
   if(!document.querySelector('section:not([hidden])'))mostra('t-ini');
   telaIni();telaLan();telaDesp();telaAg();pacotesTela();indTela();irAnos();
   if(!off&&!window.__planoNuvem){window.__planoNuvem=1;planoNuvem()}
-  if(!off){envia();cvCarrega()}
+  if(!off){if(!filaSessao)envia();cvCarrega()} // 08/12: com a fila parada por sessão vencida não reenvia em ciclo (envia -> carrega -> envia)
 }
 // Pacotes (supabase/018): saldo por paciente e "+1 sessão hoje"; sem a função no banco, o cartão fica escondido
 async function pacotesTela(){const r=await sb.rpc('link_pacotes',{tok:TOK});const l=r.error?[]:r.data||[];
@@ -221,7 +230,7 @@ function proximaAcao(){const t=$('px-t'),sub=$('px-s'),b=$('px-b');if(!t)return;
   const mes=new Date().toISOString().slice(0,7),dosMes=(typeof pagos==='function'?pagos():[]).filter(x=>String(x.data||'').startsWith(mes));
   const vai=(titulo,texto,rot,fn)=>{t.textContent=titulo;sub.textContent=texto;b.hidden=!rot;if(rot){b.textContent=rot;b.onclick=fn}};
   if(proc)return vai('Falta a sua procuração na Receita','É o que permite à Lado a Lado Saúde emitir os recibos em seu nome. Leva poucos minutos e você cancela quando quiser.','Ver o passo a passo',()=>{$('i-proc').scrollIntoView({behavior:'smooth',block:'start'});const d=$('proc-passos');if(d)d.open=true});
-  if(pend.length)return vai(`${pend.length} atendimento${pend.length>1?'s':''} aguardando recibo`,`Total de ${brl(pend.reduce((s,x)=>s+ +x.valor,0))}. Peça o recibo e você recebe em até 24 horas.`,'Pedir o recibo agora',()=>$('i-pendcard').scrollIntoView({behavior:'smooth',block:'start'}));
+  if(pend.length)return vai(`${pend.length} atendimento${pend.length>1?'s':''} aguardando recibo`,`Total de ${brl(pend.reduce((s,x)=>s+ +x.valor,0))}. Peça o recibo e você recebe em até 1 dia útil.`,'Pedir o recibo agora',()=>$('i-pendcard').scrollIntoView({behavior:'smooth',block:'start'}));
   if(!dosMes.length)return vai('Lance o primeiro atendimento do mês','É rápido: paciente, valor e forma de pagamento. O resto a gente organiza.','Lançar agora',()=>document.querySelector('nav button[data-t=t-lan]').click());
   vai('Tudo em dia por aqui ✅','Seus atendimentos do mês estão lançados e sem recibo pendente. Veja abaixo o seu mês.','',null)}
 // Meus recibos (18/11/2026): lista os PDFs já emitidos, por mês, com os links de 1 hora que a função zap devolve (os mesmos do "baixar tudo")
@@ -450,7 +459,7 @@ function trilhaPassos(){
    {id:'lancar',t:'Lance o seu primeiro atendimento',d:'Paciente, valor e forma de pagamento. Leva 1 minuto e você já vê o seu mês.',ok:pg.length>0,rot:'Lançar agora',fn:()=>document.querySelector('nav button[data-t=t-lan]').click()},
    {id:'zap',t:'Salve o nosso número no WhatsApp',d:'Leva 10 segundos. É por ele que você lança, pede o recibo e recebe os avisos.',ok:guardaLocal.get('rs_trilha_zap')==='1',rot:'Mandar oi',fn:()=>{guardaLocal.set('rs_trilha_zap','1');window.open('https://wa.me/5527995253255?text='+encodeURIComponent('Oi! Acabei de criar a minha conta.'),'_blank','noopener');setTimeout(trilhaTela,300)}}];
   if(emite)L.push({id:'proc',t:'Dê a procuração para a gente emitir os seus recibos',d:'Leva 5 minutos e você cancela quando quiser.',ok:!!procOk,rot:'Ver o passo a passo',fn:()=>{const e=$('i-proc');if(e){e.hidden=false;e.scrollIntoView({behavior:'smooth',block:'start'});const d=$('proc-passos');if(d)d.open=true}}});
-  L.push({id:'recibo',t:emite?'Peça o seu primeiro recibo':'Veja o arquivo dos seus recibos para importar',d:emite?'Você recebe o recibo, ou o motivo de não termos conseguido, em até 24 horas.':'O seu plano inclui o arquivo pronto para importar no Receita Saúde.',ok:temRecibo,rot:emite?'Pedir o recibo':'Ver',fn:()=>{const e=$('i-pendcard');if(e)e.scrollIntoView({behavior:'smooth',block:'start'})}});
+  L.push({id:'recibo',t:emite?'Peça o seu primeiro recibo':'Veja o arquivo dos seus recibos para importar',d:emite?'Você recebe o recibo, ou o motivo de não termos conseguido, em até 1 dia útil.':'O seu plano inclui o arquivo pronto para importar no Receita Saúde.',ok:temRecibo,rot:emite?'Pedir o recibo':'Ver',fn:()=>{const e=$('i-pendcard');if(e)e.scrollIntoView({behavior:'smooth',block:'start'})}});
   L.push({id:'ano',t:'Defina o seu plano do ano',d:'Quanto você pretende receber por mês. Você acompanha o orçado e o realizado.',ok:orcTem(orcLer(ano)),rot:'Definir',fn:()=>{const e=$('i-plano');if(e){e.scrollIntoView({behavior:'smooth',block:'start'});const d=$('pl-ajuste');if(d)d.open=true}}});
   if(teste)L.push({id:'plano',t:'Escolha o seu plano',d:'A primeira cobrança só vence no fim do teste. Você pausa ou cancela quando quiser.',ok:!!(PL&&PL.plano&&PL.situacao!=='teste'),rot:'Escolher',fn:()=>{const b=document.querySelector('nav button[data-t=t-aj]');if(b)b.click();setTimeout(()=>{const e=$('aj-plano')||document.querySelector('[id*=plano-escolha]');if(e)e.scrollIntoView({behavior:'smooth'})},200)}});
   return L}
@@ -630,6 +639,7 @@ $('f-at').onsubmit=async e=>{e.preventDefault();
   }else{const p=D.pacientes.find(x=>x.id===pac);
     const t2=tel2?telLimpo(tel2):'';
     if(p&&((p.telefone||'')!==(tel?telLimpo(tel):'')||(p.email||'')!==em||(p.telefone2||'')!==t2)){
+      if(D.cache){avisa('Sem internet não dá para mudar o contato do paciente (a cópia do celular não guarda telefone nem e-mail). Lance o atendimento sem mexer no contato, ou espere a internet voltar.',true);return} // 08/12: evita gravar vazio por cima do contato real
       const r=await sb.rpc('link_paciente_contato',(p.telefone2||t2)?{tok:TOK,p_paciente:pac,p_telefone:tel?telLimpo(tel):'',p_email:em,p_telefone2:t2}:{tok:TOK,p_paciente:pac,p_telefone:tel?telLimpo(tel):'',p_email:em});
       if(r.error){avisa('Não consegui salvar o contato do paciente. Tente de novo.',true);return}}
   }
@@ -712,7 +722,7 @@ $('f-local').onsubmit=async e=>{e.preventDefault();
 function agenda(){
   const hoje=new Date();hoje.setHours(0,0,0,0);const fim=new Date(hoje);fim.setDate(fim.getDate()+90);const it=[];
   for(let k=0;k<4;k++){const a=hoje.getFullYear(),m=hoje.getMonth()+k,d1=new Date(a,m,1);
-    it.push({d:d1,t:'Fechamento do mês',s:`Confira se todos os atendimentos de ${NOMES_MES[(m+11)%12]} foram lançados. Os recibos você pede quando quiser, e a Lado a Lado Saúde entrega em no máximo 24 horas.`});
+    it.push({d:d1,t:'Fechamento do mês',s:`Confira se todos os atendimentos de ${NOMES_MES[(m+11)%12]} foram lançados. Os recibos você pede quando quiser, e a Lado a Lado Saúde entrega em até 1 dia útil.`});
     D.fixas.forEach(f=>{const ult=new Date(a,m+1,0).getDate();it.push({d:new Date(a,m,Math.min(f.dia,ult)),t:nomeCod(f.codigo),s:`Vencimento: cerca de ${brl(f.valor)}. Depois de pagar, lance em Despesas.`})});
     const ant=new Date(a,m-1,1), dv=apura(pagos(),D.despesas,mesDe(ant.getFullYear(),ant.getMonth())).darf;
     if(dv.pagar>0&&!(D.darfs||[]).some(x=>x.mes===mesDe(ant.getFullYear(),ant.getMonth())))it.push({d:ultimoDiaUtil(ant.getFullYear(),ant.getMonth()+1),t:'Carnê-Leão (DARF)',s:`${brl(dv.pagar)} de ${NOMES_MES[ant.getMonth()]}. A Lado a Lado Saúde manda o DARF.`});
@@ -783,11 +793,20 @@ document.addEventListener('click',async e=>{const t=e.target.dataset||{};
     $('d-valor').value=String(f.valor).replace('.',',');$('d-data').value=hojeISO();$('d-obs').value='';prevDesp();scrollTo(0,0);$('d-valor').focus();
     avisa('Confira o valor da conta deste mês e toque em Salvar.')}
 });
-$('b-zap').onclick=()=>{
+// 08/12 (auditoria do agy): o botão registra o PEDIDO no banco ANTES de abrir o WhatsApp e espera a resposta (abrir primeiro derrubava a requisição no iPhone e o pedido ficava só no texto).
+let pedindoRecibo=false;
+$('b-zap').onclick=async()=>{
+  if(pedindoRecibo)return;pedindoRecibo=true;
   const pend=pagos().filter(a=>!a.emitido);
   const txt=`Lado a Lado Saúde - ${D.nome}\nPagamentos recebidos para emitir recibo:\n`+pend.slice().reverse().map(a=>`• ${a.paciente}: ${dBR(a.data)} - ${brl(a.valor)}`).join('\n')
     +`\nTotal: ${brl(pend.reduce((s,a)=>s+ +a.valor,0))}`;
-  location.href=`https://wa.me/${ZAP}?text=${encodeURIComponent(txt)}`;
+  let espera=0;
+  try{const r=await sb.rpc('link_pedir_recibo',{tok:TOK,p_obs:'Pedido pelo app: pedir o recibo agora',p_origem:'app'});
+    if(!r.error){avisa('Pedido registrado'+(r.data&&r.data.referencia?' (ref. '+r.data.referencia+')':'')+'. Você recebe o recibo, ou o motivo de não termos conseguido, em até 1 dia útil. Abrindo o WhatsApp.');espera=900}
+    else{console.warn('[rs] pedir recibo',r.error);avisa('Não consegui registrar o pedido no app agora. Vou abrir o WhatsApp: mande a mensagem lá para garantir.',true);espera=1500}
+  }catch(e){console.warn('[rs] pedir recibo',e);avisa('Sem conexão para registrar o pedido no app. Vou abrir o WhatsApp: mande a mensagem lá para garantir.',true);espera=1500}
+  setTimeout(()=>{location.href=`https://wa.me/${ZAP}?text=${encodeURIComponent(txt)}`},espera);
+  setTimeout(()=>{pedindoRecibo=false},6000); // só libera o botão depois de a página já ter saído para o WhatsApp (e se a pessoa voltar com o botão do navegador)
 };
 
 const opCod=CONTAS.map(([c,n])=>`<option value="${c}">${n}</option>`).join('');$('d-cod').innerHTML=opCod;$('x-cod').innerHTML=opCod;
@@ -995,12 +1014,12 @@ function baixaCsv(nome,dados){const a=document.createElement('a');a.href=URL.cre
 $('b-emp-pedir-nota').onclick=async()=>{const b=$('b-emp-pedir-nota');b.disabled=true;
   const r=await sb.rpc('link_pedir_nota',{tok:TOK,p_obs:'Pedido pelo app: pedir a nota fiscal do mês '+($('emp-mes').value||''),p_origem:'app'});b.disabled=false;
   if(r.error){avisa(/cnpj/.test(r.error.message)?'Informe o CNPJ da empresa antes de pedir a nota.':'Não consegui registrar o pedido. Tente de novo.',true);return}
-  avisa('Pedido registrado. Você recebe a nota, ou o motivo de não termos conseguido, em no máximo 24 horas.');nfStatus()};
+  avisa('Pedido registrado. Você recebe a nota, ou o motivo de não termos conseguido, em até 1 dia útil.');nfStatus()};
 async function nfStatus(){const el=$('nf-st');if(!el)return;try{const r=await sb.rpc('link_status_nota',{tok:TOK}),x=r.error?null:r.data;if(!x){el.hidden=true;return}
   const f=d=>new Date(d).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
   const T={novo:'Pedido de nota recebido',conversando:'Pedido de nota em andamento',emitindo:'Emitindo a sua nota',feito:'Nota entregue',nao_consegui:'Ainda não conseguimos emitir',desistiu:'Pedido de nota cancelado'};
   const L=x.ultimo_lote,ult=L?` Última confirmação: ${L.linhas} nota(s) de ${L.mes.split('-').reverse().join('/')} (números: ${(L.notas||[]).slice(0,5).join(', ')}${(L.notas||[]).length>5?'…':''}).`:'';
-  el.textContent=(x.situacao?(T[x.situacao]||'Pedido de nota')+': '+(x.situacao==='nao_consegui'?'motivo: '+(x.motivo||'—'):x.situacao==='feito'?'entregue em '+f(x.entregue_em||x.criado_em):x.situacao==='desistiu'?'':'entrega em no máximo 24 horas (até '+f(x.prazo_ate)+')')+'.':'')+ult;
+  el.textContent=(x.situacao?(T[x.situacao]||'Pedido de nota')+': '+(x.situacao==='nao_consegui'?'motivo: '+(x.motivo||'—'):x.situacao==='feito'?'entregue em '+f(x.entregue_em||x.criado_em):x.situacao==='desistiu'?'':'entrega em até 1 dia útil (até '+f(x.prazo_ate)+')')+'.':'')+ult;
   el.hidden=false}catch(e){el.hidden=true}}
 $('b-emp-notas').onclick=async()=>{const r=await exporta('link_exportar');if(r.error){avisa(msgExporta(r,'Não consegui juntar os dados. Tente de novo.'),true);return}
   const m=$('emp-mes').value,l=notasMes(r.data,m,EX.ocupacao);
@@ -1024,9 +1043,7 @@ $('b-emp-dmed').onclick=async()=>{const r=await exporta('link_exportar');if(r.er
 ['valor','d-valor'].forEach(id=>{const e=$(id);if(e)e.addEventListener('input',()=>{const v=e.value.replace(/[^\d.,]/g,'');if(v!==e.value)e.value=v})});
 $('data').addEventListener('input',diasAutoTela);$('data').addEventListener('change',diasAutoTela);['dias-s','data','pac-n','valor'].forEach(id=>{const e=$(id);if(e)e.addEventListener('input',diasPrevTela)});
 
-$('pos-pedir').onclick=()=>{$('pos').hidden=true;$('b-zap').click();
-  // 15/11: pedido registrado com relógio de 24 h (supabase/039); se a função ainda não existir, o zap segue normal
-  try{sb.rpc('link_pedir_recibo',{tok:TOK,p_obs:'Pedido pelo app: pedir o recibo agora',p_origem:'app'}).then(r=>{if(!r.error)avisa('Pedido registrado'+(r.data&&r.data.referencia?' (ref. '+r.data.referencia+')':'')+'. Você recebe o recibo, ou o motivo de não termos conseguido, em no máximo 24 horas.');else{console.warn('[rs] pedir recibo',r.error);avisa('Não consegui registrar o pedido no app agora. O WhatsApp já foi aberto: mande a mensagem lá para garantir.',true)}})}catch(e){console.warn('[rs] pedir recibo',e)}};
+$('pos-pedir').onclick=()=>{$('pos').hidden=true;$('b-zap').click()};
 $('pos-ver').onclick=()=>{$('pos').hidden=true;document.querySelector('nav button[data-t=t-ini]').click();setTimeout(()=>$('i-pendcard').scrollIntoView({behavior:'smooth'}),150)};
 $('pos-fecha').onclick=()=>{$('pos').hidden=true};
 
@@ -1035,7 +1052,7 @@ async function recStatus(){try{const r=await sb.rpc('link_status_recibo',{tok:TO
   const f=d=>new Date(d).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
   const T={novo:'Pedido de recibo recebido',conversando:'Pedido de recibo em andamento',emitindo:'Emitindo o seu recibo',feito:'Recibo entregue',nao_consegui:'Ainda não conseguimos emitir',desistiu:'Pedido cancelado'};
   $('rec-t').textContent=T[x.situacao]||'Pedido de recibo';
-  $('rec-d').textContent=(x.legenda&&x.situacao!=='desistiu'?x.legenda+'. ':'')+(x.situacao==='feito'?(x.legenda?'':'Entregue em '+f(x.entregue_em||x.criado_em)+'.'):x.situacao==='nao_consegui'?'Motivo: '+(x.motivo||'—'):x.situacao==='desistiu'?'':'Entrega em no máximo 24 horas (até '+f(x.prazo_ate)+').'); // legenda com a referência: supabase/113
+  $('rec-d').textContent=(x.legenda&&x.situacao!=='desistiu'?x.legenda+'. ':'')+(x.situacao==='feito'?(x.legenda?'':'Entregue em '+f(x.entregue_em||x.criado_em)+'.'):x.situacao==='nao_consegui'?'Motivo: '+(x.motivo||'—'):x.situacao==='desistiu'?'':'Entrega em até 1 dia útil (até '+f(x.prazo_ate)+').'); // legenda com a referência: supabase/113
   $('rec-st').hidden=false}catch(e){console.warn('[rs] lancar.js:1004',e)}}
 
 // ===== 15/11 (supabase/041): serviços à parte e questionário do profissional =====
