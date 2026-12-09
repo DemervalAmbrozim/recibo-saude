@@ -94,7 +94,7 @@ async function carrega(){
     if(c&&c.tok===TOK){r={data:{...c.D,em:c.em,cache:true}};off=true}}
   if(r.error&&!TOK){location.replace('entrar.html');return} // logada sem cadastro: termina o cadastro
   if(r.error){$('ruim').hidden=false;['t-ini','t-lan','t-desp','t-ag','t-aj','nav'].forEach(i=>$(i).hidden=true);return}
-  recStatus();
+  recStatus();retroCarrega();
   D=r.data;D.locais=D.locais||[];D.fixas=D.fixas||[];D.despesas=D.despesas||[];
   // 08/12 (decisão do Demerval 06/12, LGPD): a cópia offline NÃO guarda CPF, telefone nem e-mail de paciente; só id e nome (o resto volta quando a internet volta)
   if(!off)try{const Dc={...D,pacientes:(D.pacientes||[]).map(x=>({id:x.id,nome:x.nome}))};localStorage.setItem(CACHE_D,JSON.stringify({em:new Date().toISOString(),tok:TOK,D:Dc}))}catch(e){}
@@ -226,7 +226,7 @@ $('b-meu-zap').onclick=async()=>{const r=await sb.rpc('meu_whatsapp',{p_fone:$('
   $('meu-zap').value='';avisa('Número salvo: o zap já reconhece. A Lado a Lado Saúde confere a troca por segurança.')};
 // Próxima ação (18/11/2026): um único recado no topo do Início, na ordem de importância
 function proximaAcao(){const t=$('px-t'),sub=$('px-s'),b=$('px-b');if(!t)return;
-  const pend=(typeof pagos==='function'?pagos().filter(x=>!x.emitido):[]),proc=$('i-proc')&&!$('i-proc').hidden&&EX&&EX.procuracao!=='enviada'&&EX.procuracao!=='conferida';
+  const pend=(typeof pagos==='function'?pagos().filter(x=>!x.emitido&&!x.em_pedido):[]),proc=$('i-proc')&&!$('i-proc').hidden&&EX&&EX.procuracao!=='enviada'&&EX.procuracao!=='conferida';
   const mes=new Date().toISOString().slice(0,7),dosMes=(typeof pagos==='function'?pagos():[]).filter(x=>String(x.data||'').startsWith(mes));
   const vai=(titulo,texto,rot,fn)=>{t.textContent=titulo;sub.textContent=texto;b.hidden=!rot;if(rot){b.textContent=rot;b.onclick=fn}};
   if(proc)return vai('Falta a sua procuração na Receita','É o que permite à Lado a Lado Saúde emitir os recibos em seu nome. Leva poucos minutos e você cancela quando quiser.','Ver o passo a passo',()=>{$('i-proc').scrollIntoView({behavior:'smooth',block:'start'});const d=$('proc-passos');if(d)d.open=true});
@@ -524,7 +524,7 @@ function telaIni(){telaDarf();
   $('receber').innerHTML=rec.map(x=>`<div class="item"><div><b>${esc(x.paciente)}</b><div class="meta">atendido em ${dBR(x.data)} · ${esc(x.forma)}</div></div>
     <div style="text-align:right"><div class="num">${brl(x.valor)}</div><button class="small" data-rec="${x.id}" type="button">Recebi</button> <button class="small" data-cor="${x.id}" type="button">Corrigir</button> <button class="small" data-del="${x.id}" type="button">Apagar</button></div></div>`).join('')
     +(rec.length?`<div class="item"><b>Total a receber</b><b class="num">${brl(rec.reduce((s,x)=>s+ +x.valor,0))}</b></div>`:'');
-  const pend=pagos().filter(x=>!x.emitido);
+  const pend=pagos().filter(x=>!x.emitido&&!x.em_pedido);
   $('pend').innerHTML=pend.length?pend.map(x=>`<div class="item"><div><b>${esc(x.paciente)}</b><div class="meta">pago em ${dBR(x.data)} · ${esc(x.forma)}</div></div>
     <div style="text-align:right"><div class="num">${brl(x.valor)}</div><button class="small" data-cor="${x.id}" type="button">Corrigir</button> <button class="small" data-del="${x.id}" type="button">Apagar</button></div></div>`).join('')
     +`<div class="item"><b>Total</b><b class="num">${brl(pend.reduce((s,x)=>s+ +x.valor,0))}</b></div>`
@@ -565,7 +565,7 @@ function telaLan(){
   const lsel=$('a-local').value;$('a-local').innerHTML=opLocais(false,D.locais.length?'':'Cadastre seus locais na aba Despesas');
   if(lsel)$('a-local').value=lsel;$('l-local').hidden=!D.locais.length;
   $('feitos').innerHTML=D.atendimentos.slice(0,30).map(x=>`<div class="item"><div><b>${esc(x.paciente)}</b><div class="meta">${dBR(x.data)} · ${brl(x.valor)}${x.local_id&&localDe(x.local_id)?' · '+esc(localDe(x.local_id).nome):''}</div></div>
-    <div style="text-align:right"><span class="pill ${x.emitido?'':'pend'}">${x.fila?'⏳ aguardando internet':x.emitido?'recibo emitido':x.pago===false?'a receber':'aguardando'}</span>${x.emitido||x.fila?'':`<div style="margin-top:6px"><button class="small" data-del="${x.id}" type="button">Apagar</button></div>`}</div></div>`).join('')||'<div class="sub">Nenhum atendimento ainda.</div>';
+    <div style="text-align:right"><span class="pill ${x.emitido||x.em_pedido?'':'pend'}">${x.fila?'⏳ aguardando internet':x.emitido?'recibo emitido':x.em_pedido?'recibo pedido':x.pago===false?'a receber':'aguardando'}</span>${x.emitido||x.fila?'':`<div style="margin-top:6px"><button class="small" data-del="${x.id}" type="button">Apagar</button></div>`}</div></div>`).join('')||'<div class="sub">Nenhum atendimento ainda.</div>';
 }
 // WhatsApp e e-mail do paciente, para a Lado a Lado Saúde mandar o recibo (ponto 3 do Daniel)
 function contatoTela(){const v=$('pac').value,p=D.pacientes.find(x=>x.id===v);
@@ -798,8 +798,8 @@ document.addEventListener('click',async e=>{const t=e.target.dataset||{};
 // no sucesso, atualiza a tela e manda ao bot uma mensagem curta que ele entende ("status"), não a lista inteira (o bot a leria como cadastro de paciente).
 function erroRegraPedido(m){m=String(m||'');
   if(/procuracao nao homologada/i.test(m))return 'O pedido não foi aberto: a procuração desta conta ainda não foi confirmada pela Lado a Lado Saúde. Fale com a equipe pelo WhatsApp para concluir.';
-  if(/retroativo/i.test(m))return 'O pedido não foi aberto: há pagamento antigo e é preciso confirmar se ele já teve recibo emitido antes de pedir. Fale com a equipe pelo WhatsApp.';
-  if(/possivel duplicidade/i.test(m))return 'O pedido não foi aberto: parece que um desses pagamentos já teve recibo emitido fora do sistema. Fale com a equipe pelo WhatsApp para conferir.';
+  if(/retroativo/i.test(m))return 'O pedido não foi aberto: há pagamento antigo. Confirme abaixo, em "Antes de pedir o recibo", se ele já teve recibo emitido.';
+  if(/possivel duplicidade/i.test(m))return 'O pedido não foi aberto: parece que um desses pagamentos já teve recibo emitido fora do sistema. Confirme abaixo, em "Antes de pedir o recibo".';
   if(/ja emitido|ja esta (no|em um) pedido/i.test(m))return 'Não precisa pedir de novo: um desses pagamentos já tem recibo emitido ou já está em um pedido aberto. Veja o andamento em "Pedido de recibo".';
   return null}
 let pedindoRecibo=false;
@@ -809,12 +809,50 @@ $('b-zap').onclick=async()=>{
   try{const r=await sb.rpc('link_pedir_recibo',{tok:TOK,p_obs:'Pedido pelo app: pedir o recibo agora',p_origem:'app'});
     if(!r.error){ref=r.data&&r.data.referencia||'';avisa('Pedido registrado'+(ref?' (ref. '+ref+')':'')+'. Você recebe o recibo, ou o motivo de não termos conseguido, em até 1 dia útil. Abrindo o WhatsApp.');espera=900;try{carrega()}catch(e){console.warn("[rs] carrega apos pedido",e)}}
     else{const regra=erroRegraPedido(r.error.message);
-      if(regra){console.warn('[rs] pedir recibo recusado',r.error);avisa(regra,true,15000);pedindoRecibo=false;return}
+      if(regra){console.warn('[rs] pedir recibo recusado',r.error);avisa(regra,true,15000);pedindoRecibo=false;retroDepoisDoErro(r.error.message);return}
       console.warn('[rs] pedir recibo',r.error);avisa('Não consegui registrar o pedido no app agora. Vou abrir o WhatsApp: mande a mensagem lá para garantir.',true);espera=1500;txt='pedir recibo'}
   }catch(e){console.warn('[rs] pedir recibo',e);avisa('Sem conexão para registrar o pedido no app. Vou abrir o WhatsApp: mande a mensagem lá para garantir.',true);espera=1500;txt='pedir recibo'}
   setTimeout(()=>{location.href=`https://wa.me/${ZAP}?text=${encodeURIComponent(txt)}`},espera);
   setTimeout(()=>{pedindoRecibo=false},6000); // só libera o botão depois de a página já ter saído para o WhatsApp (e se a pessoa voltar com o botão do navegador)
 };
+
+// 09/12 (telas 165/166, achado do agy): "este pagamento antigo já teve recibo?" e "possível duplicidade" com os botões que o banco já oferece.
+// Só chama as funções que existem no banco (166: link_retroativos_pendentes, link_declarar_recibo_emitido, link_confirmar_sem_recibo; 165: link_vincular_recibo_externo, link_confirmar_outro_pagamento).
+const RETRO_MOTIVO={ano_anterior:'de ano anterior',anterior_ao_cadastro:'anterior ao seu cadastro',mais_de_30_dias:'com mais de 30 dias'};
+let retroLista=[],retroDup=null;
+async function retroCarrega(){
+  if(!TOK){$('i-retro').hidden=true;return}
+  try{const r=await sb.rpc('link_retroativos_pendentes',{tok:TOK});retroLista=r.error?[]:(r.data||[])}catch(e){console.warn('[rs] retroativos',e);retroLista=[]}
+  retroDesenha()}
+function retroDesenha(){
+  const box=$('retro-lista');let h='';
+  if(retroDup){h+=`<div class="item" data-dup="1"><div><b>Possível recibo em dobro</b><div class="meta">${esc(retroDup.texto)}</div></div>
+    <div class="row"><button type="button" class="small pri" data-ac="vincular">É esse recibo (não pedir de novo)</button><button type="button" class="small" data-ac="outro">É outro pagamento (pode pedir)</button></div></div>`}
+  h+=retroLista.map(x=>`<div class="item" data-id="${esc(x.atendimento_id)}"><div><b>${esc(x.paciente||'Paciente')}</b>
+    <div class="meta">pago em ${dBR(x.data)} · ${brl(x.valor)} · ${esc(RETRO_MOTIVO[x.motivo]||'antigo')}</div></div>
+    <label class="sub">Número do recibo, se souber (opcional)<input type="text" inputmode="text" maxlength="40" data-num autocomplete="off"></label>
+    <div class="row"><button type="button" class="small pri" data-ac="tem">Já tem recibo</button><button type="button" class="small" data-ac="nao">Ainda não tem recibo</button></div></div>`).join('');
+  box.innerHTML=h;$('i-retro').hidden=!h}
+$('retro-lista').addEventListener('click',async ev=>{
+  const b=ev.target.closest('button[data-ac]');if(!b)return;const it=b.closest('.item'),ac=b.dataset.ac;b.disabled=true;
+  try{
+    if(ac==='vincular'||ac==='outro'){
+      const f=ac==='vincular'?'link_vincular_recibo_externo':'link_confirmar_outro_pagamento';
+      const r=await sb.rpc(f,{tok:TOK,p_externo:retroDup.recibo,p_atendimento:retroDup.atendimento});
+      if(r.error)throw r.error;retroDup=null;avisa(ac==='vincular'?'Pronto: esse pagamento ficou ligado ao recibo que você já tinha. Não será pedido de novo.':'Anotado: é outro pagamento. Agora você pode pedir o recibo.',false,8000)}
+    else{
+      const id=it.dataset.id;
+      const r=ac==='tem'?await sb.rpc('link_declarar_recibo_emitido',{tok:TOK,p_atendimento:id,p_numero:it.querySelector('[data-num]').value||null,p_canal:'app'})
+                        :await sb.rpc('link_confirmar_sem_recibo',{tok:TOK,p_atendimento:id,p_canal:'app'});
+      if(r.error)throw r.error;
+      avisa(ac==='tem'?'Anotado: esse pagamento já tem recibo e não será pedido de novo.':'Anotado: ainda não tem recibo. Agora você pode pedir.',false,8000)}
+    await retroCarrega();try{await carrega()}catch(e){console.warn('[rs] carrega apos retro',e)}
+  }catch(e){console.warn('[rs] retroativo',e);b.disabled=false;
+    avisa(/ano anterior/i.test(String(e.message))?'Este pagamento é de ano anterior: só a equipe da Lado a Lado Saúde libera, por causa do imposto. Fale com a equipe pelo WhatsApp.':'Não consegui salvar agora. Tente de novo.',true,12000)}});
+function retroDepoisDoErro(m){m=String(m||'');
+  const d=m.match(/possivel duplicidade:\s*(.*?)\s*\[atendimento ([0-9a-f-]{36}), recibo ([0-9a-f-]{36})\]/i);
+  retroDup=d?{texto:d[1].replace(/\s+Vincule o atendimento.*$/i,'').trim(),atendimento:d[2],recibo:d[3]}:null;
+  retroCarrega().then(()=>{if(!$('i-retro').hidden){$('pos').hidden=true;const nb=document.querySelector('nav button[data-t=t-ini]');if(nb)nb.click();setTimeout(()=>$('i-retro').scrollIntoView({behavior:'smooth',block:'center'}),150)}})}
 
 const opCod=CONTAS.map(([c,n])=>`<option value="${c}">${n}</option>`).join('');$('d-cod').innerHTML=opCod;$('x-cod').innerHTML=opCod;
 $('data').value=$('d-data').value=hojeISO();diasAutoValor();{const d=new Date();d.setMonth(d.getMonth()-1);$('d-comp').value=iso(d).slice(0,7)}$('i-mes').value=$('d-mes').value=hojeISO().slice(0,7);$('o-regra').textContent=TIPOS.consultorio[2];

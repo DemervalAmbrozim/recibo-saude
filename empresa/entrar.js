@@ -57,6 +57,7 @@ $('e-prof').onsubmit=async e=>{e.preventDefault();
   if(nome.split(' ').length<2){avisa('Escreva o nome completo, como no CPF.',true);return}
   if(!cpfOk(cpf)){avisa(ERROS['cpf invalido'],true);return}
   if(!/^\d{10,11}$/.test(tel)){avisa(ERROS['whatsapp invalido'],true);return}
+  if(!$('p-aceite').checked){avisa('Marque que leu e aceita os Termos de uso e a Política de privacidade.',true);return}
   const r=await sb.rpc('pj_cadastrar_titular',{p_nome:nome,p_cpf:cpf,p_ocupacao:$('p-ocup').value,p_registro:$('p-reg').value,p_telefone:tel,p_cidade:$('p-cid').value,p_aceite:TERMOS,p_origem:ORIGEM});
   if(r.error){avisa(traduz(r.error.message),true);return}mostra('e-emp')};
 

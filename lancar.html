@@ -275,6 +275,11 @@ details>summary{min-height:44px;display:flex;align-items:center;cursor:pointer}<
       <button type="button" class="small" id="b-meus-rec">Ver meus recibos</button>
       <div class="list" id="meus-rec" aria-live="polite"></div>
     </div>
+    <div class="card" id="i-retro" hidden>
+      <h2>Antes de pedir o recibo: confira estes pagamentos</h2>
+      <div class="sub" id="retro-sub">Estes pagamentos são antigos. Se o recibo já foi emitido por você, não pedimos de novo (evita recibo em dobro).</div>
+      <div class="list" id="retro-lista" aria-live="polite"></div>
+    </div>
     <div class="card" id="i-pendcard">
       <h2>Aguardando recibo</h2>
       <div class="list" id="pend"></div>
@@ -634,7 +639,7 @@ details>summary{min-height:44px;display:flex;align-items:center;cursor:pointer}<
 <script src="plano.js?v=1"></script>
 <script src="importar.js?v=52"></script>
 <script src="convenio.js?v=52"></script>
-<script src="csv-seguro.js"></script><script src="shared/dinheiro.js"></script><script src="lancar.js?v=78"></script>
+<script src="csv-seguro.js"></script><script src="shared/dinheiro.js"></script><script src="lancar.js?v=79"></script>
 <script src="instalar.js?v=63"></script>
 </body>
 </html>
