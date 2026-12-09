@@ -11,7 +11,7 @@
 <link rel="icon" href="icone.svg" type="image/svg+xml">
 <meta name="theme-color" content="#0f6b55">
 <style>
-/* Procuração ao CNPJ da Assessoria: instrução padronizada + situação da homologação (supabase/167). */
+/* Procuração da profissional PF: instrução padronizada (procurador = CPF do responsável, IRPF – Carnê Leão Web; supabase/176) + situação da homologação (supabase/167). */
 :root{--bg:#f3f6f4;--card:#ffffff;--fg:#17231e;--muted:#4d5e56;--line:#d9e2dd;--accent:#0f6b55;--accent-fg:#ffffff;--soft:#e2efe9;--ok:#1d7a46;--warn:#8a5200;--bad:#b3261e;--warnbg:#fff3df;--badbg:#fdeceb;--sans:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0f1714;--card:#17221e;--fg:#e4ede8;--muted:#a3b6ad;--line:#2a3833;--accent:#4cc3a0;--accent-fg:#06221a;--soft:#1d332b;--ok:#5fcf8c;--warn:#f0b04a;--bad:#ff8a80;--warnbg:#3a2c12;--badbg:#3b1d1b;color-scheme:dark}}
 :root[data-theme="dark"]{--bg:#0f1714;--card:#17221e;--fg:#e4ede8;--muted:#a3b6ad;--line:#2a3833;--accent:#4cc3a0;--accent-fg:#06221a;--soft:#1d332b;--ok:#5fcf8c;--warn:#f0b04a;--bad:#ff8a80;--warnbg:#3a2c12;--badbg:#3b1d1b;color-scheme:dark}
@@ -43,17 +43,15 @@ a{color:var(--accent)}
 
   <section class="card" id="p-instr">
     <h2>Como cadastrar no e-CAC</h2>
-    <div class="alerta" role="alert">Não emitir para CPF individual. O outorgado é só o CNPJ da Assessoria.</div>
+    <div class="alerta" role="alert" id="p-alerta">O procurador é o CPF do responsável pela Assessoria, não um CNPJ.</div>
     <div>
-      <div class="sub">CNPJ outorgado</div>
-      <div class="cnpj" id="p-cnpj">34.114.180/0001-54</div>
-      <div class="sub">Assessoria Lado a Lado Ltda</div>
+      <div class="sub">Procurador</div>
+      <div class="cnpj" id="p-cnpj">CPF do responsável pela Assessoria Lado a Lado</div>
+      <div class="sub">Escreva <b>procuração</b> no WhatsApp da Lado a Lado Saúde e a gente manda o número.</div>
     </div>
-    <button type="button" class="pri" id="b-copiar">Copiar CNPJ da Assessoria</button>
-    <div id="p-copiado" class="sub" role="status" hidden>CNPJ copiado. Cole no campo "outorgado" do e-CAC.</div>
-    <dl>
-      <dt>Prazo</dt><dd id="p-prazo">5 anos</dd>
-      <dt>Serviço obrigatório</dt><dd id="p-serv">Receita Saúde</dd>
+        <dl>
+      <dt>Validade</dt><dd id="p-prazo">a que você preferir (até 5 anos)</dd>
+      <dt>Serviço obrigatório</dt><dd id="p-serv">IRPF – Carnê Leão Web</dd>
     </dl>
     <p class="sub">Você entra pelo seu próprio gov.br e cancela quando quiser. Nunca peça nem passe a sua senha do gov.br a ninguém.</p>
   </section>

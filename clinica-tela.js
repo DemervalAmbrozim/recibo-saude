@@ -28,7 +28,7 @@ function cliTela(){const c=CLIP,ps=c.profissionais||[],sec=(c.secretarias||[]).f
       <li>No fim do mês: importe o relatório acima, toque em <b>Abrir fechamento</b> em cada profissional e baixe o arquivo dele (um por profissional).</li>
       <li>No e-CAC, com o seu gov.br, troque o perfil para <b>Procurador</b> e escolha o CPF do profissional. Abra o Carnê-Leão Web → Escrituração → <b>Importar Escrituração</b>, clique em <b>Analisar Arquivo</b> e depois em Importar.</li>
       <li>Volte ao fechamento e toque em <b>Marcar estes como emitidos</b>. Cole a lista da Receita em "Confirmar recibos".</li></ol>`
-    :'A Assessoria importa no Carnê-Leão de cada profissional, pela procuração para o CNPJ da Assessoria (cada um manda <b>procuração</b> no WhatsApp da Assessoria e recebe o passo a passo). A clínica só importa o relatório e acompanha este painel.'}
+    :'A Assessoria importa no Carnê-Leão de cada profissional, pela procuração para o CPF do responsável (cada um manda <b>procuração</b> no WhatsApp da Assessoria e recebe o CPF). A clínica só importa o relatório e acompanha este painel.'}
 
 document.addEventListener('click',async e=>{const t=e.target.dataset||{};
   if(t.cliFech){$('prof-sel').value=t.cliFech;await abrir(t.cliFech);document.querySelector('nav button[data-t="t-fech"]').click()}

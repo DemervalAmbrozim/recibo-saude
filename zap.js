@@ -143,14 +143,14 @@ const zErro=e=>/somente leitura/.test(e)?'Sua conta está só para consulta e n�
   :/lista grande demais/.test(e)?'São pagamentos demais de uma vez: peça em partes, até 500 por pedido.'
   :'Não consegui gravar agora. Tente de novo em instantes.';
 
-// Procuração no e-CAC (revisão item 5). 09/12/2026, decisão do Demerval ("CNPJ mesmo"): o outorgado é o CNPJ da Assessoria Lado a Lado Ltda (mesmo texto de app/procuracao.html),
-// serviço Receita Saúde, 5 anos. Antes (29/10) o bot mandava o CPF do responsável por causa do manual Receita Saúde 2.1, pergunta 10; a primeira procuração real prova qual perfil a Receita aceita.
-const PROCURACAO=`Procuração no e-CAC (5 minutos, no computador):
+// Procuração no e-CAC (revisão item 5): o mesmo passo a passo do app (lancar.html, proc-passos). Ressalva 4 (29/10): o manual Receita Saúde 2.1,
+// pergunta 10, pede o CPF do representante; procurador CNPJ exige e-CNPJ. O CPF não fica no código público: vem do segredo PROCURADOR_CPF (api.procurador).
+const PROCURACAO=`Procuração no e-CAC (5 minutos, no computador ou no celular):
 1. Entre no e-CAC (cav.receita.fazenda.gov.br) com o seu gov.br (nível prata ou ouro).
 2. Menu *Senhas e Procurações* → *Cadastro, Consulta e Cancelamento - Procuração para e-CAC* → *Cadastrar Procuração*.
-3. Procurador: escolha *CNPJ* e digite 34.114.180/0001-54 (Assessoria Lado a Lado Ltda). Não use CPF individual.
-4. Prazo: 5 anos. Você cancela quando quiser, no mesmo menu.
-5. Marque só o serviço *Receita Saúde* e confirme.
+3. Procurador: escolha *CPF* e digite {CPF} (responsável pela Assessoria Lado a Lado Ltda). É CPF, não CNPJ: assim o Receita Saúde abre o perfil Representante.
+4. Validade: pode deixar a que o e-CAC sugere; você cancela quando quiser, no mesmo menu.
+5. Marque só o serviço *IRPF - Carnê Leão Web* e confirme.
 Pronto? Responda *fiz a procuração* que a Lado a Lado Saúde confere.`;
 
 // Perguntas livres (revisão item 15, 28/10): "posso deduzir o curso?". Regra do livro-caixa: RIR/2018 (Decreto 9.580/2018) art. 68,
@@ -463,7 +463,7 @@ Você em ${ano}: ${zBrl(rec)} recebidos (${Math.round(r.p*100)}% da linha). ${r.
     const c=cnpjAviso(D.atendimentos.filter(x=>x.pago!==false),D.despesas,hoje.slice(0,7));
     try{await api.pedido('cnpj',c?Math.round(c.R):null,c?c.eco:null)}catch(e){return zErro(String(e.message||e))}
     return 'Pedido anotado ✅ A Lado a Lado Saúde vai chamar você aqui para marcar 20 minutos com o contador, com a sua conta na tela. É uma conversa: a decisão é sua.'}
-  if(/^(procuracao|como faco a procuracao|procuracao e-?cac)$/.test(t))return PROCURACAO;
+  if(/^(procuracao|como faco a procuracao|procuracao e-?cac)$/.test(t))return PROCURACAO.replace('{CPF}',/^\d{3}\.?\d{3}\.?\d{3}-?\d{2}$/.test(api.procurador||'')&&!/^0+$/.test(String(api.procurador).replace(/\D/g,''))?'*'+api.procurador+'*':'o CPF que a Lado a Lado Saúde te manda aqui em seguida');
   if(/^(fiz|feita|pronto|ja fiz)( a)? procuracao$|^procuracao (feita|pronta|ok)$/.test(t)){if(!api.pedido)return 'Recebido! A Lado a Lado Saúde confere no e-CAC.';
     try{await api.pedido('procuracao',null,null)}catch(e){return zErro(String(e.message||e))}
     return 'Recebido ✅ A Lado a Lado Saúde confere no e-CAC em até 1 dia útil e avisa aqui.'}
