@@ -37,7 +37,7 @@ function pedePinExporta(){return new Promise(res=>{const d=document.createElemen
 async function exporta(fn){let p=null;if(TOK){p=await pedePinExporta();if(p===null)return{error:{message:'cancelado'},cancelado:true}}
   const r=await sb.rpc(fn,{tok:TOK,p_pin:p});if(!r.error&&r.data&&r.data.erro==='pin_incorreto')return{error:{message:'pin errado'},pinErrado:true};return r}
 function msgExporta(r,padrao){const m=(r.error&&r.error.message)||'';if(r.cancelado)return 'Exportação cancelada.';if(r.pinErrado)return 'PIN errado. Confira os 4 números e tente de novo.';const b=m.match(/bloqueado ate (\S+)/);if(b)return 'Muitas tentativas. Tente de novo às '+b[1]+'.';if(/muitas exportacoes/.test(m))return 'Você já baixou 3 vezes na última hora. Tente de novo mais tarde.';if(/pede o PIN/.test(m))return 'Feche e abra o app de novo para atualizar, e tente outra vez.';return padrao}
-function avisa(t,err){const a=$('aviso');a.textContent=t;a.className='msg'+(err?' err':'');a.hidden=false;clearTimeout(avisa.t);avisa.t=setTimeout(()=>a.hidden=true,5000)}
+function avisa(t,err,ms){const a=$('aviso');a.textContent=t;a.className='msg'+(err?' err':'');a.hidden=false;clearTimeout(avisa.t);avisa.t=setTimeout(()=>a.hidden=true,ms||5000)}
 try{if(localStorage.getItem('rs_sair_aviso')){localStorage.removeItem('rs_sair_aviso');setTimeout(()=>avisa('Seus dados saíram deste aparelho. O servidor não confirmou o encerramento do link: se perdeu o aparelho, peça para bloquear o acesso.',true),300)}}catch(e){}
 
 // Regras fiscais (contas, locais, Carnê-Leão, sobra de despesa, reforma) ficam em regras.js, igual para o painel
@@ -794,17 +794,24 @@ document.addEventListener('click',async e=>{const t=e.target.dataset||{};
     avisa('Confira o valor da conta deste mês e toque em Salvar.')}
 });
 // 08/12 (auditoria do agy): o botão registra o PEDIDO no banco ANTES de abrir o WhatsApp e espera a resposta (abrir primeiro derrubava a requisição no iPhone e o pedido ficava só no texto).
+// 09/12 (agy, #b-zap): se o banco recusa por REGRA (procuração, pagamento antigo, duplicidade, já emitido/pedido), mostra o motivo exato e NÃO abre o WhatsApp;
+// no sucesso, atualiza a tela e manda ao bot uma mensagem curta que ele entende ("status"), não a lista inteira (o bot a leria como cadastro de paciente).
+function erroRegraPedido(m){m=String(m||'');
+  if(/procuracao nao homologada/i.test(m))return 'O pedido não foi aberto: a procuração desta conta ainda não foi confirmada pela Lado a Lado Saúde. Fale com a equipe pelo WhatsApp para concluir.';
+  if(/retroativo/i.test(m))return 'O pedido não foi aberto: há pagamento antigo e é preciso confirmar se ele já teve recibo emitido antes de pedir. Fale com a equipe pelo WhatsApp.';
+  if(/possivel duplicidade/i.test(m))return 'O pedido não foi aberto: parece que um desses pagamentos já teve recibo emitido fora do sistema. Fale com a equipe pelo WhatsApp para conferir.';
+  if(/ja emitido|ja esta (no|em um) pedido/i.test(m))return 'Não precisa pedir de novo: um desses pagamentos já tem recibo emitido ou já está em um pedido aberto. Veja o andamento em "Pedido de recibo".';
+  return null}
 let pedindoRecibo=false;
 $('b-zap').onclick=async()=>{
   if(pedindoRecibo)return;pedindoRecibo=true;
-  const pend=pagos().filter(a=>!a.emitido);
-  const txt=`Lado a Lado Saúde - ${D.nome}\nPagamentos recebidos para emitir recibo:\n`+pend.slice().reverse().map(a=>`• ${a.paciente}: ${dBR(a.data)} - ${brl(a.valor)}`).join('\n')
-    +`\nTotal: ${brl(pend.reduce((s,a)=>s+ +a.valor,0))}`;
-  let espera=0;
+  let espera=0,ref='',txt='status';
   try{const r=await sb.rpc('link_pedir_recibo',{tok:TOK,p_obs:'Pedido pelo app: pedir o recibo agora',p_origem:'app'});
-    if(!r.error){avisa('Pedido registrado'+(r.data&&r.data.referencia?' (ref. '+r.data.referencia+')':'')+'. Você recebe o recibo, ou o motivo de não termos conseguido, em até 1 dia útil. Abrindo o WhatsApp.');espera=900}
-    else{console.warn('[rs] pedir recibo',r.error);avisa('Não consegui registrar o pedido no app agora. Vou abrir o WhatsApp: mande a mensagem lá para garantir.',true);espera=1500}
-  }catch(e){console.warn('[rs] pedir recibo',e);avisa('Sem conexão para registrar o pedido no app. Vou abrir o WhatsApp: mande a mensagem lá para garantir.',true);espera=1500}
+    if(!r.error){ref=r.data&&r.data.referencia||'';avisa('Pedido registrado'+(ref?' (ref. '+ref+')':'')+'. Você recebe o recibo, ou o motivo de não termos conseguido, em até 1 dia útil. Abrindo o WhatsApp.');espera=900;try{carrega()}catch(e){console.warn("[rs] carrega apos pedido",e)}}
+    else{const regra=erroRegraPedido(r.error.message);
+      if(regra){console.warn('[rs] pedir recibo recusado',r.error);avisa(regra,true,15000);pedindoRecibo=false;return}
+      console.warn('[rs] pedir recibo',r.error);avisa('Não consegui registrar o pedido no app agora. Vou abrir o WhatsApp: mande a mensagem lá para garantir.',true);espera=1500;txt='pedir recibo'}
+  }catch(e){console.warn('[rs] pedir recibo',e);avisa('Sem conexão para registrar o pedido no app. Vou abrir o WhatsApp: mande a mensagem lá para garantir.',true);espera=1500;txt='pedir recibo'}
   setTimeout(()=>{location.href=`https://wa.me/${ZAP}?text=${encodeURIComponent(txt)}`},espera);
   setTimeout(()=>{pedindoRecibo=false},6000); // só libera o botão depois de a página já ter saído para o WhatsApp (e se a pessoa voltar com o botão do navegador)
 };
