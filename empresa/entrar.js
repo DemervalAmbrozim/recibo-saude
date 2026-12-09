@@ -2,7 +2,7 @@
 // Mesma conta da frente Autônoma (um login só). Não publicado: o SQL 048 só existe no PC até o "pode publicar".
 const sb = supabase.createClient(CONFIG.url, CONFIG.chave);
 const ZAP = '5527995253255';
-const TERMOS = 'empresa-2026-12-09'; // versão do texto aceito, gravada no consentimento (texto de 09/12/2026; sem revisão de advogado, por decisão do Demerval em 09/12)
+const TERMOS = 'empresa-r2-2026-12-09'; // versão do texto aceito, gravada no consentimento (texto de 09/12/2026; sem revisão de advogado, por decisão do Demerval em 09/12)
 const $=id=>document.getElementById(id);
 const so=s=>String(s||'').replace(/\D/g,'');
 const telLimpo=t=>so(t).replace(/^55(?=\d{10,11}$)/,'');
