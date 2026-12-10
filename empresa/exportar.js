@@ -1,5 +1,5 @@
 /* EXPORTAR para o sistema contábil do escritório (21/11/2026). Formato NEUTRO em CSV (ponto e vírgula, UTF-8 com BOM, vírgula decimal), porque ainda não sabemos qual
-   sistema o Daniel usa (sistemas de escritório contábil). Cada sistema tem o seu leiaute de importação; quando soubermos qual é, o leiaute dele entra como um
+   sistema o contador consultor usa (sistemas de escritório contábil). Cada sistema tem o seu leiaute de importação; quando soubermos qual é, o leiaute dele entra como um
    formato a mais sem mexer no resto. O de-para de contas é editável: {codigoDoPlanoDaPlataforma: codigoNoSistemaDoEscritorio}. Funções puras, sem rede. */
 // Bloco 2 (05/12): sem depender de global nem de require (no navegador, sem csv-seguro.js, `require` não existe): usa o helper único se estiver presente; senão, cópia local IDÊNTICA da regra (testes/csv-formula.test.js prova a paridade).
 const _csvCell=typeof csvCell==='function'?csvCell:(typeof require==='function'?require('../csv-seguro.js').csvCell:(v=>{const s=v==null?'':String(v);return (/^[\t\r\n]/.test(s)||/^\s*[=+\-@]/.test(s))&&!/^-?\d+([.,]\d+)*$/.test(s)?"'"+s:s}));   // navegador: csv-seguro.js; Node (testes): require

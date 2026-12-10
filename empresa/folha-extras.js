@@ -353,7 +353,7 @@ function informeRendimentos(itens,ano){
 // ===== 14. Parâmetros por empresa com vigência
 // Cada chave tem explicação em português simples, base legal e padrão. A mudança entra como NOVA vigência (nunca sobrescreve): dá para ver o que valia em qualquer data.
 const CATALOGO_PARAMETROS={
-  modoINSS:{padrao:'total',opcoes:['total','truncado'],titulo:'Como arredondar o INSS na folha',explicacao:'"total" calcula o INSS sobre o total e arredonda uma vez; "truncado" calcula faixa por faixa. Muda centavos.',base:'Decisão do contador (Daniel): pendente.',conferir:true},
+  modoINSS:{padrao:'total',opcoes:['total','truncado'],titulo:'Como arredondar o INSS na folha',explicacao:'"total" calcula o INSS sobre o total e arredonda uma vez; "truncado" calcula faixa por faixa. Muda centavos.',base:'Decisão do contador (o contador consultor): pendente.',conferir:true},
   adiantamentoPct:{padrao:.40,min:0.01,max:1,titulo:'Percentual do adiantamento salarial',explicacao:'Quanto do salário a empresa adianta no meio do mês.',base:'Convenção coletiva ou combinado; CLT art. 462 permite descontar adiantamento.',conferir:true},
   adiantamentoDia:{padrao:20,min:1,max:28,titulo:'Dia do adiantamento',explicacao:'Dia do mês em que o adiantamento é pago.',base:'Combinado com o empregado.'},
   limiteConsignado:{padrao:.35,min:0.01,max:.6,titulo:'Limite do consignado',explicacao:'Parte máxima da remuneração disponível que pode ir para empréstimo consignado.',base:'Lei 10.820/2003 (percentual já mudou antes).',conferir:true},

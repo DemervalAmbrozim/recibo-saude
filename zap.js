@@ -167,7 +167,7 @@ const PERGUNTAS=[
   [/aluguel|condominio|luz|energia|agua|internet|telefone|iptu/,`Abate, se for do lugar onde você atende ${ART68}: consultório ou sala, 100%; casa que também é consultório, 1/5 das contas. Lance em *despesa*.`],
   [/anuidade|crefito|crp\b|conselho|crefono|cro\b|crm\b/,`A anuidade do conselho abate: é obrigatória para trabalhar (Perguntas e Respostas IRPF 2026, nº 439; ${ART68.slice(1,-1)}). Lance em despesas e guarde o boleto pago.`],
   [/plano de saude|escola|faculdade dos filhos|medico|dentista|remedio|farmacia|previdencia privada|pgbl/,`Isso não entra no livro-caixa do mês: é dedução da declaração anual do IR (saúde, educação, PGBL), com regras próprias.`+CONTADOR_Q]];
-// Biblioteca de respostas (reunião Daniel 31/10, itens 18-21): antes de chamar uma pessoa, o zap procura aqui.
+// Biblioteca de respostas (reunião o contador consultor 31/10, itens 18-21): antes de chamar uma pessoa, o zap procura aqui.
 // Fixas (conferidas pelo Hexa, com a fonte) + as aprovadas no painel (tabela biblioteca, D.biblioteca), que entram sozinhas.
 // Tema que não está aqui não se improvisa: vira pedido "Biblioteca nova"; uma pessoa aprova a resposta e ela passa a valer para todas.
 const BIB=[
@@ -212,7 +212,7 @@ function zBoleto(cod,hoje){const c=String(cod).replace(/\D/g,'');
   return null}
 
 // Conferência do trimestre no gov.br (obs. 21 e 22): os recibos que ela emitiu e os que estão no CPF dela como paciente
-// Daniel (09/11/2026, pergunta 11): compara os últimos 12 meses fechados de cada conta fixa; mês sem lançamento vira pedido ao consultório.
+// o contador consultor (09/11/2026, pergunta 11): compara os últimos 12 meses fechados de cada conta fixa; mês sem lançamento vira pedido ao consultório.
 // Só conta meses a partir do mês em que a conta fixa foi cadastrada.
 // competência do INSS vem como 'mm/aaaa'; as demais despesas, a data: tudo vira 'aaaa-mm'
 const zComp=d=>{const c=String(d.competencia||d.data||'');return /^\d{2}\/\d{4}$/.test(c)?c.slice(3)+'-'+c.slice(0,2):c.slice(0,7)};
@@ -229,7 +229,7 @@ function zFixasTexto(D,hoje){const r=zFixas12(D,hoje);
 function zTrimestre(D,hoje){const h=new Date(hoje+'T12:00'),q=Math.floor(h.getMonth()/3),a=q?h.getFullYear():h.getFullYear()-1,qi=q?(q-1)*3:9;
   const de=`${a}-${String(qi+1).padStart(2,'0')}`,ate=`${a}-${String(qi+3).padStart(2,'0')}`;
   const pg=(D.atendimentos||[]).filter(x=>x.pago!==false&&x.data.slice(0,7)>=de&&x.data.slice(0,7)<=ate),n=new Set(pg.map(x=>x.paciente+'|'+x.data)).size;
-  // Reunião Daniel 31/10 (item 33): gatilho para não acumular 12 meses; fecha os ralos (recibo de despesa que outros emitiram, conta que ficou para trás)
+  // Reunião o contador consultor 31/10 (item 33): gatilho para não acumular 12 meses; fecha os ralos (recibo de despesa que outros emitiram, conta que ficou para trás)
   const meses=[0,1,2].map(k=>`${a}-${String(qi+1+k).padStart(2,'0')}`),fx=(D.fixas||[]).map(f=>({f,falta:meses.filter(m=>!(D.despesas||[]).some(d=>(d.fixa_id===f.id||d.codigo===f.codigo&&d.local_id===f.local_id)&&zComp(d)===m))})).filter(x=>x.falta.length&&x.falta.length<3);
   return `*Conferência do trimestre* (${ZAP_MESES[qi]} a ${ZAP_MESES[qi+2]} de ${a}): 5 minutos agora para não acumular 12 meses na hora do IR. No gov.br > Receita Saúde:
 1. *Recibos que você emitiu*: pelo que está lançado aqui, ${n} recibo${n===1?'':'s'}, ${zBrl(soma(pg))}. Se faltar ou sobrar algum, mande *suporte*.
@@ -251,7 +251,7 @@ function zDicaDesp(cod){if(cod===INSS)return 'Dica: o INSS pago entra no Carnê-
 const G_NOVA='novo',zLista=(est,itens)=>{est.lista=itens.map(x=>String(x).slice(0,100))};
 const G_FORMAS=[['Pix',true],['Dinheiro',true],['Cartão',true],['Transferência',true],['a receber',false]];
 const G_SAIR=/^(sair|cancela|cancelar|parar|desisto)$/,G_FORA=/^(oi|ola|ajuda|menu|resumo|plano|darf|a receber|desfazer)$/;
-// Reunião Daniel 31/10 (item 16): o lançamento é preso ao CPF; na lista vai nome + CPF mascarado (LGPD), que separa as homônimas
+// Reunião o contador consultor 31/10 (item 16): o lançamento é preso ao CPF; na lista vai nome + CPF mascarado (LGPD), que separa as homônimas
 const zCpfM=c=>(c=String(c||'').replace(/\D/g,'')).length===11?`***.${c.slice(3,6)}.${c.slice(6,9)}-**`:'';
 const gNome=(D,id)=>{if(id===G_NOVA)return '+ Incluir nova paciente';const p=D.pacientes.find(x=>x.id===id),m=zCpfM(p.cpf);return p.nome+(m?` · CPF ${m}`:'')};
 // Atendimento da paciente: pelo id (CPF) quando o banco manda; nome só nos dados antigos
@@ -373,7 +373,7 @@ async function fInicio(tipo,D,api,est,hoje,pre){est.guia=null;est.escolha=null;e
 // Depois de escolher a paciente: no recebimento, um só em aberto já vem escolhido; o valor que fecha os mais antigos escolhe vários (obs. 7)
 function fPac(f,D,hoje,est){if(f.tipo==='rec'&&f.pac&&!f.itens){const ab=fAbertos(D,D.pacientes.find(x=>x.id===f.pac));
     if(!ab.length){est.fluxo=null;return `Não há nada a receber de ${gNome(D,f.pac)}. Mande *a receber* para ver a lista.`}
-    if(ab.length===1)f.itens=[ab[0].id]}  // reunião Daniel 31/10 (item 17): com mais de um em aberto ela escolhe; nada de baixar "o primeiro da fila"
+    if(ab.length===1)f.itens=[ab[0].id]}  // reunião o contador consultor 31/10 (item 17): com mais de um em aberto ela escolhe; nada de baixar "o primeiro da fila"
   if(f.tipo==='rec'&&f.valor!=null&&f.itens){const tot=soma(fItens(D,f));if(f.itens.length>1&&Math.abs(tot-f.valor)>0.01)f.itens=f.itens.slice(0,1);if(f.valor>soma(fItens(D,f))+0.005)f.valor=soma(fItens(D,f))}
   return fSegue(f,D,hoje,est)}
 async function fResponde(t,linha,D,api,est,hoje){const f=est.fluxo,n=/^\d{1,2}$/.test(t)?+t:0,de_novo=x=>`${x}\n\n`+fPergunta(f,D,hoje,est);
@@ -657,7 +657,7 @@ const SUPORTE_OK='Recebido. Uma pessoa da Lado a Lado Saúde responde aqui em at
 const S_TEMAS=[['Recibo ou emissão',true],['Imposto, DARF ou apuração',true],['Lançar ou usar o app',false],['Plano ou pagamento',false],['Outra dúvida',false]];
 const S_AJUDA={2:'Antes, veja se resolve: *lançar* faz passo a passo, *desfazer* apaga o último, *ajuda* mostra tudo.',3:'Antes, veja se resolve: no app, Ajuda > Seu plano mostra o plano e a cobrança em aberto.'};
 const zTema=t=>/recibo|emiss|emitir|receita saude|pdf/.test(t)?0:/darf|imposto|carne|leao|apura|multa|declara/.test(t)?1:/plano|pagamento|cobranca|boleto|cartao|assinatura/.test(t)?3:/lanc|app|senha|pin|link|entrar/.test(t)?2:4;
-// Reunião Daniel 31/10 (item 20): o simples o sistema resolve; só vai a uma pessoa o que precisa. Achou na biblioteca: responde e pergunta se resolveu.
+// Reunião o contador consultor 31/10 (item 20): o simples o sistema resolve; só vai a uma pessoa o que precisa. Achou na biblioteca: responde e pergunta se resolveu.
 function zTriagem(tema,texto,D,est){const b=zBib(zNorm(texto),D);if(!b)return null;est.suporte={passo:'resolveu',tema,texto};zLista(est,['Sim, resolveu','Não, falar com alguém']);
   return `${b}\n\nResolveu?\n1. Sim\n2. Não, quero falar com uma pessoa`}
 async function zSuporte(tema,texto,api,D,novo){const [nome,pri]=S_TEMAS[tema];if(!api.suporte)return SUPORTE_OK;

@@ -1,4 +1,4 @@
-// Relatório do convênio (reunião Daniel 31/10, item 28): a profissional PF que recebe direto do convênio importa o demonstrativo de pagamento
+// Relatório do convênio (reunião o contador consultor 31/10, item 28): a profissional PF que recebe direto do convênio importa o demonstrativo de pagamento
 // da operadora (planilha) e vê, por convênio e mês, o atendido × pago × glosa, com o IR e o INSS retidos.
 // Convênio é pessoa jurídica: não sai recibo do Receita Saúde (o recibo pede o CPF de quem paga, manual Receita Saúde, pergunta 12) e não entra
 // no Carnê-Leão; vai na declaração em "Rendimentos tributáveis recebidos de pessoa jurídica", com o CNPJ do convênio e o IR retido.

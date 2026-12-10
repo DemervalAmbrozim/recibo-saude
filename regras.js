@@ -6,17 +6,17 @@ const P10=[['00002','Aluguel do local de atendimento'],['00003','Condomínio do 
   ['00011','Material de limpeza do local de atendimento'],['00012','Material de escritório'],['00013','Funcionário: salário, INSS e FGTS'],['00010','ISS'],
   ['00005','Cópias e autenticações'],['00006','Emolumentos pagos a terceiros']].map(([c,n])=>['P10.01.'+c,n]);
 const INSS='P20.01.00001';
-// Internet é conta própria no app (Daniel 09/11: telefone e internet são despesas separadas), mas o plano da Receita tem uma conta só (00014): no arquivo sai como 00014
+// Internet é conta própria no app (o contador consultor 09/11: telefone e internet são despesas separadas), mas o plano da Receita tem uma conta só (00014): no arquivo sai como 00014
 const codRec=c=>c==='P10.01.00015'?'P10.01.00014':c;
 // Endereço do app (ensaio 29/10, obs. 34 e 48: domínio da marca, sem o nome pessoal). GitHub Pages pelo arquivo CNAME (30/10).
 const SITE='https://ladoaladosaude.com.br';
 const CONTAS=[...P10,[INSS,'Seu INSS (carnê ou GPS)']];
-const IMOVEL=['00001','00002','00003','00007','00008','00009'].map(c=>'P10.01.'+c); // contas que dependem do local (00014 telefone e internet fora: Daniel 09/11, uso misto sem como separar = 100% profissional)
+const IMOVEL=['00001','00002','00003','00007','00008','00009'].map(c=>'P10.01.'+c); // contas que dependem do local (00014 telefone e internet fora: O contador consultor 09/11, uso misto sem como separar = 100% profissional)
 const nomeCod=c=>(CONTAS.find(x=>x[0]===c)||[c,c])[1];
-// Amarração ao plano de contas da ITG 1000 (reunião Daniel 31/10, item 30): o plano referencial da Receita é genérico,
+// Amarração ao plano de contas da ITG 1000 (reunião o contador consultor 31/10, item 30): o plano referencial da Receita é genérico,
 // o contador amarra cada despesa ao plano dele. Base: plano simplificado da ITG 1000 (Resolução CFC 1.418/2012, Anexo):
 // 3.1.1.03 Venda de Serviços; 3.2.2.01 Despesas Administrativas; 3.2.2.03 Outras Despesas Gerais. A ITG é modelo-base:
-// a subconta final segue a estrutura que o Daniel usa (pergunta 25 enviada em 31/10); até lá, esta é a sugestão.
+// a subconta final segue a estrutura que o contador consultor usa (pergunta 25 enviada em 31/10); até lá, esta é a sugestão.
 const ITG={'00002':['3.2.2.01.001','Aluguel'],'00003':['3.2.2.01.002','Condomínio'],'00001':['3.2.2.01.003','Água'],'00007':['3.2.2.01.004','Energia elétrica'],
   '00014':['3.2.2.01.005','Telefone'],'00015':['3.2.2.01.013','Internet'],'00008':['3.2.2.01.006','Gás'],'00011':['3.2.2.01.007','Material de limpeza'],'00012':['3.2.2.01.008','Material de escritório'],
   '00005':['3.2.2.01.009','Cópias e autenticações'],'00006':['3.2.2.01.010','Emolumentos'],'00004':['3.2.2.01.011','Anuidade do conselho'],
@@ -116,7 +116,7 @@ function reformaRitmo(ats,ano,meses){if(meses<1)return null;const rec=soma(ats.f
 // Só sugere conversar com o contador quando a economia passa de R$ 300 por mês.
 const SM=1621, TETO=8475.55, CONTADOR=400; // salário mínimo e teto do INSS 2026 (Decreto 12.797/2025, Portaria MPS/MF 13/2026)
 const A3=[[180e3,.06,0],[360e3,.112,9360],[720e3,.135,17640],[1.8e6,.16,35640],[3.6e6,.21,125640],[4.8e6,.33,648000]]; // Anexo III, LC 155/2016, conferido no Planalto em 28/10
-// INSS da PF: padrão = plano simplificado, 11% do salário mínimo (Daniel, 09/11/2026); p20=true usa 20% da receita (do mínimo ao teto), com aposentadoria por tempo de contribuição.
+// INSS da PF: padrão = plano simplificado, 11% do salário mínimo (o contador consultor, 09/11/2026); p20=true usa 20% da receita (do mínimo ao teto), com aposentadoria por tempo de contribuição.
 function cnpjAviso(ats,ds,mes,p20){
   const [a,m]=mes.split('-').map(Number), ms=[1,2,3].map(k=>dISO(new Date(a,m-1-k,1)).slice(0,7));
   const rs=ms.map(k=>({rec:soma(ats.filter(x=>x.data.startsWith(k))),lc:soma(ds.filter(x=>x.data.startsWith(k)&&x.codigo!==INSS))}));
@@ -137,7 +137,7 @@ function cnpjAviso(ats,ds,mes,p20){
 // DAS e INSS do pró-labore vencem no dia 20 do mês seguinte (LC 123, art. 21, III); dia sem expediente: confirmar com o contador.
 const SERVICO={'231':['4.08','Fisioterapia','040802','123019200'],'230':['4.08','Fonoaudiologia','040803','123019900'],'232':['4.08','Terapia ocupacional','040801','123019900'],'255':['4.16','Psicologia','041601','123019800'],
   '225':['4.01','Medicina','040101','123012200'],'226':['4.12','Odontologia','041201','123012300']}; // [item da LC 116/2003, nome, cTribNac e NBS 2.0 do Emissor Nacional (mesmos de ferramentas/nfse.py, Anexos I e B); o contador confere] // item da lista da LC 116/2003 para a nota fiscal
-// hist (reunião Daniel 31/10, item 47): receita e folha mês a mês vindas do sistema da contabilidade; vale mais que o lançado no app.
+// hist (reunião o contador consultor 31/10, item 47): receita e folha mês a mês vindas do sistema da contabilidade; vale mais que o lançado no app.
 // Com a folha, calcula o Fator R de verdade (folha 12 meses ÷ RBT12) e o pró-labore deste mês que mantém 28% (Anexo III).
 function empresaMes(ats,mes,desde,hist){const pagos=ats.filter(x=>x.pago!==false&&x.data>=desde),H={};(hist||[]).forEach(x=>{H[x.mes]=x});
   const rec=k=>H[k]&&H[k].receita!=null?+H[k].receita:soma(pagos.filter(x=>x.data.startsWith(k)));
@@ -178,7 +178,7 @@ function foraDesp(ds,fixas,cod,valor){const m=mediana(ds.filter(x=>x.codigo===co
   if(m&&(valor>m*4||valor<m/4))return {media:m,acima:valor>m};
   return !m&&D_MIN[cod]&&valor<D_MIN[cod]?{baixo:true}:!m&&valor>=10000?{alto:'desp'}:null}
 
-// Conferência antes de importar o lote no Carnê-Leão Web (Daniel, 09/11/2026: o cancelamento só vale em 10 dias).
+// Conferência antes de importar o lote no Carnê-Leão Web (o contador consultor, 09/11/2026: o cancelamento só vale em 10 dias).
 // Confere o que a Receita recusa ou o que dá recibo errado: nome e CPF do beneficiário, CPF do pagador, valor, data do pagamento e forma (cartão = 1 recibo por parcela).
 // r = {nome, cpf, cpfPagador, valor, data, formas:[...]}; mes = 'aaaa-mm' do fechamento; hoje = 'aaaa-mm-dd'. Devolve {ok, avisos:[], erros:[]}.
 function confereRecibo(r,mes,hoje){

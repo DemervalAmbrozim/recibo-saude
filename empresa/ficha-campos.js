@@ -1,4 +1,4 @@
-// Cadastro da empresa e Parâmetros (01/12/2026, Demerval e Daniel). Campos tirados do estudo das telas do Domínio
+// Cadastro da empresa e Parâmetros (01/12/2026, Demerval e o contador consultor). Campos tirados do estudo das telas do Domínio
 // (projeto/folha-completa/comparacao/dominio-controle.md). Formato: "Rótulo~tipo" separados por "|".
 // Tipos: s = sim/não, d = data, m = mês, t = texto longo, p = percentual, {a;b} = lista.
 (function(){

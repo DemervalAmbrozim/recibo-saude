@@ -1,4 +1,4 @@
-// Faltas por dia com DSR e feriado (29/11/2026, pedido do contador Daniel na reunião). Regras confirmadas por ele: a semana vai de segunda a domingo;
+// Faltas por dia com DSR e feriado (29/11/2026, pedido do contador o contador consultor na reunião). Regras confirmadas por ele: a semana vai de segunda a domingo;
 // com falta injustificada perde-se o descanso (DSR) daquela semana e também o feriado dela (Lei 605/1949, art. 6º); falta justificada é outra rubrica
 // e não desconta; divisor 30 (salário ÷ 30 por dia). Datas em AAAA-MM-DD, sem fuso.
 function ftData(s){if(!/^\d{4}-\d{2}-\d{2}$/.test(s||''))return null;const d=new Date(s+'T00:00:00Z');return isNaN(d)||d.toISOString().slice(0,10)!==s?null:d}

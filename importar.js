@@ -133,7 +133,7 @@ function impExtrato(txt){txt=String(txt||'');const out=[];
     const vs=c.map((x,i)=>i!==iD&&/\d/.test(x)&&!/[a-z]{3}/i.test(x.replace(/r\$/i,''))?impReal(x):null).filter(x=>x!==null&&x!==0);if(!vs.length)continue;
     out.push({data:impDia(c[iD]),valor:vs[0],desc:c.filter((x,i)=>i!==iD&&/[a-zà-ú]{3}/i.test(x)).join(' ')})}
   return out}
-// Extrato em planilha com molde (reunião Daniel 31/10, item 29: a mesma "qual coluna é o quê" da clínica).
+// Extrato em planilha com molde (reunião o contador consultor 31/10, item 29: a mesma "qual coluna é o quê" da clínica).
 // Banco que separa Crédito e Débito, ou põe Saldo e Nº do documento ao lado do valor, confunde o palpite: ela confirma as colunas uma vez
 // e o molde fica guardado no aparelho pelo cabeçalho; nos meses seguintes é só escolher o arquivo.
 const IMP_EXT_CAMPOS=[['data','Data'],['desc','Descrição / histórico'],['valor','Valor (com sinal)'],['credito','Crédito (entrada)'],['debito','Débito (saída)'],['tipo','Coluna C/D (crédito ou débito)']];

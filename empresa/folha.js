@@ -35,7 +35,7 @@ function anosSemTabela(anoAtual){const mx=Math.max(...Object.keys(TABELAS_FOLHA)
 function tabelaFolha(ano){const t=TABELAS_FOLHA[ano];if(!t)throw new Error('Tabela da folha de '+ano+' ainda não cadastrada: aguarde a Portaria oficial e cadastre com cadastraTabelaFolha('+ano+', {...}) antes de calcular');return t}
 
 // Modo do arredondamento do INSS (21/11/2026): 'total' = soma as faixas e arredonda no fim; 'truncado' = trunca cada faixa em centavos (como o eSocial S-5001, leitura de 17/11).
-// O Daniel decide na 1ª folha-sombra; trocar aqui (ou na tela da folha em lote) vale para folha, férias, 13º e rescisão. Padrão: 'total' (não muda nenhum número já conferido).
+// O contador consultor decide na 1ª folha-sombra; trocar aqui (ou na tela da folha em lote) vale para folha, férias, 13º e rescisão. Padrão: 'total' (não muda nenhum número já conferido).
 let MODO_INSS='total';
 function definirModoINSS(m){if(m!=='total'&&m!=='truncado')throw new Error("modo do INSS deve ser 'total' ou 'truncado'");MODO_INSS=m;return MODO_INSS}
 function modoINSS(){return MODO_INSS}

@@ -144,7 +144,7 @@ document.addEventListener('click',async e=>{
     if(falhou(await sb.from('pacientes').update({ativo:false}).eq('id',t.dpac),'excluir o paciente'))return;
     S.pac=S.pac.filter(p=>p.id!==t.dpac);render();}
   if(t.ppac){const p=S.pac.find(x=>x.id===t.ppac);
-    // Daniel 09/11: primeiro quem paga (nome e CPF), depois o paciente; valor combinado serve de conferência no fechamento
+    // o contador consultor 09/11: primeiro quem paga (nome e CPF), depois o paciente; valor combinado serve de conferência no fechamento
     const cp=prompt(`CPF de quem paga as sessões de ${p.nome} (deixe vazio se o próprio paciente paga):`,p.cpf_pagador?fmtCpf(p.cpf_pagador):'');if(cp===null)return;
     const pag=so(cp);let nome=null;
     if(pag){if(!cpfOk(pag)){avisa('CPF de quem paga inválido.',true);return}
@@ -233,7 +233,7 @@ async function fechaLote(tipo,mes,ids){
 }
 
 // ---------- Fechamento: o cálculo do Carnê-Leão está em regras.js ----------
-// Regime de caixa (pontos do Daniel, 23/10): só o que já foi pago entra no recibo e no Carnê-Leão
+// Regime de caixa (pontos do contador consultor, 23/10): só o que já foi pago entra no recibo e no Carnê-Leão
 const pagos=()=>S.at.filter(a=>a.pago!==false);
 function recibos(mes){
   const pend=pagos().filter(a=>a.data.startsWith(mes)&&!a.lote_id).sort((a,b)=>a.data.localeCompare(b.data));
@@ -247,7 +247,7 @@ function recibos(mes){
 }
 const MESES=['janeiro','fevereiro','marco','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
 // Sessões de meses diferentes (recebidas depois, obs. 9): "nos dias 28 e 30 de Setembro e 02 de Outubro de 2026"
-// Composição no campo de observação (reunião Daniel 31/10, item 2): pacote = quantas sessões e o valor de cada;
+// Composição no campo de observação (reunião o contador consultor 31/10, item 2): pacote = quantas sessões e o valor de cada;
 // várias sessões pagas juntas = o dia e o valor de cada uma. A Receita aceita até 255 caracteres.
 function compRecibo(itens){if(!itens||!itens.length)return '';const k=itens.find(x=>x.pac);
   if(k)return ` Pacote de ${k.pac.sessoes} sessoes, ${brl(k.v/k.pac.sessoes).replace(/\u00a0/g,' ')} cada.`;
@@ -266,7 +266,7 @@ function fech(){
   $('f-total').textContent=brl(tot);
   const ap=apura(pagos(),S.desp,mes), cl=ap.cl;
   const [aa,mm]=mes.split('-').map(Number), venc=ultimoDiaUtil(aa,mm), dv=ap.darf;
-  // Analítico (reunião Daniel 31/10, item 36): cada valor abre os lançamentos que o formam
+  // Analítico (reunião o contador consultor 31/10, item 36): cada valor abre os lançamentos que o formam
   const dm=S.desp.filter(d=>d.data.startsWith(mes)),ln=d=>[`${dBR(d.data)} · ${esc(nomeCod(d.codigo))}`,brl(d.valor)];
   const ANALIT={'Recebido no mês':pagos().filter(a=>a.data.startsWith(mes)).sort((x,y)=>x.data<y.data?-1:1).map(a=>[`${dBR(a.data)} · ${esc((pacDe(a.paciente_id)||{}).nome||'')} · ${esc(a.forma||'')}`,brl(a.valor)]),
     'Livro-caixa lançado no mês':dm.filter(d=>d.codigo!==INSS).map(ln),'INSS pago no mês':dm.filter(d=>d.codigo===INSS).map(ln),
@@ -305,7 +305,7 @@ function fech(){
   $('f-csv').value=falta||cf.some(x=>!x.c.ok)?'':csvNeutro(linhas.join('\r\n'));
   envioTela(mes);loteTela(mes);notasTela(mes);
 }
-// Envio do recibo ao paciente (ponto 3 do Daniel): por enquanto abre o WhatsApp ou o e-mail com o texto pronto
+// Envio do recibo ao paciente (ponto 3 do contador consultor): por enquanto abre o WhatsApp ou o e-mail com o texto pronto
 function msgPaciente(p,mes,valor){const [aa,mm]=mes.split('-').map(Number);
   return `Olá, ${p.nome.split(' ')[0]}! Segue o recibo de ${MESES[mm-1].replace('marco','março')}/${aa}, no valor de ${brl(valor)}, emitido no Receita Saúde. `
     +`Ele também aparece no app Receita Saúde (gov.br) e já vai para a sua declaração de IR. ${S.prof.nome}`}
@@ -360,7 +360,7 @@ function loteTela(mes){const ls=S.lotes.filter(l=>l.tipo==='recibos'&&l.mes===me
     <span class="pill ${l.confirmado_em?'':'pend'}">${l.confirmado_em?'confirmado pela Receita em '+new Date(l.confirmado_em).toLocaleDateString('pt-BR'):'arquivo gerado, falta confirmar'}</span></div>`).join('')
     :'<div class="sub">Nenhum arquivo gerado neste mês.</div>';}
 const numerosRecibo=t=>[...new Set(String(t).match(/\b\d{3}\.\d{3}\.\d{2}\.\d{5}\b/g)||[])];
-// Conferência automática do retorno (reunião Daniel 31/10, item 37): compara o que subiu com a lista da Receita, recibo a recibo,
+// Conferência automática do retorno (reunião o contador consultor 31/10, item 37): compara o que subiu com a lista da Receita, recibo a recibo,
 // quando a lista traz o valor (e o CPF) de cada um. O que não voltou volta sozinho para "falta recibo" e sai no próximo arquivo;
 // só vai ao contador o que o sistema não resolve (recibo que voltou e não foi enviado, ou lista sem valor que não bate).
 function retornoReceita(txt,l){const ls=String(txt).split(/\r?\n/).map(x=>({n:(x.match(/\b\d{3}\.\d{3}\.\d{2}\.\d{5}\b/)||[])[0],v:(x.replace(/\b\d{3}\.\d{3}\.\d{2}\.\d{5}\b/g,'').match(/(\d{1,3}(?:\.\d{3})*,\d{2})(?!\d)/)||[])[1],
@@ -587,7 +587,7 @@ document.addEventListener('click',async e=>{const b=e.target,d=b.dataset||{},id=
   if(!item&&!d.piEnviar)return;b.disabled=true;
   try{if(d.piEnviar)await piEnviar(d.piEnviar);else if(d.piEmitir)await piEmitir(item);else await piRecusar(item)}finally{b.disabled=false}});
 $('adm-ped-filtro').onchange=pedTela;if($('adm-ped-tipo'))$('adm-ped-tipo').onchange=pedTela;
-// Biblioteca do zap (reunião Daniel 31/10, itens 18-19, supabase/028): a resposta aprovada aqui passa a valer no zap para todas.
+// Biblioteca do zap (reunião o contador consultor 31/10, itens 18-19, supabase/028): a resposta aprovada aqui passa a valer no zap para todas.
 // Pergunta nova ("Biblioteca nova") é preparada com a fonte; uma pessoa aprova. Nada vai à cliente só com a IA.
 const bibForm=x=>/Biblioteca nova/.test(x.obs)&&!['feito','desistiu'].includes(x.situacao)?`<details style="margin-top:6px"><summary class="meta">Responder e guardar na biblioteca</summary>
   <input data-bib-p="${x.id}" placeholder="Pergunta, sem nome de paciente" value="${esc((x.obs.match(/\] (.*)$/m)||[])[1]||'').replace(/\d{3,}/g,'…')}">
@@ -678,9 +678,9 @@ async function linkTela(){
 $('b-link').onclick=async()=>{const r=await sb.rpc('gerar_link',{prof:S.prof.id});
   if(falhou(r,'gerar o link'))return;$('lk-url').value=urlLink(r.data);avisa('Link novo gerado. O anterior parou de funcionar.');};
 $('b-link-copiar').onclick=()=>$('lk-url').value&&copia($('lk-url').value,$('lk-url'));
-// Reunião Daniel 31/10 (item 40): link de acesso (pessoal) separado do link de indicação (para divulgar)
+// Reunião o contador consultor 31/10 (item 40): link de acesso (pessoal) separado do link de indicação (para divulgar)
 const indTelaP=()=>{$('ind-url').value=S.prof&&S.prof.codigo_indicacao?`${SITE}/venda.html?ind=${S.prof.codigo_indicacao}`:''};
-// Acesso master (reunião Daniel 31/10, item 43, supabase/032): só o administrador com o 2º fator dele
+// Acesso master (reunião o contador consultor 31/10, item 43, supabase/032): só o administrador com o 2º fator dele
 $('b-master').onclick=async()=>{const em=$('ms-email').value.trim().toLowerCase();if(!mailOk(em)){avisa('E-mail inválido.',true);return}
   if(!confirm(`Zerar o 2º fator de ${em}? Confirme antes que é a própria pessoa.`))return;
   const r=await sb.rpc('admin_zerar_fator',{p_email:em});

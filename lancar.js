@@ -217,7 +217,7 @@ $('b-cj-quero').onclick=async()=>{$('b-cj-quero').disabled=true;
   const r=await sb.rpc('link_pedido',{tok:TOK,p_tipo:'cnpj',p_media:CJ?Math.round(CJ.R):null,p_economia:CJ?CJ.eco:null,p_origem:'app'});
   $('b-cj-quero').disabled=false;if(r.error){avisa('Não consegui mandar o pedido. Tente de novo ou fale com a Lado a Lado Saúde.',true);return}
   if(EX)EX.pedido_cnpj='novo';cnpjTela($('i-mes').value);avisa('Pedido enviado. A Lado a Lado Saúde chama você no WhatsApp.')};
-// Desbloqueio sem pessoa (reunião Daniel 31/10, item 42, supabase/032): só com a conta logada pelo e-mail (código de 6 números)
+// Desbloqueio sem pessoa (reunião o contador consultor 31/10, item 42, supabase/032): só com a conta logada pelo e-mail (código de 6 números)
 $('b-meu-link').onclick=async()=>{if(!confirm('Gerar link novo? Os aparelhos e o PIN antigos param de funcionar.'))return;
   const r=await sb.rpc('meu_link_novo');if(r.error){avisa('Não consegui. Saia e entre de novo com o e-mail.',true);return}
   const u=new URL('lancar.html#'+r.data,location.href).href;$('meu-link').innerHTML=`Link novo: <a href="${esc(u)}">abrir e criar o PIN</a>. Salve no seu WhatsApp; não repasse.`;avisa('Link novo gerado.')};
@@ -269,7 +269,7 @@ $('b-lgpd-excluir').onclick=async()=>{const b=$('b-lgpd-excluir');
   const r=await sb.rpc('link_pedir_exclusao',{tok:TOK,p_motivo:$('lgpd-motivo').value});delete b.dataset.ok;b.textContent='Pedir a exclusão da minha conta';
   if(r.error){$('lgpd-st').textContent=/em andamento/.test(r.error.message)?'Você já tem um pedido de exclusão em andamento.':'Não consegui registrar agora. Escreva *suporte* no WhatsApp.';return}
   $('lgpd-st').textContent='Pedido registrado. A equipe responde até '+new Date(r.data.prazo_ate).toLocaleDateString('pt-BR')+'. '+r.data.aviso};
-$('pf-recpac').onchange=async e=>{const r=await sb.rpc('link_recibo_paciente',{tok:TOK,p_ok:e.target.checked});  // reunião Daniel 31/10, item 50
+$('pf-recpac').onchange=async e=>{const r=await sb.rpc('link_recibo_paciente',{tok:TOK,p_ok:e.target.checked});  // reunião o contador consultor 31/10, item 50
   if(r.error){e.target.checked=!e.target.checked;avisa('Não consegui salvar.',true);return}EX.recibo_paciente=e.target.checked;
   avisa(e.target.checked?'Autorizado: o recibo vai direto ao paciente. Cadastre o WhatsApp de cada um na ficha.':'Desligado: os recibos voltam a vir só para você.')};
 $('pf-inss20').checked=guardaLocal.get('rs_inss20')==='1';$('pf-inss20').onchange=e=>{guardaLocal.set('rs_inss20',e.target.checked?'1':'0');if(D)cnpjTela($('i-mes').value)};
@@ -533,7 +533,7 @@ function telaIni(){telaDarf();
   $('b-zap').hidden=!pend.length;
   telaConc();
 }
-// Conciliação (reunião Daniel 31/10, itens 23-25, supabase/029): recebido sem comprovação = "pendente de recebimento".
+// Conciliação (reunião o contador consultor 31/10, itens 23-25, supabase/029): recebido sem comprovação = "pendente de recebimento".
 // Só sinaliza (não bloqueia): mostra quantos, quanto, por local, e se está aumentando; ela marca como recebeu.
 const CONC_FORMAS=[['pix','Pix'],['cartao','Cartão'],['dinheiro','Dinheiro'],['outro','Outra conta']];
 function telaConc(){const h=hojeISO(),ini=new Date(h+'T12:00');ini.setDate(ini.getDate()-120);const de=dISO(ini),mes=h.slice(0,7),ant=dISO(new Date(+h.slice(0,4),+h.slice(5,7)-2,15)).slice(0,7);
@@ -567,7 +567,7 @@ function telaLan(){
   $('feitos').innerHTML=D.atendimentos.slice(0,30).map(x=>`<div class="item"><div><b>${esc(x.paciente)}</b><div class="meta">${dBR(x.data)} · ${brl(x.valor)}${x.local_id&&localDe(x.local_id)?' · '+esc(localDe(x.local_id).nome):''}</div></div>
     <div style="text-align:right"><span class="pill ${x.emitido||x.em_pedido?'':'pend'}">${x.fila?'⏳ aguardando internet':x.emitido?'recibo emitido':x.em_pedido?'recibo pedido':x.pago===false?'a receber':'aguardando'}</span>${x.emitido||x.fila?'':`<div style="margin-top:6px"><button class="small" data-del="${x.id}" type="button">Apagar</button></div>`}</div></div>`).join('')||'<div class="sub">Nenhum atendimento ainda.</div>';
 }
-// WhatsApp e e-mail do paciente, para a Lado a Lado Saúde mandar o recibo (ponto 3 do Daniel)
+// WhatsApp e e-mail do paciente, para a Lado a Lado Saúde mandar o recibo (ponto 3 do contador consultor)
 function contatoTela(){const v=$('pac').value,p=D.pacientes.find(x=>x.id===v);
   $('novo').hidden=v!=='novo';$('contato').hidden=!v;
   $('n-tel').value=p&&p.telefone?fmtTel(p.telefone):'';$('n-tel2').value=p&&p.telefone2?fmtTel(p.telefone2):'';$('n-email').value=p&&p.email||'';}
@@ -951,7 +951,7 @@ function exMostra(mv,molde){const o=$('ex-res');
     +bl('Lançado como Pix ou transferência e não está no extrato (outra conta?)',k.semExtrato.map(x=>li(x,`${esc(x.paciente)} · ${brl(x.valor)}`)))
     +(k.receber.length+k.semLanc.length+k.despFalta.length+k.semExtrato.length?'':'<div class="sub">Tudo bate. 👏</div>')
     +(molde?'<button type="button" class="small" id="b-ex-mudar">Mudar as colunas da planilha</button>':'');}
-// Contas fixas no Drive dela (reunião Daniel 31/10, item 31a, supabase/030)
+// Contas fixas no Drive dela (reunião o contador consultor 31/10, item 31a, supabase/030)
 $('b-drive').onclick=async()=>{const u=$('drive-url').value.trim();if(u&&!/^https:\/\/drive\.google\.com\/[A-Za-z0-9/_?=&.-]+$/.test(u)){avisa('Cole o link da pasta do Google Drive (começa com https://drive.google.com/).',true);return}
   const r=await sb.rpc('link_drive',{tok:TOK,p_url:u||null});if(r.error){avisa('Não consegui salvar o link.',true);return}avisa(u?'Link salvo: a Lado a Lado Saúde confere a pasta todo mês.':'Link retirado.')};
 $('ex-res').addEventListener('click',e=>{if(e.target.id==='b-ex-mudar'){let m={};try{m=JSON.parse(localStorage.getItem(impExtChave(EX_TAB.cab)))||{}}catch(_){}exColunas(m,true)}
@@ -960,7 +960,7 @@ $('ex-res').addEventListener('click',e=>{if(e.target.id==='b-ex-mudar'){let m={}
 $('ex-res').onclick=async e=>{const b=e.target.closest('[data-exr]');if(!b)return;b.disabled=true;
   const r=await sb.rpc('link_receber',{tok:TOK,p_atendimento:b.dataset.exr,p_valor:+b.dataset.exv,p_data:b.dataset.exd});
   if(r.error){b.disabled=false;avisa('Não consegui registrar o pagamento.',true);return}b.textContent='Recebido ✓';avisa('Pagamento registrado na data do extrato.');await carrega()};
-// Convênio que paga direto a ela (reunião Daniel 31/10, item 28; supabase/034, app/convenio.js). Sem a função no banco, o cartão fica escondido.
+// Convênio que paga direto a ela (reunião o contador consultor 31/10, item 28; supabase/034, app/convenio.js). Sem a função no banco, o cartão fica escondido.
 let CV={convenios:[],lancs:[]},CV_TAB=null,CV_IMP=null;
 async function cvCarrega(){const r=await sb.rpc('link_convenios',{tok:TOK});if(r.error||!r.data){$('cv-card').hidden=true;return}$('cv-card').hidden=false;CV=r.data;cvTela()}
 const cvAtual=()=>CV.convenios.find(c=>c.id===$('cv-sel').value)||null;
@@ -1030,7 +1030,7 @@ function empTela(){const tem=!!(EX&&EX.cnpj);$('i-emp').hidden=!tem;
   nfStatus();
   if(!$('emp-mes').value)$('emp-mes').value=new Date().toLocaleDateString('sv').slice(0,7);
   const e=empresaMes(D.atendimentos||[],$('emp-mes').value,EX.cnpj_desde,EX.empresa_hist||[]),it=([a,b])=>`<div class="item"><div>${a}</div><div class="num">${b}</div></div>`;
-  // Reunião Daniel 31/10 (item 49): "ninguém entende nada disso": em cima só o que ela paga e recebe; o resto em "Ver mais"
+  // Reunião o contador consultor 31/10 (item 49): "ninguém entende nada disso": em cima só o que ela paga e recebe; o resto em "Ver mais"
   const P=e&&e.Pfr!=null?e.Pfr:e&&e.P;
   $('emp-num').innerHTML=!e?'<div class="sub">Esse mês é de antes da abertura do CNPJ.</div>':[
     [`Imposto da empresa (DAS), vence ${dBR(e.venc)}`,brl(e.das)],[`Seu pró-labore${e.Pfr!=null?' (o que mantém o Fator R)':''}`,brl(P)],[`INSS do pró-labore, vence ${dBR(e.venc)}`,brl(e.inss)]].map(it).join('');

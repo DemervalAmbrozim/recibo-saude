@@ -551,7 +551,7 @@
   function guarda(){try{localStorage.setItem('vx-param',JSON.stringify(CFG))}catch(e){}}
   function telaParam(){
     var X=F(),cat=CATALOGO_PARAMETROS,chaves=Object.keys(cat); // const global de folha-extras.js: não é propriedade de window, mas é visível por nome
-    var h='<p class="sub">Cada mudança entra como uma <b>nova vigência</b>: o que valia antes continua no histórico. Rascunho guardado só neste aparelho; a gravação por empresa vem depois da validação do Daniel.</p>'
+    var h='<p class="sub">Cada mudança entra como uma <b>nova vigência</b>: o que valia antes continua no histórico. Rascunho guardado só neste aparelho; a gravação por empresa vem depois da validação do contador consultor.</p>'
      +'<div class="grid"><label>Parâmetro<select id="pa-k">'+chaves.map(function(k){return '<option value="'+k+'">'+ESC(cat[k].titulo)+'</option>'}).join('')+'</select></label>'
      +'<label>Novo valor<input id="pa-v" inputmode="decimal"></label><label>Vale a partir de<input id="pa-d" type="date" value="2027-01-01"></label><label>Motivo (obrigatório)<input id="pa-m" placeholder="ex.: nova convenção coletiva"></label></div>'
      +'<p id="pa-ex" class="sub"></p><p><button class="p" id="pa-add" type="button">Registrar nova vigência</button></p><div id="pa-msg"></div>'

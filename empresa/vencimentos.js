@@ -18,7 +18,7 @@ const PADRAO=[
 // Prazos legais com data fixa (não mensais). Fonte única do alerta mostrado na tela e no calendário (contab.js) e espelhado em projeto/prazos-legais.json.
 const PRAZOS_FIXOS=[
  {id:'ibs_cbs_cancelar_opcao',data:'2026-12-20',critico:true,titulo:'ÚLTIMO DIA para CANCELAR a opção de IBS/CBS no regime regular (semestre de jan/2027): irretratável, de 03/11 a 20/12/2026',
-  fonte:'SQL 118 do projeto; conferir a norma com o Daniel e decidir por cliente e pelo CNPJ da Lado a Lado antes desta data'}];
+  fonte:'SQL 118 do projeto; conferir a norma com o contador consultor e decidir por cliente e pelo CNPJ da Lado a Lado antes desta data'}];
 const iso=d=>d.toISOString().slice(0,10),soma=(d,n)=>new Date(d.getTime()+n*864e5);
 function pascoa(a){const g=a%19,c=Math.floor(a/100),h=(c-Math.floor(c/4)-Math.floor((8*c+13)/25)+19*g+15)%30,i=h-Math.floor(h/28)*(1-Math.floor(29/(h+1))*Math.floor((21-g)/11)),j=(a+Math.floor(a/4)+i+2-c+Math.floor(c/4))%7,l=i-j,m=3+Math.floor((l+40)/44),d=l+28-31*Math.floor(m/4);return new Date(Date.UTC(a,m-1,d))}
 // Mesmo conjunto de regras.js (feriados): nacionais, 31/12 (sem expediente bancário), Carnaval (seg e ter), Sexta-feira Santa e Corpus Christi (pontos facultativos com os bancos fechados). O teste testes/vencimentos.test.js confere que os dois não divergem.

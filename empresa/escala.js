@@ -1,5 +1,5 @@
 // ESCALA DO ESCRITÓRIO (21/11/2026): quanto tempo do contador cada rotina mensal consome e quanto o sistema já faz sozinho.
-// IMPORTANTE: as HORAS por tarefa e o PERCENTUAL automático são PREMISSAS de partida (estimativa do Hexa), marcadas como tal na tela: o Daniel troca pelos
+// IMPORTANTE: as HORAS por tarefa e o PERCENTUAL automático são PREMISSAS de partida (estimativa do Hexa), marcadas como tal na tela: o contador consultor troca pelos
 // números do escritório dele. O estado ("funciona", "ensaio") é o real, conferido nos testes. Automatizar não elimina a conferência: ela entra como tarefa própria.
 const TAREFAS_ESCRITORIO=[
  {id:'documentos',nome:'Receber e cobrar extrato e notas da cliente',horas:0.5,auto:0.8,como:'Cobrança automática pelo WhatsApp no dia 5 (com OK em lote); extrato importado em CSV ou OFX.',estado:'pronto; o envio depende do modelo da Meta'},
