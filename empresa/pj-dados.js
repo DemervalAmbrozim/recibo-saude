@@ -63,6 +63,12 @@ const ERROS_PJ_EXTRA={
  'nota tomada ja registrada':'Essa nota tomada já está registrada.',
  'nota tomada nao se altera nem se apaga':'Nota tomada não se altera nem se apaga: estorne o lançamento.',
  'so o contador gera tarefas':'Só o contador gera tarefas.',
+ 'competencia futura':'A competência não pode ser um mês futuro.','envio deste mes ja registrado':'O envio deste mês já foi registrado.','evento invalido':'Evento inválido.',
+ 'a data nao pode ser futura':'A data não pode ser futura.','cliente cancelado: nao ha novos eventos':'Cliente cancelado: não há novos eventos.','cliente ja esta em pausa':'O cliente já está em pausa.',
+ 'informe a data':'Informe a data.','informe a referencia do contrato (documento, data ou numero)':'Informe a referência do contrato (documento, data ou número).','informe o motivo (10 letras ou mais)':'Informe o motivo, com 10 letras ou mais.',
+ 'o ciclo do cliente so acrescenta: registre um novo evento com observacao':'O ciclo do cliente só acrescenta registros: não se altera nem se apaga. Registre um novo evento com observação.',
+ 'so a operacao ou o contador registra o ciclo do cliente':'Só a operação ou o contador registra o ciclo do cliente.','so se retoma um cliente em pausa':'Só se retoma um cliente que está em pausa.',
+ 'distribuicao de lucros so pela funcao de distribuicao (exige ata, conta bancaria e confere lucro disponivel e limite por socio)':'Lucro só se distribui pela tela de distribuição de lucros (exige ata, conta bancária e confere o lucro disponível e o limite por sócio). Lançamento livre nessa conta não é aceito.',
  'so o contador atualiza tarefas':'Só o contador atualiza tarefas.',
  'so o contador conclui tarefa':'Só o contador conclui tarefa.',
  'tarefa nao encontrada ou ja encerrada':'Tarefa não encontrada ou já encerrada.',
@@ -591,6 +597,10 @@ function criaDados(sb){
     async rbt12Historico(emp,mes){const r=ck(await sb.rpc('pj_rbt12_historico',{emp,p_mes:primeiroDia(mes)}));return Array.isArray(r)?r[0]||null:r},
     async defisDados(emp,ano){return ck(await sb.rpc('pj_defis_dados',{emp,p_ano:+ano}))||[]},
     async buscarUsuario(email){return ck(await sb.rpc('pj_buscar_usuario',{p_email:email}))},
+    async cicloRegistrar(emp,evento,data,competencia,obs){return ck(await sb.rpc('pj_ciclo_registrar',{emp,p_evento:evento,p_data:data,p_competencia:competencia?primeiroDia(competencia):null,p_observacao:obs||null}))},   // 182: ciclo do cliente
+    async cicloPainel(mes){return ck(await sb.rpc('pj_ciclo_painel',{p_mes:mes?primeiroDia(mes):null}))||[]},
+    async cicloEventos(emp){return ck(await sb.from('pj_ciclo_cliente').select('id,evento,competencia,data,observacao,user_id,em').eq('empresa_id',emp).order('id',{ascending:false}).limit(100))||[]},
+    async garantirTarefasMes(){return ck(await sb.rpc('pj_garantir_tarefas_mes'))},   // 181: gera o mês corrente ao abrir a tela de Tarefas
     async gerarTarefas(emp,mes){return ck(await sb.rpc('pj_gerar_tarefas',{emp,p_mes:primeiroDia(mes)}))},
     async atualizarTarefas(emp,mes){return ck(await sb.rpc('pj_atualizar_tarefas',{emp,p_mes:primeiroDia(mes)}))},
     async concluirTarefa(emp,id,dispensar,motivo){return ck(await sb.rpc('pj_concluir_tarefa',{emp,p_id:id,p_dispensar:!!dispensar,p_motivo:motivo||null}))},

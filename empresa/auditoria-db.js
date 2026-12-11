@@ -39,7 +39,7 @@ const traduzErroAuditoria=(e,ctx,geral)=>{const s=String((e&&e.message)||e||'');
 const ROTULOS={empresa_cadastrada:'Empresa cadastrada',passo_concluido:'Passo concluído',folha_aprovada:'Folha aprovada',lancamento_estornado:'Lançamento estornado',
  documento_cancelado:'Nota cancelada',nota_registrada:'Nota registrada',conciliacao:'Conciliação feita',conciliacao_desfeita:'Conciliação desfeita',periodo_fechado:'Mês fechado no livro',
  transferencia_pareada:'Transferência entre contas pareada',contador_designado:'Contador designado',permissao_concedida:'Permissão concedida',permissao_revogada:'Permissão retirada',
- permissao_migrada_130:'Permissões gravadas (migração de segurança)',auditor_designado:'Auditor designado',auditor_revogado:'Auditor retirado',documento_descartado:'Documento descartado',
+ cadastro_alterado:'Cadastro da empresa alterado',permissao_migrada_130:'Permissões gravadas (migração de segurança)',auditor_designado:'Auditor designado',auditor_revogado:'Auditor retirado',documento_descartado:'Documento descartado',
  relatorio_conciliacao_fechado:'Relatório de conciliação fechado',retencao_auditoria_definida:'Retenção da auditoria definida',autonoma_ativada:'Conta de autônoma ativada'};
 const rotuloEvento=a=>ROTULOS[a]||String(a||'').replace(/_/g,' ').replace(/^./,x=>x.toUpperCase());
 const TIPOS_DISC={conciliacao_desfeita:'Conciliação desfeita',nota_cancelada:'Nota cancelada',lancamento_estornado:'Lançamento estornado',valor_alterado:'Valor do movimento mudou',
@@ -48,6 +48,7 @@ const rotuloDiscrepancia=t=>TIPOS_DISC[t]||rotuloEvento(t);
 const CHAVES={motivo:'Motivo',valor:'Valor',user:'Pessoa',mes:'Mês',versao:'Versão',diferenca:'Diferença',pendentes:'Pendentes',meses:'Meses',numero:'Número',passo:'Passo',ate:'Até',funcao:'Função',funcoes:'Funções'};
 // Resumo curto do detalhe, em frases: "Motivo: ...; Valor: 500". Passa por cima de objetos grandes e corta em 160 letras.
 const resumoDetalhe=d=>{if(d==null)return '';if(typeof d!=='object')return String(d).slice(0,160);
+  if(d.campos&&typeof d.campos==='object'&&Object.keys(d).length===1){const q=Object.keys(d.campos).map(k=>{const m=d.campos[k]||{};const f=x=>x==null?'(vazio)':(typeof x==='object'?JSON.stringify(x):String(x));return k.replace(/_/g,' ')+': '+f(m.antes)+' → '+f(m.depois)}).join('; ');return q.length>160?q.slice(0,157)+'...':q}   // 180: cadastro_alterado
   const p=[];for(const k of Object.keys(d)){const v=d[k];if(v==null)continue;const t=typeof v==='object'?JSON.stringify(v):String(v);p.push((CHAVES[k]||k.replace(/_/g,' '))+': '+t)}
   const s=p.join('; ');return s.length>160?s.slice(0,157)+'...':s};
 const dataHoraBR=s=>{if(!s)return '';const d=new Date(s);if(isNaN(d))return String(s);

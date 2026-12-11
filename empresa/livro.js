@@ -20,7 +20,7 @@ function tabela(cols,linhas,num){return '<div class="tw"><table><thead><tr>'+col
 var SECOES=[['dia','Dia a dia',['lancar','livro','notas','pagar','extrato','conciliar','discrep','regras-extrato','recorrentes']],
  ['fecha','Fechamento',['revisao','meses','fechamento','auditor','balanco','dre','rel','lucros','bens','baixabens','virada']],
  ['fiscal','Fiscal e folha',['simples','apuracao','historico','rubricas','pessoas','folhalivro','reproc']],
- ['escr','Escritório',['clientes','tarefas','honorarios','tempo','cliente','excecoes','abertura','distrato','declopt']],
+ ['escr','Escritório',['clientes','tarefas','ciclo','honorarios','tempo','cliente','excecoes','abertura','distrato','declopt']],
  ['ctrl','Controle',['auditoria','acessos','equipepapeis','plano','rastro']]];
 function secaoDe(k){for(var i=0;i<SECOES.length;i++)if(SECOES[i][2].indexOf(k)>=0)return SECOES[i][0];return 'outros'}
 function ordemAba(k){for(var i=0;i<SECOES.length;i++){var x=SECOES[i][2].indexOf(k);if(x>=0)return i*100+x}return 9999}

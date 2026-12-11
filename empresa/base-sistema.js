@@ -45,7 +45,7 @@ const marca=(id,rot,v)=>'<label class="chk"><input type="checkbox" id="'+id+'"'+
 const tab=(cab,linhas,dir,vazio)=>'<div class="tbl"><table><thead><tr>'+cab.map((c,i)=>'<th'+(dir&&dir[i]?' class="n"':'')+'>'+esc(c)+'</th>').join('')+'</tr></thead><tbody>'+(linhas.length?linhas.map(l=>'<tr>'+l.map((x,i)=>'<td'+(dir&&dir[i]?' class="n"':'')+'>'+x+'</td>').join('')+'</tr>').join(''):'<tr><td colspan="'+cab.length+'" class="sub">'+(vazio||'Nenhum registro.')+'</td></tr>')+'</tbody></table></div>';
 const grade=h=>'<div class="grid">'+h+'</div>',linha=h=>'<div class="linha">'+h+'</div>';
 const caixa=(t,h)=>'<fieldset><legend>'+esc(t)+'</legend>'+h+'</fieldset>';
-const cab=c=>'<p class="sub">Empresa ativa: <b>'+esc(c.nome)+'</b>'+(c.cnpj?' · '+esc(c.cnpj):'')+'</p>'+(()=>{const u=usoEspaco();return u.pct>=70?aviso('O espaço deste navegador está em '+u.pct+'% do limite. Gere a cópia de segurança (Importar Arquivos › Segurança) e libere espaço antes que a gravação falhe.',u.pct>=90):''})();
+const cab=c=>'<p class="sub">Empresa ativa: <b>'+esc(c.nome)+'</b>'+(c.cnpj?' · '+esc(c.cnpj):'')+'</p><p class="sub" style="font-size:12px"><b>Ensaio:</b> treine só com dados fictícios. O que você digita fica neste navegador. Para limpar: Cópia de segurança › Apagar os dados deste aparelho.</p>'+(()=>{const u=usoEspaco();return u.pct>=70?aviso('O espaço deste navegador está em '+u.pct+'% do limite. Gere a cópia de segurança (Importar Arquivos › Segurança) e libere espaço antes que a gravação falhe.',u.pct>=90):''})();
 const v=i=>{const x=document.getElementById(i);return !x?'':x.type==='checkbox'?x.checked:x.value.trim()};
 const exige=(c,t)=>{if(!c)throw new Error(t)};
 const S={comp:hoje().slice(0,7),sel:{},edit:null,msg:'',erro:false};

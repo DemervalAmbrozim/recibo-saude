@@ -204,7 +204,22 @@ A.registra('acessos','Auditor',async function(){var c=L(),$=c.$,esc=c.esc,au=awa
 });
 
 // ===== Tarefas do mês por perfil da empresa e fila por urgência de todas as empresas
-A.registra('tarefas','Tarefas',async function(){var c=L(),$=c.$,esc=c.esc,mes=c.hoje().slice(0,7)+'-01',tf=await c.tenta(function(){return c.DB.tarefas(c.EMP,mes)},[]),fila=await c.tenta(function(){return c.DB.filaTarefas()},[]),hj=c.hoje(),
+A.registra('ciclo','Ciclo do cliente',async function(){var c=L(),$=c.$,esc=c.esc,mes=c.hoje().slice(0,7)+'-01',
+  painel=await c.tenta(function(){return c.DB.cicloPainel(mes)},[]),ev=await c.tenta(function(){return c.DB.cicloEventos(c.EMP)},[]),
+  rot={envio_mes:'Cliente enviou o mês',contrato_assinado:'Contrato assinado',pausa:'Pausa',retomada:'Retomada',cancelamento:'Cancelamento'},
+  br=function(d){return d?esc(String(d).slice(0,10).split('-').reverse().join('/')):''};
+  $('tela').innerHTML='<h2>Ciclo do cliente</h2><p class="sub">Registro que só acrescenta (não se apaga nem se altera): o cliente enviou o mês, contrato assinado, pausa, retomada e cancelamento. Substitui a planilha de controle. Não muda a situação da empresa no cadastro.</p>'
+   +'<h3>Todas as suas empresas em '+esc(mes.slice(0,7).split('-').reverse().join('/'))+'</h3>'
+   +c.tabela(['Empresa','Enviou o mês?','Contrato assinado em','Situação'],painel.map(function(x){return [esc(x.razao_social),x.enviou?('sim, em '+br(x.data_envio)):'<b style="color:var(--bad,#a00)">não</b>',x.contrato_em?br(x.contrato_em):'(sem registro)',esc(x.estado)]}))
+   +'<h3 style="margin-top:14px">Registrar para a empresa ativa</h3>'
+   +'<p><label>Evento <select id="ci-ev"><option value="envio_mes">Cliente enviou o mês</option><option value="contrato_assinado">Contrato assinado</option><option value="pausa">Pausa</option><option value="retomada">Retomada</option><option value="cancelamento">Cancelamento</option></select></label> '
+   +'<label>Data <input type="date" id="ci-data" value="'+esc(c.hoje())+'" max="'+esc(c.hoje())+'"></label> <label>Mês de competência (só para envio) <input type="month" id="ci-comp" value="'+esc(mes.slice(0,7))+'"></label></p>'
+   +'<p><label>Observação (referência do contrato, ou motivo de 10 letras ou mais para pausa e cancelamento) <input id="ci-obs" style="width:100%" maxlength="300"></label></p><p><button class="bt pri" id="ci-ok">Registrar</button></p>'
+   +'<h3 style="margin-top:14px">Histórico desta empresa</h3>'
+   +c.tabela(['Quando','Evento','Competência','Observação'],ev.map(function(x){return [br(x.data),esc(rot[x.evento]||x.evento),x.competencia?esc(String(x.competencia).slice(0,7).split('-').reverse().join('/')):'',esc(x.observacao||'')]}));
+  $('ci-ok').onclick=function(){c.ok(async function(){var e=$('ci-ev').value,comp=$('ci-comp').value;await c.DB.cicloRegistrar(c.EMP,e,$('ci-data').value,e==='envio_mes'?comp+'-01':null,$('ci-obs').value);c.aviso('Registrado.');c.desenha()})};
+});
+A.registra('tarefas','Tarefas',async function(){var c=L(),$=c.$,esc=c.esc,mes=c.hoje().slice(0,7)+'-01',gar=await c.tenta(function(){return c.DB.garantirTarefasMes?c.DB.garantirTarefasMes():0},0),tf=await c.tenta(function(){return c.DB.tarefas(c.EMP,mes)},[]),fila=await c.tenta(function(){return c.DB.filaTarefas()},[]),hj=c.hoje(),
   cor=function(s){return s==='atrasada'?'<b style="color:var(--bad,#a00)">atrasada</b>':s==='esta semana'?'<b>esta semana</b>':'no prazo'};
   $('tela').innerHTML='<h2>Tarefas</h2><p class="sub">Nascem sozinhas do perfil da empresa (folha, empregado, Fator R). Prazo legal já ajustado para dia útil e meta interna 3 dias antes (ajustada para dia útil). Dias e sentido do ajuste: [CONFERIR COM O CONTADOR].</p>'
    +'<h3>Desta empresa em '+esc(mes.slice(0,7))+'</h3><p><button class="bt pri" id="t-ger">Gerar as tarefas do mês</button> <button class="bt" id="t-atu">Conferir o que já foi feito</button></p>'

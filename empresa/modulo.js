@@ -27,7 +27,7 @@ const MODULOS={folha:{nome:'Folha',etapas:[
   escritorio:{nome:'Escritório',etapas:[
   {id:'cadastros',nome:'Cadastros',itens:[MOD('importar','Importar a carteira (planilha)','cal',['#imp']),MOD('carteira','Carteira de clientes','pai',['Carteira no banco'],true),LIV('contrato','Contrato e solicitações','cliente')]},
   {id:'movimento',nome:'Movimento do mês',itens:[MOD('prioridades','Fila de prioridades','pai',['Painel do contador']),MOD('abertura','Abertura de empresa','abre'),MOD('entrada','Entrada com CNPJ','dia'),MOD('eventos','Eventos da empresa','eve'),
-    MOD('mensagens','Mensagens e documentos','msg'),MOD('zap','Mensagens do WhatsApp','zap'),LIV('tarefas','Tarefas','tarefas')]},
+    MOD('mensagens','Mensagens e documentos','msg'),MOD('zap','Mensagens do WhatsApp','zap'),LIV('tarefas','Tarefas','tarefas'),LIV('ciclo','Ciclo do cliente','ciclo')]},
   {id:'fechamento',nome:'Fechamento',itens:[MOD('virada','Virada e baixa','vir'),LIV('distrato','Distrato','distrato')]},
   {id:'envio',nome:'Relatórios e envio',itens:[MOD('plano-ano','Plano do ano','pla'),MOD('simulacao','Simulação autônomo ou empresa','sim'),MOD('capacidade','Capacidade do escritório','pai',['#escala']),MOD('trilha','Trilha de auditoria','pai',['#audit'],true)]}]},
   fiscal:{nome:'Fiscal',etapas:[
