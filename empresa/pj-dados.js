@@ -422,7 +422,7 @@ function criaDados(sb){
     async eventos(emp){return ck(await sb.from('pj_evento').select('id,tipo,status,passos,dados,criado_em,concluido_em').eq('empresa_id',emp).order('criado_em',{ascending:false}))||[]},
     async abrirEvento(emp,tipo,dados,total){return ck(await sb.rpc('pj_abrir_evento',{emp,p_tipo:tipo,p_dados:dados||{},p_total:total}))},
     async passoEvento(evento,i,prova){return ck(await sb.rpc('pj_evento_passo',{p_evento:evento,p_i:i,p_prova:String(prova||'')}))},
-    async cancelarEvento(evento){await ck(await sb.rpc('pj_cancelar_evento',{p_evento:evento}));return true},
+    async cancelarEvento(evento,motivo){await ck(await sb.rpc('pj_cancelar_evento',{p_evento:evento,p_motivo:String(motivo||'')}));return true},
     async filaEsocial(emp){return ck(await sb.from('pj_esocial_evento').select('id,empresa_id,empregado_id,tipo,competencia,status,protocolo,recibo,erro,criado_em').eq('empresa_id',emp).order('criado_em',{ascending:false}))||[]},
     // Só entra como rascunho ou pronto; enviado e aceito vêm do retorno da transmissão (com protocolo e recibo)
     async marcarEsocialPronto(id){return ck(await sb.from('pj_esocial_evento').update({status:'pronto'}).eq('id',id).eq('status','rascunho'))},
@@ -467,7 +467,7 @@ function criaDados(sb){
     async guardarFolha(emp,empregadoId,comp,resultado,versaoRegras,status='sombra'){if(!['rascunho','sombra'].includes(status))throw new Error('status de folha inválido para salvar');
       return ck(await sb.from('pj_folha_mes').upsert({empresa_id:emp,empregado_id:empregadoId,competencia:primeiroDia(comp),resultado,versao_regras:versaoRegras,status},{onConflict:'empregado_id,competencia'}))},
     async designarContador(emp,userId){await ck(await sb.rpc('pj_designar_contador',{emp,p_user:userId}));return true},
-    async removerContador(emp,userId){await ck(await sb.rpc('pj_remover_contador',{emp,p_user:userId}));return true},
+    async removerContador(emp,userId,motivo){await ck(await sb.rpc('pj_remover_contador',{emp,p_user:userId,p_motivo:String(motivo||'')}));return true},
     async aprovarFolha(folhaId){await ck(await sb.rpc('pj_aprovar_folha',{p_folha:folhaId}));return true},
     // 055: diagnóstico fiscal e estado da baixa
     async guardarDiagnostico(emp,entrada,r){return ck(await sb.rpc('pj_guardar_diagnostico',{emp,p_entrada:entrada||{},p_nivel:r.nivel,p_recomendacao:r.recomendacao,p_horas:(r.orcamentoRegularizacao&&r.orcamentoRegularizacao.horasEstimadas)||0,p_resultado:{achados:r.achados,mensagem:r.mensagem,totalDasAtrasado:r.totalDasAtrasado}}))},
