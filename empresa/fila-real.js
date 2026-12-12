@@ -13,10 +13,10 @@ function filaReal(d,hoje){hoje=dia(hoje);const out=[],emp=new Map((d.empresas||[
     if(k<0)add(e,'tarefa',100,'ATRASADA há '+(-k)+' dia(s): '+t.titulo+' (prazo '+lim+')',lim);else if(k<=1)add(e,'tarefa',95,t.titulo+' vence '+(k===0?'hoje':'amanhã')+' ('+lim+')',lim);
     else if(k<=3)add(e,'tarefa',90,t.titulo+' vence em '+k+' dia(s) ('+lim+')',lim);else if(k<=7)add(e,'tarefa',60,t.titulo+' vence em '+k+' dia(s) ('+lim+')',lim)}
   const ciclo=new Map((d.ciclo||[]).map(c=>[c.empresa_id,c])),q5=quintoUtil(hoje);
-  for(const e of d.empresas||[]){if(e.situacao==='ativa'){const c=ciclo.get(e.id);
+  for(const e of d.empresas||[]){if(e.situacao==='ativa'||e.situacao==='teste'){const c=ciclo.get(e.id);   // D-05 (Demerval, 12/12): cliente em teste é cliente normal; só a cobrança espera o fim do teste
       if(!c||!c.contrato_em)add(e,'contrato',80,'Contrato sem registro de assinatura: nada pode ser transmitido à Receita');
       if(c&&!c.enviou&&hoje>q5)add(e,'envio',60,'Cliente não enviou o extrato e as notas do mês (prazo: '+q5+')',q5)}
-    if(e.situacao==='teste'&&e.teste_ate&&dia(e.teste_ate)<hoje)add(e,'teste',70,'Teste venceu em '+dia(e.teste_ate)+': ativar ou cancelar (pelo seletor de situação)',dia(e.teste_ate))}
+    if(e.situacao==='teste'&&e.teste_ate&&dia(e.teste_ate)<hoje)add(e,'teste',70,'Teste grátis venceu em '+dia(e.teste_ate)+': a cobrança começa agora. Ativar (pelo seletor de situação) ou cancelar',dia(e.teste_ate))}
   for(const x of d.excecoes||[]){const e=emp.get(x.empresa_id);if(!e||e.situacao==='pausa'||e.situacao==='cancelada')continue;
     if(+x.bloqueios>0)add(e,'fechamento',85,x.bloqueios+' bloqueio(s) para fechar o mês conferido');
     if(+x.extrato_pendente>0)add(e,'conciliacao',40+Math.min(+x.extrato_pendente,10),x.extrato_pendente+' lançamento(s) do extrato sem classificação')}
