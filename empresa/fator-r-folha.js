@@ -17,7 +17,12 @@ function comparaFatorR(o){
   if(meses<12)aviso+=(aviso?' ':'')+'A folha paga existe em '+meses+' dos 12 meses; os demais podem estar só no histórico.';
   return {ok:true,temFolhaPaga:true,folhaPaga:paga/100,folhaHistorico:hist/100,diferenca:dif/100,divergente:div,fatorHistorico:fh,fatorPaga:fp,anexoHistorico:ah,anexoPaga:ap,mudaAnexo:ah!==ap,mesesComFolha:meses,aviso};
 }
-const api={comparaFatorR};
+// S-24: RBT12 com menos de 12 meses de dado só vale com a confirmação de que o contador conferiu (empresa nova proporcionaliza; histórico faltando subestima o DAS).
+function avaliaMesesRbt(o){o=o||{};const m=o.mesesComDado,e=o.mesesEsperados>0?+o.mesesEsperados:12;
+  if(m===null||m===undefined||isNaN(+m))return {conhecido:false,bloqueia:false,aviso:'RBT12 informado à mão: confira com o contador que cobre os 12 meses.'};
+  if(+m>=e)return {conhecido:true,bloqueia:false,aviso:''};
+  return {conhecido:true,bloqueia:true,faltam:e-m,aviso:'O RBT12 tem dado de só '+m+' de '+e+' meses: faltam '+(e-m)+'. Sem os 12 meses o DAS pode sair menor que o real (ou a empresa é nova e o contador proporcionaliza). Para gravar, marque que o contador conferiu.'};}
+const api={comparaFatorR,avaliaMesesRbt};
 if(typeof module!=='undefined')module.exports=api;
 if(typeof window!=='undefined')Object.assign(window,api);
 })(typeof window!=='undefined'?window:globalThis);
