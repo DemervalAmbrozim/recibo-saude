@@ -116,6 +116,7 @@ const ERROS_PJ_EXTRA={
  'cadastro incompleto: defina o regime tributario e a atividade principal (CNAE) da empresa antes de registrar nota':'Cadastro incompleto: defina o regime tributário e a atividade principal (CNAE) da empresa antes de registrar nota.',
  'data muito a frente para lancamento digitado (mais de % dias): lance na data certa quando ela chegar':'A data está muito à frente para um lançamento digitado (mais de 31 dias). Lance na data certa, quando ela chegar.',
  'data muito antiga para lancamento digitado (mais de % meses): para historico use a importacao, ou reabra e justifique':'A data é muito antiga para um lançamento digitado (mais de 24 meses). Para histórico use a importação; para corrigir mês passado, reabra o mês com motivo.',
+ 'a retencao nao pode ser igual ou maior que o valor da nota':'A retenção não pode ser igual ou maior que o valor da nota: confira os valores retidos.',
  'so o contador importa historico':'Só o contador importa histórico.',
  'informe de 1 a 24 meses de historico':'Informe de 1 a 24 meses de histórico.',
  'so o admin ou o dono busca usuario':'Só o administrador ou o dono busca usuário.',
