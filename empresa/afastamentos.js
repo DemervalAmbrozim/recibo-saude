@@ -1,5 +1,5 @@
 // Folha própria, fase F6 (17/11/2026): AFASTAMENTOS E SST (faltas, atestado, doença, maternidade, paternidade, estabilidade, CAT, exames ocupacionais, PGR/PCMSO).
-// Para empresa de saúde no Simples com até 3 empregados CLT. Fonte × estado de cada regra: projeto/afastamentos-f6-fontes-2026-11-17.md.
+// Para empresa de saúde no Simples com empregados CLT (sem limite de quantidade desde a migração 117). Fonte × estado de cada regra: projeto/afastamentos-f6-fontes-2026-11-17.md.
 // ESTIMATIVA: o contador confere. Convenção: texto de lei que foi LIDO no Planalto/gov.br nesta fase vem sem marca; o que não foi lido no texto oficial vem "conferir".
 // Não faz diagnóstico, não decide perícia, não promete resultado: calcula prazos e valores e levanta alertas em português simples.
 // Cada função devolve { ok, erros[] , ... }: ok=false quando a entrada é inválida (data inexistente, fim antes do início, salário <= 0).

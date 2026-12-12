@@ -6,15 +6,21 @@ const ativoNaComp=(r,comp)=>{const ini=String(r.admissao||'0000').slice(0,7),fim
 // Lê empresas, empregados e folhas já gravadas do mês. Devolve {carteira, folhas:{empregadoId:{id,status,resultado}}, empresaDe:{clienteId:empresaId}}
 async function carregarCarteiraReal(DB,comp){
   const emps=(await DB.empresas()).filter(e=>e.situacao!=='cancelada'&&e.situacao!=='baixada');
-  const carteira=[],folhas={},empresaDe={};
+  const carteira=[],folhas={},empresaDe={},foraDoLote=[];
   for(const e of emps){
     const lista=(await DB.empregadosFolha(e.id)).filter(r=>ativoNaComp(r,comp));
+    // S-37: a folha em lote só guarda empregado (pj_folha_mes exige empregado). Pró-labore de sócio NÃO entra: a tela precisa dizer, nunca calar.
+    let comProLabore=[];try{if(DB.socios)comProLabore=(await DB.socios(e.id)).filter(x=>+x.prolabore>0)}catch(_x){console.warn('sócios não lidos para o aviso de pró-labore:',_x&&_x.message)}
+    if(comProLabore.length)foraDoLote.push({id:e.id,nome:e.razao_social||'Empresa sem nome',socios:comProLabore.map(x=>x.nome),soProLabore:!lista.length&&!(+e.num_empregados>0)});
     if(!lista.length&&!(+e.num_empregados>0))continue;   // empresa sem empregados não entra na fila
     // afastamentos: se a tabela ainda não existe ou falha, a folha segue sem avisos (não derruba o lote)
     let afast;try{const ev=DB.afastamentos?await DB.afastamentos(e.id):[];if(ev.length){afast={};for(const x of ev)(afast[x.empregado_id]=afast[x.empregado_id]||[]).push({tipo:x.tipo,inicio:x.inicio,fim:x.fim||x.inicio,acidenteTrabalho:!!x.acidente_trabalho,nascimento:x.nascimento||undefined})}}catch(_){afast=undefined}
     carteira.push({id:e.id,nome:e.razao_social||'Empresa sem nome',anterior:lista.map(empParaFolha),afastamentos:afast});empresaDe[e.id]=e.id;
     for(const f of await DB.folhasDoMes(e.id,comp))folhas[f.empregado_id]={id:f.id,status:f.status,resultado:f.resultado}}
-  return {carteira,folhas,empresaDe}}
+  return {carteira,folhas,empresaDe,foraDoLote}}
+// Texto de tela para o que o lote não cobre (pró-labore). Vazio quando não há nada a dizer.
+function avisoForaDoLote(lista){if(!lista||!lista.length)return '';const so=lista.filter(x=>x.soProLabore),mist=lista.filter(x=>!x.soProLabore);
+  return 'A folha em lote NÃO cobre pró-labore de sócio. '+(so.length?'Só com pró-labore (fora da fila): '+so.map(x=>x.nome).join(', ')+'. ':'')+(mist.length?'Com empregados e pró-labore (o pró-labore fica de fora): '+mist.map(x=>x.nome).join(', ')+'. ':'')+'Calcule e aprove o pró-labore à parte, pela folha da empresa.'}
 // Aprovações vindas do banco: um cliente conta como aprovado se TODAS as folhas dos empregados estão 'aprovada' ou 'paga' e os números gravados batem com os calculados agora
 function aprovacoesDoBanco(lote,folhas){
   const ap={};
@@ -44,4 +50,4 @@ async function aprovarClienteNoBanco(DB,cliente,folhas){
     if(f.status==='aprovada'||f.status==='paga'){r.aprovadas++;continue}
     try{await DB.aprovarFolha(f.id);r.aprovadas++}catch(e){r.falhas.push({empregado:i.nome,motivo:motivoAprovacao(e)})}}
   return r}
-if(typeof module!=='undefined')module.exports={motivoAprovacao,carregarCarteiraReal,aprovacoesDoBanco,gravarSombras,aprovarClienteNoBanco,empParaFolha,ativoNaComp};
+if(typeof module!=='undefined')module.exports={avisoForaDoLote,motivoAprovacao,carregarCarteiraReal,aprovacoesDoBanco,gravarSombras,aprovarClienteNoBanco,empParaFolha,ativoNaComp};

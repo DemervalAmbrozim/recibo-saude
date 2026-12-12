@@ -21,14 +21,14 @@ const MODULOS={folha:{nome:'Folha',etapas:[
   contabil:{nome:'Contábil',etapas:[
   {id:'cadastros',nome:'Cadastros',itens:[LIV('plano','Plano de contas','plano'),LIV('bens','Bens e antecipadas','bens'),LIV('abertura','Balanço de abertura','abertura')]},
   {id:'movimento',nome:'Movimento do mês',itens:[MOD('conciliacao','Conciliação (exemplo)','conc'),LIV('lancar','Lançar','lancar'),LIV('extrato','Extrato do banco','extrato'),LIV('conciliar','Conciliar','conciliar'),LIV('pagar','Contas a pagar','pagar')]},
-  {id:'fechamento',nome:'Fechamento',itens:[LIV('conferir','Conferir o livro','auditor'),LIV('excecoes','Por exceção','excecoes'),LIV('meses','Fechar os meses','meses'),LIV('virada-ano','Virada de ano','virada'),LIV('reprocesso','Reprocesso e pessoas','reproc')]},
+  {id:'fechamento',nome:'Fechamento',itens:[LIV('conferir','Conferir o livro','auditor'),LIV('excecoes','Por exceção','excecoes'),LIV('meses','Fechar os meses','meses'),LIV('virada-ano','Virada de ano (novo exercício)','virada'),LIV('reprocesso','Reprocesso e pessoas','reproc')]},
   {id:'envio',nome:'Relatórios e envio',itens:[MOD('resumo','Resumo do mês','res'),MOD('lucros-prolabore','Lucros e pró-labore','luc'),MOD('exportar','Exportar para outro sistema','cal',['#exp']),
     LIV('livro','Livro','livro'),LIV('relatorios','Balanço e resultado','rel'),LIV('lucros-ano','Lucros e ano','lucros'),LIV('rastro','Rastro','rastro'),LIV('auditor-acesso','Acesso do auditor','acessos')]}]},
   escritorio:{nome:'Escritório',etapas:[
   {id:'cadastros',nome:'Cadastros',itens:[MOD('importar','Importar a carteira (planilha)','cal',['#imp']),MOD('carteira','Carteira de clientes','pai',['Carteira no banco'],true),LIV('contrato','Contrato e solicitações','cliente')]},
   {id:'movimento',nome:'Movimento do mês',itens:[MOD('prioridades','Fila de prioridades','pai',['Painel do contador']),MOD('abertura','Abertura de empresa','abre'),MOD('entrada','Entrada com CNPJ','dia'),MOD('eventos','Eventos da empresa','eve'),
     MOD('mensagens','Mensagens e documentos','msg'),MOD('zap','Mensagens do WhatsApp','zap'),LIV('tarefas','Tarefas','tarefas'),LIV('ciclo','Ciclo do cliente','ciclo')]},
-  {id:'fechamento',nome:'Fechamento',itens:[MOD('virada','Virada e baixa','vir'),LIV('distrato','Distrato','distrato')]},
+  {id:'fechamento',nome:'Fechamento',itens:[MOD('virada','Autônomo vira empresa · Baixa da empresa','vir'),LIV('distrato','Distrato','distrato')]},
   {id:'envio',nome:'Relatórios e envio',itens:[MOD('plano-ano','Plano do ano','pla'),MOD('simulacao','Simulação autônomo ou empresa','sim'),MOD('capacidade','Capacidade do escritório','pai',['#escala']),MOD('trilha','Trilha de auditoria','pai',['#audit'],true)]}]},
   fiscal:{nome:'Fiscal',etapas:[
   {id:'cadastros',nome:'Cadastros',itens:[MOD('cnae','CNAE e tributação','cna'),CAD('parceiros','Clientes, fornecedores e produtos')]},

@@ -1,4 +1,4 @@
-// Contabilidade PJ da saúde (protótipo, 17/11/2026): cálculos do onboarding, do Simples (Anexo III/V pelo Fator R), da folha de até 3 empregados,
+// Contabilidade PJ da saúde (protótipo, 17/11/2026): cálculos do onboarding, do Simples (Anexo III/V pelo Fator R), da folha de empregados (sem limite desde a 117),
 // do calendário fiscal, da abertura do CNPJ e dos alertas ao contador. Depende de regras.js (carneLeao, A3, SM, TETO, ultimoDiaUtil, dISO).
 // ESTIMATIVAS para a profissional se organizar; quem apura, assina e transmite é o contador responsável (CRC). Nada aqui é promessa de economia.
 // Fontes lidas: LC 123/2006 art. 3º, 18 §5º-B XVI/XIX/XX/XXI e §5º-M (Anexo III; abaixo de 28% de folha, Anexo V), art. 26 §2º; CGSN art. 6º §5º I (opção

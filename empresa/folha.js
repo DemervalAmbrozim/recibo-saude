@@ -1,4 +1,4 @@
-// Folha de pagamento própria, fase 1 (17/11/2026): folha mensal de até 3 empregados CLT em empresa do Simples. Plano: projeto/folha-propria-plano-2026-11-17.md.
+// Folha de pagamento própria, fase 1 (17/11/2026): folha mensal de empregados CLT em empresa do Simples (o limite de 3 empregados foi removido na migração 117, 29/11/2026). Plano: projeto/folha-propria-plano-2026-11-17.md.
 // Depende de regras.js (carneLeao: tabela mensal do IR com desconto simplificado e redução da Lei 15.270). ESTIMATIVA até a conferência do contador responsável (folha sombra).
 // Fora do escopo desta fase: férias e 13º (F2), rescisão (F3), eventos do eSocial (F4), afastamentos e SST (F6), pensão alimentícia, consignado, insalubridade.
 

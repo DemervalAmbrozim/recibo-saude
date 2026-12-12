@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-7zWRQFPbvbmDJapObKS2jNNFqiIulGu8CxNNwy//bQA=' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://yfcogdqahsmaynyggqnk.supabase.co; connect-src 'self' https://yfcogdqahsmaynyggqnk.supabase.co wss://yfcogdqahsmaynyggqnk.supabase.co; font-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-C3hsISvip9iLn7w56v76xpAPOy1O3+JNT2MAunTG9i8=' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://yfcogdqahsmaynyggqnk.supabase.co; connect-src 'self' https://yfcogdqahsmaynyggqnk.supabase.co wss://yfcogdqahsmaynyggqnk.supabase.co; font-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>Módulos do contador, Minha empresa</title>
@@ -416,10 +416,10 @@ function loteUI(){var cart=LT.real?LT.cart:LT_EX,comp=ltComp();
   else if(c.status==='com erro')acao='<span class="mini">'+c.folha.itens.filter(function(i){return !i.pronto}).map(function(i){return esc(i.motivo)}).join('; ')+'</span>';
   return '<tr><td>'+esc(c.nome)+'</td><td>'+c.status+'</td><td>'+(c.folha.completa?B(c.liquido):'-')+'</td><td>'+(c.folha.completa?B(c.fgts):'-')+'</td><td>'+acao+((c.avisos||[]).length?'<div class="mini">'+c.avisos.map(function(a){return (a.nivel==='critico'?'🚨 ':'• ')+esc(a.texto)}).join('<br>')+'</div>':'')+'</td></tr>'}).join('')+'</table>';
  var cb=cobrancaPendentes(lo);$('lt-cob').innerHTML=cb.length?'<p class="mini"><b>Texto para cobrar quem falta</b> (o envio pelo zap depende do modelo aprovado):</p>'+cb.map(function(x){return '<pre class="mini" style="white-space:pre-wrap">'+esc(x.texto)+'</pre>'}).join(''):''}
-async function ltRecarrega(){var R=await carregarCarteiraReal(window.__bdDB,$('lt-comp').value);LT.cart=R.carteira;LT.folhas=R.folhas;
+async function ltRecarrega(){var R=await carregarCarteiraReal(window.__bdDB,$('lt-comp').value);LT.cart=R.carteira;LT.folhas=R.folhas;LT.fora=R.foraDoLote;
  var tmp=loteFolha({carteira:R.carteira.map(function(c){return Object.assign({},c,{variaveis:LT.vars[c.id]||{}})}),comp:$('lt-comp').value,ano:+$('lt-comp').value.slice(0,4)});LT.ap=aprovacoesDoBanco(tmp,R.folhas);}
 $('lt-real').addEventListener('click',async function(){if(!window.__bdDB){$('lt-msg').textContent='Entre com o e-mail do contador para carregar os clientes reais.';return}
- try{LT.real=true;LT.vars={};await ltRecarrega();$('lt-modo').textContent='Modo real: '+LT.cart.length+' cliente(s) com empregados.';$('lt-grava').hidden=false;$('lt-msg').textContent='';loteUI();afUI()}catch(x){LT.real=false;$('lt-msg').textContent='Não consegui carregar: '+x.message}});
+ try{LT.real=true;LT.vars={};await ltRecarrega();$('lt-modo').textContent='Modo real: '+LT.cart.length+' cliente(s) com empregados. '+avisoForaDoLote(LT.fora);$('lt-grava').hidden=false;$('lt-msg').textContent='';loteUI();afUI()}catch(x){LT.real=false;$('lt-msg').textContent='Não consegui carregar: '+x.message}});
 $('lt-comp').addEventListener('change',async function(){if(LT.real){try{LT.vars={};await ltRecarrega();loteUI()}catch(x){$('lt-msg').textContent=x.message}}});
 $('lt-grava').addEventListener('click',async function(){try{var g=await gravarSombras(window.__bdDB,LT.lo,LT.folhas,'folha.js');await ltRecarrega();loteUI();$('lt-msg').textContent='Gravadas '+g.gravadas+' (iguais ignoradas: '+g.ignoradas+')'+(g.falhas.length?'; falhas: '+g.falhas.map(function(f){return f.empregado+': '+f.motivo}).join('; '):'')}catch(x){$('lt-msg').textContent=x.message}});
 $('lt-out').addEventListener('click',async function(e){var t=e.target,a=t.getAttribute('data-ap'),sa=t.getAttribute('data-sa'),rg=t.getAttribute('data-reg');
