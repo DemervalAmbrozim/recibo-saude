@@ -27,7 +27,9 @@ function avaliaDistribuicao({valor,distribuidoAno=0,receitaAno,irpjCsllAno=0,luc
   return {limite:L.limite,regra:L.regra,presumido:L.presumido,contabil:L.contabil,isento:Math.round(isento*100)/100,tributavel,totalAno:Math.round(total*100)/100,permitido:!(lucroDisponivel!=null&&valor>lucroDisponivel+0.005),avisos}}
 
 // Pró-labore deste mês que mantém o Fator R em 28% olhando os 12 meses terminados nele (os 11 anteriores + este). Nunca abaixo de 1 salário mínimo.
-function proLaboreParaFatorR({receita11,folha11,receitaMes,folhaOutrasMes=0,salarioMinimo=1621,alvo=0.28}){
+function proLaboreParaFatorR({receita11,folha11,receitaMes,folhaOutrasMes=0,salarioMinimo,alvo=0.28}){
+  // S-51 (11/12/2026): sem valor padrão. O salário mínimo muda todo ano (decreto); usar um número antigo em silêncio daria um pró-labore abaixo do piso.
+  if(!(+salarioMinimo>0))throw new Error('informe o salário mínimo do ano (vem da tabela da folha do ano; sem valor oficial não se calcula)');
   const rbt=receita11+receitaMes,precisa=alvo*rbt-folha11-folhaOutrasMes,p=Math.max(salarioMinimo,Math.round(precisa*100)/100);
   const folha12=folha11+folhaOutrasMes+p,fr=rbt>0?folha12/rbt:0;
   return {proLabore:p,fatorR:Math.round(fr*10000)/10000,anexo:fr>=alvo-1e-9?'III':'V',noMinimo:precisa<=salarioMinimo}}

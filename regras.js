@@ -114,6 +114,7 @@ function reformaRitmo(ats,ano,meses){if(meses<1)return null;const rec=soma(ats.f
 // ao teto) + Carnê-Leão. CNPJ: Simples Anexo III com pró-labore de 28% (Fator R, LC 123 art. 18 §§ 5º-J, 5º-M e 24), INSS de 11%
 // e IR do pró-labore, mais o contador. Fica de fora o ISS (a PF paga à parte; no Simples vem no DAS), então a conta favorece a PF.
 // Só sugere conversar com o contador quando a economia passa de R$ 300 por mês.
+const ANO_TABELA=2026; // S-51: ano a que valem SM e TETO abaixo; os resultados que usam SM/TETO levam `anoTabela` e, em outro ano, `avisoAnoTabela` (atualizar no dia do decreto, junto com folha.js)
 const SM=1621, TETO=8475.55, CONTADOR=400; // salário mínimo e teto do INSS 2026 (Decreto 12.797/2025, Portaria MPS/MF 13/2026)
 const A3=[[180e3,.06,0],[360e3,.112,9360],[720e3,.135,17640],[1.8e6,.16,35640],[3.6e6,.21,125640],[4.8e6,.33,648000]]; // Anexo III, LC 155/2016, conferido no Planalto em 28/10
 // INSS da PF: padrão = plano simplificado, 11% do salário mínimo (o contador consultor, 09/11/2026); p20=true usa 20% da receita (do mínimo ao teto), com aposentadoria por tempo de contribuição.
@@ -126,7 +127,7 @@ function cnpjAviso(ats,ds,mes,p20){
   const P=Math.max(SM,.28*R), ip=.11*Math.min(P,TETO), rbt=12*R, [,al,pd]=A3.find(f=>rbt<=f[0])||A3[A3.length-1];
   const cnpj=(rbt*al-pd)/rbt*R+ip+carneLeao(P,ip).devido+CONTADOR, eco=Math.round(pf-cnpj);
   const B=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
-  return {R,pf,cnpj,eco,mostra:eco>=300,
+  return {R,pf,cnpj,eco,mostra:eco>=300,anoTabela:ANO_TABELA,avisoAnoTabela:a!==ANO_TABELA?'Valores do salário mínimo e do teto de '+ANO_TABELA+': ainda não atualizados para '+a+'.':null,
     txt:`Pela média de ${B(R)} por mês nos últimos 3 meses, você paga cerca de ${B(pf)} de INSS e Carnê-Leão. Com um CNPJ no Simples seriam cerca de ${B(cnpj)}, já com contador: ${B(eco)} a menos por mês. O INSS considerado é o do plano simplificado (11% do salário mínimo, sem aposentadoria por tempo de contribuição); pelo plano de 20% a conta é outra. Converse com a Assessoria e o contador antes de decidir.`};
 }
 
@@ -150,7 +151,7 @@ function empresaMes(ats,mes,desde,hist){const pagos=ats.filter(x=>x.pago!==false
   const comFolha=meses.filter(x=>H[x]&&H[x].folha!=null),folha12=comFolha.reduce((t,x)=>t+ +H[x].folha,0),fr=comFolha.length&&rbt>0?folha12/(rbt*comFolha.length/12):null;
   const folha11=meses.slice(0,11).reduce((t,x)=>t+(H[x]&&H[x].folha!=null?+H[x].folha:0),0),Pfr=comFolha.length>=11?Math.max(SM,Math.round((.28*rbt-folha11)*100)/100):null;
   return {R,rbt,ef,das:Math.round(R*ef*100)/100,venc,P,inss,ir,liquido:Math.round((P-inss-ir)*100)/100,primeiroAno:ant.length<12,
-    rbtFonte:meses.some(x=>H[x]&&H[x].receita!=null)?'contador':'app',fatorR:fr===null?null:Math.round(fr*1000)/1000,anexo:fr===null?null:fr>=.28?'III':'V',Pfr};
+    anoTabela:ANO_TABELA,avisoAnoTabela:a!==ANO_TABELA?'Valores do salário mínimo e do teto de '+ANO_TABELA+': ainda não atualizados para '+a+'.':null,rbtFonte:meses.some(x=>H[x]&&H[x].receita!=null)?'contador':'app',fatorR:fr===null?null:Math.round(fr*1000)/1000,anexo:fr===null?null:fr>=.28?'III':'V',Pfr};
 }
 // Histórico do contador (item 47): cola a planilha do sistema da contabilidade: competência; receita; folha (pró-labore + salários + encargos)
 function empHist(txt){const out={};for(const l of String(txt||'').split(/\r?\n/)){const m=l.match(/\b(\d{1,2})\/(\d{4})\b|\b(\d{4})-(\d{2})\b/);if(!m)continue;

@@ -11,7 +11,7 @@ const peK=(a,n)=>`${a}-${String(n).padStart(2,'0')}`;
 const peSoma=(a,n,d)=>{let y=a,m=n+d;while(m<1){m+=12;y--}while(m>12){m-=12;y++}return {a:y,n:m}};
 const LIM_PORTE=360e3, LIM_SIMPLES=4.8e6;
 
-function planoEmpresa({hist,ano,hoje,orcRec={},salarioMinimo=1621,sazonal=true}){
+function planoEmpresa({hist,ano,hoje,orcRec={},salarioMinimo,sazonal=true}){
   ano=+ano;hoje=hoje||new Date().toISOString().slice(0,10);
   const H={};(hist||[]).filter(x=>x&&/^\d{4}-\d{2}$/.test(x.mes)&&Number.isFinite(+x.receita)&&+x.receita>=0&&Number.isFinite(+x.folha||0)).forEach(x=>{H[x.mes]={receita:+x.receita,folha:+x.folha||0}});
   const aH=+hoje.slice(0,4),mAtual=aH===ano?+hoje.slice(5,7):(aH>ano?13:0);
@@ -55,7 +55,10 @@ function planoEmpresa({hist,ano,hoje,orcRec={},salarioMinimo=1621,sazonal=true})
   // pró-labore sugerido para o próximo mês aberto (mantém Fator R em 28%)
   const nProx=Math.min(mAtual===13?12:mAtual,12),jj=(()=>{let r=0,f=0,p=peSoma(ano,nProx,-1);for(let i=0;i<11;i++){const v=val(p.a,p.n);r+=v.receita;f+=v.folha;p=peSoma(p.a,p.n,-1)}return {r,f}})();
   const vProx=val(ano,nProx);
-  const pl=typeof proLaboreParaFatorR==='function'?proLaboreParaFatorR({receita11:jj.r,folha11:jj.f,receitaMes:vProx.receita,folhaOutrasMes:0,salarioMinimo,alvo:0.28}):null;
+  // S-51: o salário mínimo vem da tabela da folha do ano (folha.js). Sem tabela do ano (ex.: 2027 antes do decreto), não sugere pró-labore: nunca usa o valor de outro ano.
+  let smAno=+salarioMinimo>0?+salarioMinimo:null,avisoSM=null;if(smAno===null){try{smAno=+tabelaFolha(ano).sm}catch(e){smAno=null}}
+  if(!(smAno>0))avisoSM='Sem o salário mínimo oficial de '+ano+' cadastrado, o pró-labore sugerido não é calculado.';
+  const pl=smAno>0&&typeof proLaboreParaFatorR==='function'?proLaboreParaFatorR({receita11:jj.r,folha11:jj.f,receitaMes:vProx.receita,folhaOutrasMes:0,salarioMinimo:smAno,alvo:0.28}):null;
   // lucro que pode retirar sem imposto no ano (estimativa; sem escrituração contábil completa vale a presunção)
   let lucro=null;if(typeof limiteIsento==='function'&&typeof irpjCsllEstimado==='function'){
     const ic=pe2(mensal.reduce((s,m)=>s+irpjCsllEstimado(m.das,m.anexo,m.rbt12),0));lucro=limiteIsento({receita:recAno,pct:PRESUNCAO.servicos,irpjCsll:ic});}
@@ -64,7 +67,7 @@ function planoEmpresa({hist,ano,hoje,orcRec={},salarioMinimo=1621,sazonal=true})
   const economiaAnexo=mensal.filter(m=>m.tipo!=='real'&&m.anexo==='V').reduce((s,m)=>s+Math.max(0,m.das-m.dasNoOutro),0);
   return {ok:true,ano,mAtual,base:{receita:baseRec,folha:baseFol,meses:ult3},usouSaz,temEstimado,mensal,eventos,recAno,folAno,dasAno,dasReal,dasProj:pe2(dasAno-dasReal),
     limites:{maxRbt,maxRbtMes:maxRbtMes&&maxRbtMes.mes,rbtFim,porte:rbtFim>LIM_PORTE?'EPP':'ME',passaPorte:passaPorte&&passaPorte.mes,passaSimples:passaSimples&&passaSimples.mes,pctSimples:rbtFim/LIM_SIMPLES},
-    proLabore:pl?{...pl,mes:peK(ano,nProx),afeta:(()=>{let x=peSoma(ano,nProx,1);if(x.a>=2027)x=peSoma(ano,nProx,2);return peK(x.a,x.n)})()}:null,lucro,orc:{temOrc,orcAno},anexoAgora:{mes:anexoAgora.mes,anexo:anexoAgora.anexo,fatorR:anexoAgora.fatorR},mesesAnexoV:mesesV,economiaAnexo:pe2(economiaAnexo)}}
+    avisoSalarioMinimo:avisoSM,proLabore:pl?{...pl,mes:peK(ano,nProx),afeta:(()=>{let x=peSoma(ano,nProx,1);if(x.a>=2027)x=peSoma(ano,nProx,2);return peK(x.a,x.n)})()}:null,lucro,orc:{temOrc,orcAno},anexoAgora:{mes:anexoAgora.mes,anexo:anexoAgora.anexo,fatorR:anexoAgora.fatorR},mesesAnexoV:mesesV,economiaAnexo:pe2(economiaAnexo)}}
 
 // Histórico mês a mês lido do LIVRO CONTÁBIL (21/11/2026): receita bruta e despesas de pessoal (pró-labore, salários, FGTS e demais encargos de folha) pela DRE de cada mês.
 // livro = criaLivro() (contabil.js). deMes/ateMes = 'AAAA-MM'. Meses sem nenhum lançamento ficam de fora (o plano os completa pela média e avisa).

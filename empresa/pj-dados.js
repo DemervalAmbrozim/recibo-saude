@@ -66,6 +66,8 @@ const ERROS_PJ_EXTRA={
  'competencia futura':'A competência não pode ser um mês futuro.','envio deste mes ja registrado':'O envio deste mês já foi registrado.','evento invalido':'Evento inválido.',
  'a data nao pode ser futura':'A data não pode ser futura.','cliente cancelado: nao ha novos eventos':'Cliente cancelado: não há novos eventos.','cliente ja esta em pausa':'O cliente já está em pausa.',
  'informe a data':'Informe a data.','informe a referencia do contrato (documento, data ou numero)':'Informe a referência do contrato (documento, data ou número).','informe o motivo (10 letras ou mais)':'Informe o motivo, com 10 letras ou mais.',
+ 'tabela invalida':'Não foi possível marcar a edição deste item: tela não reconhecida.','registro invalido':'Não foi possível marcar a edição deste item: registro não reconhecido.','sem permissao para editar nesta empresa':'Você não tem permissão para editar nesta empresa.',
+ 'o aceite so acrescenta: registre a nova versao':'O aceite dos termos só acrescenta registros: não se altera nem se apaga. Registre a nova versão.','versao do termo invalida':'Versão do termo inválida: atualize a página e tente de novo.',
  'o ciclo do cliente so acrescenta: registre um novo evento com observacao':'O ciclo do cliente só acrescenta registros: não se altera nem se apaga. Registre um novo evento com observação.',
  'so a operacao ou o contador registra o ciclo do cliente':'Só a operação ou o contador registra o ciclo do cliente.','so se retoma um cliente em pausa':'Só se retoma um cliente que está em pausa.',
  'distribuicao de lucros so pela funcao de distribuicao (exige ata, conta bancaria e confere lucro disponivel e limite por socio)':'Lucro só se distribui pela tela de distribuição de lucros (exige ata, conta bancária e confere o lucro disponível e o limite por sócio). Lançamento livre nessa conta não é aceito.',
@@ -548,7 +550,7 @@ function criaDados(sb){
       const imp=ck(await sb.from('pj_importacao_extrato').insert({empresa_id:emp,conta_bancaria_id:contaBancariaId,arquivo_hash:hash,periodo_de:ds[0],periodo_ate:ds[ds.length-1],saldo_final_informado:r.saldoFinal==null?null:din(r.saldoFinal),qtd_movimentos:r.transacoes.length}).select('id'));
       const importacaoId=Array.isArray(imp)?imp[0].id:imp&&imp.id;
       const linhas=r.transacoes.map(x=>({empresa_id:emp,data:x.data,valor:din(x.valor),descricao:String(x.descricao||'').slice(0,200)||'sem descrição',id_banco:String(x.id),status:'pendente',conta_bancaria_id:contaBancariaId,importacao_id:importacaoId}));
-      const novos=ck(await sb.from('pj_extrato_item').upsert(linhas,{onConflict:'empresa_id,id_banco,data,valor',ignoreDuplicates:true}).select('id'))||[];
+      const novos=ck(await sb.from('pj_extrato_item').upsert(linhas,{onConflict:'empresa_id,conta_bancaria_id,id_banco,data,valor',ignoreDuplicates:true}).select('id'))||[];
       return {importacaoId,total:linhas.length,novos:novos.length,repetidos:linhas.length-novos.length,saldoFinal:r.saldoFinal,avisos:r.erros||[]}},
     // ===== 075: cadastro completo da folha
     async dependentes(emp,empregado){return ck(await sb.from('pj_dependente').select('id,nome,cpf,nascimento,tipo,deduz_irrf,salario_familia').eq('empresa_id',emp).eq('empregado_id',empregado).order('nome'))||[]},
