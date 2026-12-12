@@ -69,14 +69,14 @@ async function mostra(item,n){const d=quadro.contentDocument;if(!certa(d,item.pa
     if(bt.getAttribute('aria-selected')!=='true')bt.click();
     if(!quadro.__segue){quadro.__segue=true;new d.defaultView.MutationObserver(()=>{const s=d.querySelector('#passos [aria-selected="true"]');if(!s||atual.passo==null)return;
       const alvo=TODOS.find(i=>i.passo===+s.dataset.p);if(alvo&&alvo!==atual){atual=alvo;desenha();grava()}}).observe(d.getElementById('passos'),{childList:true,subtree:true,attributes:true})}}
-  else if(item.aba){const bt=await espera(()=>d.querySelector('#abas button[data-t="'+item.aba+'"]'),5000,n);if(n!==vez)return;if(!bt)return aviso('Não consegui abrir esta tela. Recarregue a página.');bt.click();
+  else if(item.aba){const bt=await espera(()=>d.querySelector('#abas button[data-t="'+item.aba+'"]'),5000,n);if(n!==vez)return;if(!bt&&(d.documentElement.getAttribute('data-abas-ocultas')||'').split(',').indexOf(item.aba)>=0)return aviso('Seu papel não tem acesso a esta tela.');if(!bt)return aviso('Não consegui abrir esta tela. Recarregue a página.');bt.click();
     const sec=d.getElementById('t-'+item.aba);let achou=0,visivel=0;
     for(const c of sec.children){const h=c.querySelector('h2');const q=!item.cartoes||item.cartoes.some(k=>k[0]==='#'?'#'+c.id===k:(h&&h.textContent.trim().startsWith(k)));
       c.classList.toggle('q-on',q);if(q){achou++;if(!c.hidden)visivel++}}
     if(!achou)aviso('Não encontrei esta parte na tela. Avise o Hexa.');
     else if(!visivel)aviso('Esta parte aparece depois de entrar com o 2º fator e escolher a empresa.')}
   else if(item.chave){const bt=await espera(()=>d.querySelector('#abas button[data-a="'+item.chave+'"]'),6000,n);if(n!==vez)return;
-    if(bt)bt.click();else{aviso('Esta parte fica no livro da empresa. ');const l=document.createElement('a');l.href='../painel.html';l.textContent='Entre no painel com o 2º fator';$('nota').append(l,' e volte aqui.')}}
+    if(bt&&bt.hasAttribute('data-papel-oculta'))aviso('Seu papel não tem acesso a esta tela.');else if(bt)bt.click();else{aviso('Esta parte fica no livro da empresa. ');const l=document.createElement('a');l.href='../painel.html';l.textContent='Entre no painel com o 2º fator';$('nota').append(l,' e volte aqui.')}}
   quadro.style.visibility='visible';ajustaAltura(d)}
 
 function grava(){try{history.replaceState(null,'','#'+atual.id)}catch(e){console.warn('[modulo]',e)}}
