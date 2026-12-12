@@ -115,8 +115,17 @@ function tFechar(){const F=mes().fechada,res=F?F.res:calc(),t=res.totais,c=comp(
     :'<h3>Fechamento</h3><p class="sub">Depois de fechar, os lançamentos e os valores deste mês não mudam sem reabertura com motivo.</p><div class="linha">'+bt('fechar','Fechar a folha do mês','p')+bt('ir','Voltar à prévia','s',4)+'</div>')
   +((mes().reaberturas||[]).length?'<p class="sub">Reaberturas: '+mes().reaberturas.map(r=>esc(r.em+' ('+r.motivo+')')).join('; ')+'</p>':'')}
 const TELAS=[tEmpresa,tPessoas,tRubricas,tLanc,tCalc,tFechar];
+
+// S-36: com empresa conectada, a prévia é cruzada com a folha oficial (pj_folha_mes) e a diferença aparece na própria tela.
+let cruzaSeq=0;
+async function cruzaOficial(){const meu=++cruzaSeq,emp=EMP;const t=$('tela');if(!t)return;const caixa=document.createElement('div');caixa.id='cruza-oficial';caixa.className='alerta';caixa.textContent='Conferindo com a folha oficial...';t.insertBefore(caixa,t.firstChild);
+  try{const res=fechada()?mes().fechada.res:calc();if(!res||!res.ok){caixa.remove();return}
+    const d=await BANCO.oficial(emp,comp()+'-01');if(meu!==cruzaSeq||emp!==EMP){caixa.remove();return}
+    const x=window.cruzaFolhaOficial({itens:res.itens,oficiais:d.oficiais,empregados:d.empregados});caixa.className='alerta'+(x.confere?'':' crit');caixa.innerHTML='<b>Folha oficial:</b> '+esc(x.aviso)}
+  catch(e){if(meu===cruzaSeq){caixa.className='alerta crit';caixa.textContent='Não consegui conferir com a folha oficial ('+e.message+'). Não pague por esta prévia.'}}}
 function desenha(){$('passos').innerHTML=NOMES.map((n,i)=>'<button role="tab" type="button" data-p="'+i+'" aria-selected="'+(i===passo)+'">'+n+'</button>').join('');
   try{$('tela').innerHTML=TELAS[passo]()}catch(e){$('tela').innerHTML='';msg('Não consegui montar a tela: '+e.message)}status();
+  if(EMP&&BANCO&&BANCO.oficial&&(passo===4||passo===5))cruzaOficial();
   const s=$('l-func');if(s)s.onchange=()=>{guardaLanc();sel=+s.value;desenha()}}
 const CAMPOS_L=['heNormais','heDescanso','horasNoturnasRelogio','horasNoturnas','atrasoHoras','comissao','adiantamento'];
 function mudouLanc(){if(fechada()||!$('l-heNormais'))return false;const f=E.funcionarios[sel],l=(mes().lancamentos[f.id])||{};
