@@ -113,6 +113,7 @@ const ERROS_PJ_EXTRA={
  'descreva a divergencia (10 letras ou mais)':'Descreva a divergência (10 letras ou mais).',
  'entrada nao encontrada nesta empresa':'Entrada não encontrada nesta empresa.',
  'a conferencia so acrescenta: registre uma nova conferencia':'A conferência só acrescenta: registre uma nova conferência.',
+ 'cadastro incompleto: defina o regime tributario e a atividade principal (CNAE) da empresa antes de registrar nota':'Cadastro incompleto: defina o regime tributário e a atividade principal (CNAE) da empresa antes de registrar nota.',
  'so o contador importa historico':'Só o contador importa histórico.',
  'informe de 1 a 24 meses de historico':'Informe de 1 a 24 meses de histórico.',
  'so o admin ou o dono busca usuario':'Só o administrador ou o dono busca usuário.',
@@ -644,6 +645,8 @@ function criaDados(sb){
     async registrarConferencia(emp,tipo,ref,resultado,obs){return ck(await sb.rpc('pj_registrar_conferencia',{emp,p_tipo:tipo,p_ref:ref,p_resultado:resultado,p_observacao:obs?String(obs):null}))},
     async conferenciasPendentes(emp,de,ate){return ck(await sb.rpc('pj_conferencias_pendentes',{emp,p_de:de,p_ate:ate}))||[]},
     async conferenciasFeitas(emp,limite=30){return ck(await sb.from('pj_conferencia_entrada').select('id,tipo,referencia,resultado,observacao,conferido_por,conferido_em').eq('empresa_id',emp).order('id',{ascending:false}).limit(Math.min(limite||30,100)))||[]},
+    // 197: o que falta no cadastro para poder registrar nota (regime e CNAE principal)
+    async cadastroPendencias(emp){return ck(await sb.rpc('pj_cadastro_pendencias',{emp}))||[]},
     async cicloPainel(mes){return ck(await sb.rpc('pj_ciclo_painel',{p_mes:mes?primeiroDia(mes):null}))||[]},
     async cicloEventos(emp){return ck(await sb.from('pj_ciclo_cliente').select('id,evento,competencia,data,observacao,user_id,em').eq('empresa_id',emp).order('id',{ascending:false}).limit(100))||[]},
     async garantirTarefasMes(){return ck(await sb.rpc('pj_garantir_tarefas_mes'))},   // 181: gera o mês corrente ao abrir a tela de Tarefas
