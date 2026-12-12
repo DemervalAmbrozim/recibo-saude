@@ -43,6 +43,10 @@ function criaFechamentoDB(sb,opts){
     status:async(emp,mes)=>(await rpc('pj_fechamento_status',{emp,p_periodo:mesPrimeiro(mes)}))||[],
     quadro:async(emp,de,ate)=>(await rpc('pj_fechamento_quadro',{emp,p_de:mesPrimeiro(de),p_ate:mesPrimeiro(ate)}))||[],
     fechar:async(emp,mes,area,motivo)=>{await rpc('pj_fechar_area',{emp,p_periodo:mesPrimeiro(mes),p_area:area,p_motivo:motivo?String(motivo):null});return true},
+    // 195: fechar antes do fim do mês exige a confirmação de uma SEGUNDA pessoa (pedido de uma, confirmação de outra, vale 48 h e uma vez só)
+    pedirAntecipado:async(emp,mes,area,motivo)=>await rpc('pj_solicitar_fechamento_antecipado',{emp,p_periodo:mesPrimeiro(mes),p_area:area,p_motivo:String(motivo||'')}),
+    confirmarAntecipado:async pedido=>{await rpc('pj_confirmar_fechamento_antecipado',{p_pedido:pedido});return true},
+    pedidosAntecipado:async(emp,mes)=>{const r=await sb.from('pj_fechamento_antecipado').select('id,area,motivo,solicitado_por,solicitado_em,confirmado_em,usado_em').eq('empresa_id',emp).eq('periodo',mesPrimeiro(mes)).order('id',{ascending:false}).limit(20);if(r&&r.error)throw new Error(r.error.message);return r&&r.data||[]},
     reabrir:async(emp,mes,area,motivo)=>(await rpc('pj_reabrir_area',{emp,p_periodo:mesPrimeiro(mes),p_area:area,p_motivo:String(motivo||'')}))||[],
     relatorioExcecoes:async(emp,de,ate)=>(await rpc('pj_relatorio_excecoes',{emp,p_de:de,p_ate:ate}))||[],
     registrarTentativa:async(emp,t)=>!!(await rpc('pj_registrar_tentativa_recusada',{emp,p_area:t.area,p_competencia:mesPrimeiro(t.competencia),p_tabela:t.tabela,p_operacao:t.operacao})),
