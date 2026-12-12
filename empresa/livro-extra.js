@@ -21,8 +21,9 @@ A.registra('notas','Notas',async function(){var c=L(),$=c.$,esc=c.esc,R=c.R,lida
   $('n-arq').onchange=async function(){lidas=[];var fs=Array.prototype.slice.call($('n-arq').files||[]),h='';
     for(var i=0;i<fs.length;i++){var t=await fs[i].text(),r=window.NfseXml.lerNFSe(t);lidas.push(r);
       if(r.ok&&mapa[r.codigoServico])r.catalogo=mapa[r.codigoServico];
-      h+='<tr><td>'+esc(fs[i].name)+'</td><td>'+(r.ok?esc(r.nota.serie+'/'+r.nota.numero)+(r.catalogo?' <span class="sub">(anexo '+esc(r.catalogo.anexo)+' pelo cadastro)</span>':''):'—')+'</td><td>'+(r.ok?esc(r.nota.data_emissao):'')+'</td><td class="n">'+(r.ok?R(r.nota.valor_total):'')+'</td><td>'+(r.ok?BADGE(true,'lida')+(r.alertas.length?' · '+esc(r.alertas.join('; ')):''):BADGE(false,esc(r.erros.join('; '))))+'</td></tr>'}
-    $('n-prev').innerHTML=fs.length?'<div class="tw"><table><thead><tr><th>Arquivo</th><th>Nota</th><th>Emissão</th><th class="n">Valor</th><th>Situação</th></tr></thead><tbody>'+h+'</tbody></table></div>':'';
+      h+='<tr><td>'+esc(fs[i].name)+'</td><td>'+(r.ok?esc(r.nota.serie+'/'+r.nota.numero)+(r.catalogo?' <span class="sub">(anexo '+esc(r.catalogo.anexo)+' pelo cadastro)</span>':' <span class="sub" style="color:var(--bad,#a00)">(serviço SEM cadastro: vale o anexo escolhido à mão)</span>'):'—')+'</td><td>'+(r.ok?esc(r.nota.data_emissao):'')+'</td><td class="n">'+(r.ok?R(r.nota.valor_total):'')+'</td><td>'+(r.ok?BADGE(true,'lida')+(r.alertas.length?' · '+esc(r.alertas.join('; ')):''):BADGE(false,esc(r.erros.join('; '))))+'</td></tr>'}
+    var semCat=lidas.filter(function(r){return r.ok&&!r.catalogo}).length;
+    $('n-prev').innerHTML=fs.length?'<div class="tw"><table><thead><tr><th>Arquivo</th><th>Nota</th><th>Emissão</th><th class="n">Valor</th><th>Situação</th></tr></thead><tbody>'+h+'</tbody></table></div>'+(semCat?'<p class="msg" style="border-color:#b45309"><label><input type="checkbox" id="n-conf-anexo"> Confirmo o anexo do Simples escolhido acima para as '+semCat+' nota(s) cujo serviço não está cadastrado (anexo errado muda a alíquota). Cadastre o serviço em "Serviços da empresa" para a escolha ser automática.</label></p>':''):'';
     $('n-reg').disabled=!lidas.some(function(r){return r.ok})};
   var evt=null,alvo=null;
   var tom=null;
@@ -40,6 +41,7 @@ A.registra('notas','Notas',async function(){var c=L(),$=c.$,esc=c.esc,R=c.R,lida
     $('v-ok').disabled=!(r.cancela&&alvo&&alvo.status==='autorizada')};
   $('v-ok').onclick=function(){c.ok(async function(){await c.DB.cancelarNota(c.EMP,alvo.id,'Cancelamento da NFS-e por evento oficial: '+evt.motivo);c.aviso('Nota cancelada e lançamento estornado.');c.desenha()})};
   $('n-reg').onclick=function(){c.ok(async function(){var ok=0,rep=0,err=[];
+    if(lidas.some(function(r){return r.ok&&!r.catalogo})&&!($('n-conf-anexo')&&$('n-conf-anexo').checked)){c.aviso('Há nota de serviço sem cadastro: marque a confirmação do anexo escolhido, ou cadastre o serviço em "Serviços da empresa".',true);return}
     for(var i=0;i<lidas.length;i++){if(!lidas[i].ok)continue;var cat=lidas[i].catalogo,reg=window.NfseXml.paraRegistro(lidas[i],{anexo:cat?cat.anexo:$('n-anexo').value,sujeitoFatorR:cat?cat.sujeito_fator_r:$('n-fr').checked,issFixo:cat?cat.iss_fixo:false});
       try{await c.DB.registrarNota(c.EMP,reg.nota,reg.itens);ok++}catch(e){var m=window.traduzErroPj?window.traduzErroPj(e):String(e.message||e);if(/já está registrada/.test(m))rep++;else err.push(m)}}
     c.aviso(ok+' nota(s) registrada(s)'+(rep?', '+rep+' já estava(m) registrada(s)':'')+(err.length?'. Erros: '+err.join('; '):'')+'.',err.length>0);c.desenha()})};
