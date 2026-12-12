@@ -107,6 +107,12 @@ const ERROS_PJ_EXTRA={
  'pedido ja confirmado':'Esse pedido já foi confirmado.',
  'pedido vencido (mais de 48 horas): faca um novo':'Pedido vencido (mais de 48 horas): faça um novo.',
  'fechamento antes do fim do mes exige a confirmacao de uma segunda pessoa (peca com pj_solicitar_fechamento_antecipado e outra pessoa confirma)':'Fechar antes do fim do mês exige a confirmação de uma segunda pessoa: peça o fechamento antecipado e outra pessoa com a função de fechar confirma na tela "Fechamento por área".',
+ 'so a operacao ou o contador registra a conferencia':'Só a operação ou o contador registra a conferência.',
+ 'tipo de entrada invalido':'Tipo de entrada inválido.',
+ 'resultado invalido':'Resultado inválido.',
+ 'descreva a divergencia (10 letras ou mais)':'Descreva a divergência (10 letras ou mais).',
+ 'entrada nao encontrada nesta empresa':'Entrada não encontrada nesta empresa.',
+ 'a conferencia so acrescenta: registre uma nova conferencia':'A conferência só acrescenta: registre uma nova conferência.',
  'so o contador importa historico':'Só o contador importa histórico.',
  'informe de 1 a 24 meses de historico':'Informe de 1 a 24 meses de histórico.',
  'so o admin ou o dono busca usuario':'Só o administrador ou o dono busca usuário.',
@@ -634,6 +640,10 @@ function criaDados(sb){
     async nomesEquipe(emp){const l=ck(await sb.rpc('pj_equipe',{emp}))||[];return Object.fromEntries(l.map(x=>[x.user_id,x.nome]))},
     // 193: muda a situação da empresa (ativa, pausa, só leitura, cancelada) com motivo; o banco confere quem pode e quais mudanças valem
     async mudarSituacaoEmpresa(emp,nova,motivo){await ck(await sb.rpc('pj_mudar_situacao_empresa',{emp,p_nova:nova,p_motivo:String(motivo||'')}));return true},
+    // 196: conferência humana das entradas externas (extrato importado, nota, documento): quem conferiu e quando, só acrescenta
+    async registrarConferencia(emp,tipo,ref,resultado,obs){return ck(await sb.rpc('pj_registrar_conferencia',{emp,p_tipo:tipo,p_ref:ref,p_resultado:resultado,p_observacao:obs?String(obs):null}))},
+    async conferenciasPendentes(emp,de,ate){return ck(await sb.rpc('pj_conferencias_pendentes',{emp,p_de:de,p_ate:ate}))||[]},
+    async conferenciasFeitas(emp,limite=30){return ck(await sb.from('pj_conferencia_entrada').select('id,tipo,referencia,resultado,observacao,conferido_por,conferido_em').eq('empresa_id',emp).order('id',{ascending:false}).limit(Math.min(limite||30,100)))||[]},
     async cicloPainel(mes){return ck(await sb.rpc('pj_ciclo_painel',{p_mes:mes?primeiroDia(mes):null}))||[]},
     async cicloEventos(emp){return ck(await sb.from('pj_ciclo_cliente').select('id,evento,competencia,data,observacao,user_id,em').eq('empresa_id',emp).order('id',{ascending:false}).limit(100))||[]},
     async garantirTarefasMes(){return ck(await sb.rpc('pj_garantir_tarefas_mes'))},   // 181: gera o mês corrente ao abrir a tela de Tarefas

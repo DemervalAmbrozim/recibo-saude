@@ -228,6 +228,20 @@ A.registra('fila','Fila do dia',async function(){var c=L(),$=c.$,esc=c.esc,hj=c.
   $('tela').innerHTML='<h2>Fila do dia</h2><p class="sub">O que olhar primeiro nas suas empresas, ordenado por urgência (dados reais: tarefas com prazo, contrato, envio do mês, pendências do fechamento e teste vencido). Só lê e ordena: nada é alterado aqui. Empresas em pausa ou canceladas não entram. O 5º dia útil não considera feriados.</p>'
    +(f.length?c.tabela(['Prioridade','Cliente','O que','Prazo'],f.map(function(x){return ['<b'+(x.prioridade>=85?' style="color:var(--bad,#a00)"':'')+'>'+esc(x.prioridade)+'</b>',esc(x.cliente),esc(x.texto),br(x.prazo)]}),[0]):'<p class="msg">Nada urgente agora.</p>');
 });
+A.registra('conferencia','Conferência das entradas',async function(){var c=L(),$=c.$,esc=c.esc,hj=c.hoje(),de=window.__confDe||new Date(Date.parse(hj)-29*864e5).toISOString().slice(0,10),ate=hj,
+  pend=await c.tenta(function(){return c.DB.conferenciasPendentes(c.EMP,de,ate)},[]),feitas=await c.tenta(function(){return c.DB.conferenciasFeitas(c.EMP,15)},[]),
+  rot={extrato:'Extrato importado',nota:'Nota fiscal',documento:'Documento enviado'},br=function(d){return d?esc(String(d).slice(0,10).split('-').reverse().join('/')):''};
+  $('tela').innerHTML='<h2>Conferência das entradas</h2><p class="sub">Tudo que entra de fora (extrato importado, nota fiscal, documento enviado) precisa de alguém que olhou. Marque "Conferido" ou "Divergente" e o sistema guarda QUEM conferiu e QUANDO; o registro só acrescenta. Nada aqui bloqueia o fechamento: é a prova da conferência. A quantidade por mês ainda não está definida (D-28).</p>'
+   +'<div class="grid"><label>Desde<input type="date" id="cf-de" value="'+esc(de)+'" max="'+esc(hj)+'"></label><label>Observação (obrigatória se for divergente; 10 letras ou mais)<input id="cf-obs" maxlength="300"></label></div>'
+   +'<h3 style="margin-top:12px">Ainda sem conferência ('+pend.length+')</h3>'
+   +(pend.length?c.tabela(['Entrada','O que','Data','Última conferência',''],pend.map(function(x){return [esc(rot[x.tipo]||x.tipo),esc(x.descricao),br(x.data),x.ultima==='divergente'?'<b style="color:var(--bad,#a00)">divergente</b>':'nenhuma','<button class="bt pri" data-cf="conferido" data-tp="'+esc(x.tipo)+'" data-rf="'+esc(x.referencia)+'">Conferido</button> <button class="bt" data-cf="divergente" data-tp="'+esc(x.tipo)+'" data-rf="'+esc(x.referencia)+'">Divergente</button>']})):'<p class="msg">Tudo o que entrou neste período já foi conferido.</p>')
+   +'<h3 style="margin-top:14px">Últimas conferências</h3>'
+   +c.tabela(['Quando','Entrada','Resultado','Observação'],feitas.map(function(x){return [br(x.conferido_em),esc(rot[x.tipo]||x.tipo),x.resultado==='divergente'?'<b style="color:var(--bad,#a00)">divergente</b>':'conferido',esc(x.observacao||'')]}));
+  $('cf-de').onchange=function(){if($('cf-de').value){window.__confDe=$('cf-de').value;c.desenha()}};
+  Array.prototype.forEach.call($('tela').querySelectorAll?$('tela').querySelectorAll('button[data-cf]'):[],function(b){b.onclick=function(){c.ok(async function(){var res=b.getAttribute('data-cf'),ob=$('cf-obs').value;
+    if(res==='divergente'&&String(ob).trim().length<10)throw c.avisoTela('Descreva a divergência no campo "Observação" (pelo menos 10 letras).');
+    await c.DB.registrarConferencia(c.EMP,b.getAttribute('data-tp'),b.getAttribute('data-rf'),res,ob);c.aviso(res==='conferido'?'Conferência registrada.':'Divergência registrada.');c.desenha()})}});
+});
 A.registra('gestor','Painel do gestor',async function(){var c=L(),$=c.$,esc=c.esc,hj=c.hoje(),de=new Date(Date.parse(hj)-29*864e5).toISOString().slice(0,10),
   nomes=await c.tenta(function(){return c.DB.nomesEquipe(c.EMP)},{}),emps=await c.tenta(function(){return c.DB.empresas()},[]),carga=await c.tenta(function(){return c.DB.cargaPorPessoa(de,hj)},null),al=await c.tenta(function(){return c.DB.alertasGestor(5,15)},null),
   nm=function(u){return u?esc(nomes[u]||('pessoa '+String(u).slice(0,8))):'(sem pessoa)'},
