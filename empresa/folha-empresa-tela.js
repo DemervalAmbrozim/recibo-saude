@@ -121,7 +121,7 @@ let cruzaSeq=0;
 async function cruzaOficial(){const meu=++cruzaSeq,emp=EMP;const t=$('tela');if(!t)return;const caixa=document.createElement('div');caixa.id='cruza-oficial';caixa.className='alerta';caixa.textContent='Conferindo com a folha oficial...';t.insertBefore(caixa,t.firstChild);
   try{const res=fechada()?mes().fechada.res:calc();if(!res||!res.ok){caixa.remove();return}
     const d=await BANCO.oficial(emp,comp()+'-01');if(meu!==cruzaSeq||emp!==EMP){caixa.remove();return}
-    const x=window.cruzaFolhaOficial({itens:res.itens,oficiais:d.oficiais,empregados:d.empregados});caixa.className='alerta'+(x.confere?'':' crit');caixa.innerHTML='<b>Folha oficial:</b> '+esc(x.aviso)}
+    const itens=res.itens.map(i=>{const f=E.funcionarios.find(y=>y.id===i.id);return Object.assign({},i,{cpf:f&&f.cpf||''})});const x=window.cruzaFolhaOficial({itens:itens,oficiais:d.oficiais,empregados:d.empregados});caixa.className='alerta'+(x.confere?'':' crit');caixa.innerHTML='<b>Folha oficial:</b> '+esc(x.aviso)}
   catch(e){if(meu===cruzaSeq){caixa.className='alerta crit';caixa.textContent='Não consegui conferir com a folha oficial ('+e.message+'). Não pague por esta prévia.'}}}
 function desenha(){$('passos').innerHTML=NOMES.map((n,i)=>'<button role="tab" type="button" data-p="'+i+'" aria-selected="'+(i===passo)+'">'+n+'</button>').join('');
   try{$('tela').innerHTML=TELAS[passo]()}catch(e){$('tela').innerHTML='';msg('Não consegui montar a tela: '+e.message)}status();

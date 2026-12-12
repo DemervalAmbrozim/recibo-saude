@@ -11,7 +11,7 @@ async function ligar(){
   return {modo:empresas.length?'ok':'sem-empresa',empresas,usuario:sessao.user&&sessao.user.id,
     ler:async emp=>ok(await sb.from('pj_folha_estado').select('versao,estado,atualizado_por,atualizado_em').eq('empresa_id',emp).maybeSingle()),
     versao:async emp=>ok(await sb.from('pj_folha_estado').select('versao,atualizado_por').eq('empresa_id',emp).maybeSingle()),
-    oficial:async(emp,comp)=>({oficiais:ok(await sb.from('pj_folha_mes').select('empregado_id,status,resultado').eq('empresa_id',emp).eq('competencia',comp.slice(0,7)+'-01'))||[],empregados:ok(await sb.from('pj_empregado').select('id,nome').eq('empresa_id',emp))||[]}),
+    oficial:async(emp,comp)=>({oficiais:ok(await sb.from('pj_folha_mes').select('empregado_id,status,resultado').eq('empresa_id',emp).eq('competencia',comp.slice(0,7)+'-01'))||[],empregados:ok(await sb.from('pj_empregado').select('id,nome,cpf').eq('empresa_id',emp))||[]}),
     gravar:async(emp,versao,estado)=>ok(await sb.rpc('pj_salvar_folha',{emp,p_versao:versao,p_estado:estado}))}}
 window.folhaBanco={ligar};
 })();
