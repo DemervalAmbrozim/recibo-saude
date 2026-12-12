@@ -44,9 +44,23 @@ function planoImportacao(lido,existentes,jaTem,jaTemDados){
         if(atual){const mudancas=CAMPOS_ATU.filter(([k])=>!igualCampo(k,atual[k],emp[k])).map(([k,rot])=>({campo:k,rotulo:rot,de:atual[k],para:emp[k]}));if(mudancas.length)P.atualizar.push({empresaId:e.id,empresa:e.razao_social||c.razao,id:atual.id,nome:emp.nome,mudancas,novos:Object.fromEntries(mudancas.map(m=>[m.campo,m.para]))})}}else P.gravar.push({empresaId:e.id,empresa:e.razao_social||c.razao,...emp})}}
   return P}
 async function importarEmpregados(DB,plano,opcoes){
-  const r={gravados:0,atualizados:0,falhas:[]};
-  for(const x of plano.gravar){try{await DB.salvarEmpregado(x.empresaId,{nome:x.nome,cpf:x.cpf,cargo:x.cargo,salario:x.salario,admissao:x.admissao,dependentes:x.dependentes});r.gravados++}catch(e){r.falhas.push({empresa:x.empresa,nome:x.nome,motivo:String(e.message||e)})}}
-  if(opcoes&&opcoes.atualizar&&DB.atualizarEmpregadoImportado){for(const x of plano.atualizar||[]){try{await DB.atualizarEmpregadoImportado(x.empresaId,x.id,x.novos);r.atualizados++}catch(e){r.falhas.push({empresa:x.empresa,nome:x.nome,motivo:String(e.message||e)})}}}
+  const r={gravados:0,atualizados:0,falhas:[],reversao:[],criados:[]};
+  for(const x of plano.gravar){try{await DB.salvarEmpregado(x.empresaId,{nome:x.nome,cpf:x.cpf,cargo:x.cargo,salario:x.salario,admissao:x.admissao,dependentes:x.dependentes});r.gravados++;r.criados.push({empresa:x.empresa,nome:x.nome,cpf:x.cpf})}catch(e){r.falhas.push({empresa:x.empresa,nome:x.nome,motivo:String(e.message||e)})}}
+  if(opcoes&&opcoes.atualizar&&DB.atualizarEmpregadoImportado){for(const x of plano.atualizar||[]){try{await DB.atualizarEmpregadoImportado(x.empresaId,x.id,x.novos);r.atualizados++;r.reversao.push({empresaId:x.empresaId,empresa:x.empresa,id:x.id,nome:x.nome,de:Object.fromEntries(x.mudancas.map(m=>[m.campo,m.de])),para:Object.fromEntries(x.mudancas.map(m=>[m.campo,m.para]))})}catch(e){r.falhas.push({empresa:x.empresa,nome:x.nome,motivo:String(e.message||e)})}}}
+  return r}
+
+// S-15 (12/12/2026, "faz como ajuste"): DESFAZER a importação sem apagar ninguém (o banco não apaga empregado, S-33). Duas partes:
+//  1) quem foi ATUALIZADO volta aos valores de antes, mas só se ninguém mexeu depois (os campos ainda são os da planilha); senão fica de fora com o motivo;
+//  2) quem foi CRIADO não é apagado nem alterado: a lista vai para a pessoa corrigir pela ficha, um a um. Cada reversão é um novo UPDATE e fica na trilha.
+async function desfazerImportacao(DB,res){
+  const r={revertidos:0,pulados:[],criadosParaCorrigir:(res&&res.criados)||[],falhas:[]};
+  for(const x of (res&&res.reversao)||[]){
+    try{const ficha=await DB.empregadosFicha(x.empresaId),atual=(ficha||[]).find(y=>y.id===x.id);
+      if(!atual){r.pulados.push({nome:x.nome,motivo:'não encontrado'});continue}
+      const mudou=Object.keys(x.para).filter(k=>!igualCampo(k,atual[k],x.para[k]));
+      if(mudou.length){r.pulados.push({nome:x.nome,motivo:'alterado depois da importação ('+mudou.join(', ')+'): não desfeito para não perder a mudança'});continue}
+      await DB.atualizarEmpregadoImportado(x.empresaId,x.id,x.de);r.revertidos++}
+    catch(e){r.falhas.push({nome:x.nome,motivo:String(e&&e.message||e)})}}
   return r}
 
 /* IMPORTAR LANÇAMENTOS por CSV (04/12/2026): migração de outro sistema e balanço de abertura. Função pura: devolve a PRÉVIA (lançamentos prontos para pj_lancar + erros por linha); nada grava.
@@ -92,4 +106,4 @@ function lerLancamentosCSV(txt,opts){opts=opts||{};
 async function importarLancamentos(DB,emp,previa){const r={gravados:0,falhas:[]};
   for(const x of previa.lancamentos){try{await DB.lancar(emp,{data:x.data,historico:x.historico,partidas:x.partidas,origem:'importacao',chaveIdem:x.chave_idem});r.gravados++}catch(e){r.falhas.push({documento:x.documento,motivo:String(e.message||e)})}}
   return r}
-if(typeof module!=='undefined')module.exports={lerCarteiraCSV,planoImportacao,importarEmpregados,cnpjOk,lerLancamentosCSV,importarLancamentos,valorCSV,cpfOk};
+if(typeof module!=='undefined')module.exports={lerCarteiraCSV,planoImportacao,importarEmpregados,desfazerImportacao,cnpjOk,lerLancamentosCSV,importarLancamentos,valorCSV,cpfOk};
