@@ -379,6 +379,15 @@ function comRegistroDeRecusa(sb,db){for(const nome of Object.keys(RECUSA_TABELAS
   db[nome]=async function(...a){try{return await f.apply(this,a)}catch(e){await registraRecusa(sb,nome,a,e);throw e}}}return db}
 function criaDados(sb){
   const ck=r=>{if(r&&r.error)throw new Error(r.error.message||String(r.error));return r&&r.data};
+  // 183 (11/12/2026): aviso de que OUTRA pessoa está mexendo no MESMO registro. Só o registro específico avisa; outros registros da mesma empresa seguem livres.
+  // Não é trava de banco: se o servidor não tiver a função ou a chamada falhar por outro motivo, a ação segue e o próprio servidor decide. A trava dura 5 minutos e é solta ao fim da ação.
+  const PAPEL_TRAVA={administrador:'o administrador',contador:'o contador',auxiliar:'um auxiliar',somente_relatorios:'um usuário de relatórios',auditor:'o auditor',equipe:'outra pessoa da equipe'};
+  const travar=async(emp,tabela,registro,fn)=>{let pegou=false;
+    try{const r=await sb.rpc('pj_trava_pegar',{emp,p_tabela:tabela,p_registro:String(registro)});const l=r&&!r.error&&Array.isArray(r.data)?r.data[0]:null;
+      if(l&&l.ok===false){const h=l.expira_em?new Date(l.expira_em).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',timeZone:'America/Sao_Paulo'}):'';
+        throw Object.assign(new Error('Este item está sendo editado por '+(PAPEL_TRAVA[l.por_papel]||PAPEL_TRAVA.equipe)+(h?' (até às '+h+')':'')+'. Aguarde ou combine com a pessoa antes de alterar.'),{travaRegistro:true})}
+      pegou=!!(l&&l.ok)}catch(x){if(x&&x.travaRegistro)throw x}
+    try{return await fn()}finally{if(pegou){try{await sb.rpc('pj_trava_soltar',{emp,p_tabela:tabela,p_registro:String(registro)})}catch(x){console.warn('trava não solta (expira sozinha em 5 min):',x&&x.message)}}}};
   return comRegistroDeRecusa(sb,{
     async empresas(){return ck(await sb.rpc('pj_minhas_empresas'))||[]},
     async passos(emp){return ck(await sb.from('pj_passo').select('passo,status,dono,prova,prazo').eq('empresa_id',emp).order('passo'))||[]},
@@ -494,7 +503,7 @@ function criaDados(sb){
     async itensDaFolha(emp,comp){return ck(await sb.from('pj_folha_item').select('origem,origem_id,empregado_id,tipo,status,natureza,cod,descricao,referencia,valor').eq('empresa_id',emp).eq('competencia',primeiroDia(comp)).order('empregado_id'))||[]},
     async provisoesTrabalhistas(emp,ate){return ck(await sb.rpc('pj_provisoes_trabalhistas',{emp,p_ate:ate}))||[]},
     async remuneracaoFatorR(emp,de,ate){return ck(await sb.rpc('pj_folha_remuneracao_fator_r',{emp,p_de:de,p_ate:ate}))||[]},
-    async conciliar(emp,itemId,destinos){return ck(await sb.rpc('pj_conciliar',{emp,p_item:itemId,p_destinos:destinos}))},
+    async conciliar(emp,itemId,destinos){return travar(emp,'pj_extrato_item',itemId,async()=>ck(await sb.rpc('pj_conciliar',{emp,p_item:itemId,p_destinos:destinos})))},
     async conciliarCartao(emp,itemId,destinos,taxa,adquirente){return ck(await sb.rpc('pj_conciliar_cartao',{emp,p_item:itemId,p_destinos:destinos,p_taxa:taxa,p_adquirente:adquirente||null}))},
     async desfazerConciliacao(emp,id,motivo){return ck(await sb.rpc('pj_desfazer_conciliacao',{emp,p_conciliacao:id,p_motivo:motivo}))},
     async conciliacoes(emp,itemId){return ck(await sb.from('pj_conciliacao').select('id,extrato_item_id,documento_id,lancamento_id,valor,criado_em,desfeita_em,desfeita_motivo').eq('empresa_id',emp).eq('extrato_item_id',itemId).order('criado_em'))||[]},
@@ -605,7 +614,7 @@ function criaDados(sb){
     async garantirTarefasMes(){return ck(await sb.rpc('pj_garantir_tarefas_mes'))},   // 181: gera o mês corrente ao abrir a tela de Tarefas
     async gerarTarefas(emp,mes){return ck(await sb.rpc('pj_gerar_tarefas',{emp,p_mes:primeiroDia(mes)}))},
     async atualizarTarefas(emp,mes){return ck(await sb.rpc('pj_atualizar_tarefas',{emp,p_mes:primeiroDia(mes)}))},
-    async concluirTarefa(emp,id,dispensar,motivo){return ck(await sb.rpc('pj_concluir_tarefa',{emp,p_id:id,p_dispensar:!!dispensar,p_motivo:motivo||null}))},
+    async concluirTarefa(emp,id,dispensar,motivo){return travar(emp,'pj_tarefa',id,async()=>ck(await sb.rpc('pj_concluir_tarefa',{emp,p_id:id,p_dispensar:!!dispensar,p_motivo:motivo||null})))},
     async tarefas(emp,mes){return ck(await sb.from('pj_tarefa').select('id,modelo,titulo,data_limite_legal,data_meta,status,concluida_automaticamente').eq('empresa_id',emp).eq('competencia',primeiroDia(mes)).order('data_meta'))||[]},
     async filaTarefas(){return ck(await sb.rpc('pj_fila_tarefas'))||[]},
     async registrarNotaTomada(emp,nota,contaDespesa,vencimento){return ck(await sb.rpc('pj_registrar_nota_tomada',{emp,p_nota:nota,p_conta_despesa:contaDespesa,p_vencimento:vencimento}))},
@@ -631,7 +640,7 @@ function criaDados(sb){
     async conferirConta(emp,conta,ate,motivo,reabrir){return ck(await sb.rpc('pj_conferir_conta',{emp,p_conta:conta,p_ate:ate,p_motivo:motivo||null,p_reabrir:!!reabrir}))},
     async contasConferidas(emp){return ck(await sb.from('pj_conta_conferida').select('id,conta,ate,motivo,reabertura,criado_em').eq('empresa_id',emp).order('id',{ascending:false}))||[]},
     async registrarNota(emp,nota,itens){return ck(await sb.rpc('pj_registrar_nota',{emp,p_nota:nota,p_itens:itens}))},
-    async cancelarNota(emp,documento,motivo){await ck(await sb.rpc('pj_cancelar_documento',{emp,p_documento:documento,p_motivo:String(motivo||'')}));return true},
+    async cancelarNota(emp,documento,motivo){return travar(emp,'pj_documento_fiscal',documento,async()=>{await ck(await sb.rpc('pj_cancelar_documento',{emp,p_documento:documento,p_motivo:String(motivo||'')}));return true})},
     async definirRegimeSimples(emp,ano,regime){await ck(await sb.rpc('pj_definir_regime_simples',{emp,p_ano:+ano,p_regime:regime}));return true},
     async regimeSimples(emp,ano){const r=ck(await sb.from('pj_simples_opcao').select('regime').eq('empresa_id',emp).eq('ano',+ano).maybeSingle());return (r&&r.regime)||'competencia'},
     async receitaSegregada(emp,de,ate){return ck(await sb.rpc('pj_receita_segregada',{emp,p_de:de,p_ate:ate}))||[]},
