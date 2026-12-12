@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Dh+3U8KJaVyj8tNidboNGIh0MxOpUsbGE3cBwydF50M=' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://yfcogdqahsmaynyggqnk.supabase.co; connect-src 'self' https://yfcogdqahsmaynyggqnk.supabase.co wss://yfcogdqahsmaynyggqnk.supabase.co; font-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-o3RKXJzBv4qVX52mE7EUwtOD6937TkeetWOtT1iPgbA=' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://yfcogdqahsmaynyggqnk.supabase.co; connect-src 'self' https://yfcogdqahsmaynyggqnk.supabase.co wss://yfcogdqahsmaynyggqnk.supabase.co; font-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>Módulos do contador, Minha empresa</title>
@@ -313,8 +313,12 @@ function resumoMes(){var L=criaLivro();L.gera.capital('2027-01-02',10000);
 // 6 lucros
 function lucros(){var a=avaliaDistribuicao({valor:num('l-val'),distribuidoAno:num('l-dist'),receitaAno:num('l-rec'),irpjCsllAno:num('l-irpj'),lucroContabilAno:num('l-luc'),escrituracaoCompleta:$('l-esc').checked,lucroDisponivel:num('l-luc')-num('l-dist')});
   $('l-out').innerHTML=tab(null,[['Limite isento no ano','<b>'+B(a.limite)+'</b>'],['Regra',esc(a.regra)],['Isento nesta distribuição',B(a.isento)],['Tributável nesta distribuição',B(a.tributavel)],['Permitido pelo lucro disponível',a.permitido?'sim':'não']],[0,1])+a.avisos.map(function(x){return '<div class="alerta">'+esc(x)+'</div>'}).join('');
-  var p=proLaboreParaFatorR({receita11:num('p-r11'),folha11:num('p-f11'),receitaMes:num('p-rm')});
-  $('p-out').innerHTML='<p>Pró-labore deste mês: <span class="big">'+B(p.proLabore)+'</span> · Fator R dos 12 meses '+P(p.fatorR)+' · <b>Anexo '+p.anexo+'</b>'+(p.noMinimo?' (já no mínimo)':'')+'</p>'}
+  // S-51: o salário mínimo vem da tabela da folha do ano corrente (a última cadastrada, se o ano novo ainda não saiu); sem tabela nenhuma, a tela diz e não calcula
+  var anoSM=new Date().getFullYear(),smT=null,smAvisoAno='';while(anoSM>=2024&&!smT){try{smT=tabelaFolha(anoSM).sm}catch(_e){anoSM--}}
+  if(!(smT>0)){$('p-out').innerHTML='<p class="mini">Sem tabela da folha cadastrada: não há salário mínimo oficial para calcular o pró-labore.</p>';return}
+  if(anoSM!==new Date().getFullYear())smAvisoAno=' <span class="mini">(salário mínimo de '+anoSM+': a tabela do ano corrente ainda não foi cadastrada)</span>';
+  var p=proLaboreParaFatorR({receita11:num('p-r11'),folha11:num('p-f11'),receitaMes:num('p-rm'),salarioMinimo:smT});
+  $('p-out').innerHTML='<p>Pró-labore deste mês: <span class="big">'+B(p.proLabore)+'</span> · Fator R dos 12 meses '+P(p.fatorR)+' · <b>Anexo '+p.anexo+'</b>'+(p.noMinimo?' (já no mínimo)':'')+smAvisoAno+'</p>'}
 // 7 virada
 var ATS=[['2027-02-05','pessoa',200,'auto'],['2027-02-12','pessoa',250,'auto'],['2027-02-20','convenio',100,'auto'],['2027-02-22','pessoa',150,'cpf'],['2027-03-02','pessoa',180,'auto']];
 function virada(){var ap=$('v-ap').value||null,rows=ATS.map(function(a){var c=classificaAtendimento({dataServico:a[0],pagador:a[1],preferencia:a[3],valor:a[2]},ap);return [D(a[0]),a[1]==='convenio'?'convênio':'paciente'+(a[3]==='cpf'?' (quer CPF)':''),B(a[2]),'<span class="tag '+(c.documento==='nota_pj'?'':'at')+'">'+(c.documento==='nota_pj'?'nota da empresa':'recibo pessoal')+'</span>',esc(c.motivo)]});
