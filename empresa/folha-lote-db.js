@@ -50,4 +50,20 @@ async function aprovarClienteNoBanco(DB,cliente,folhas){
     if(f.status==='aprovada'||f.status==='paga'){r.aprovadas++;continue}
     try{await DB.aprovarFolha(f.id);r.aprovadas++}catch(e){r.falhas.push({empregado:i.nome,motivo:motivoAprovacao(e)})}}
   return r}
-if(typeof module!=='undefined')module.exports={avisoForaDoLote,motivoAprovacao,carregarCarteiraReal,aprovacoesDoBanco,gravarSombras,aprovarClienteNoBanco,empParaFolha,ativoNaComp};
+// S-37 (209): pró-labore de sócio em lote. Lista os sócios com pró-labore de cada empresa, calcula (calcula = calculaProLabore de folha.js, passada de fora) e cruza com o que já está gravado no mês.
+// O cálculo é ESTIMATIVA (sem dependentes nem INSS de outro vínculo): o contador confere antes de aprovar.
+async function carregarProLabores(DB,comp,calcula){
+  const emps=(await DB.empresas()).filter(e=>e.situacao!=='cancelada'&&e.situacao!=='baixada'),out=[],ano=+String(comp).slice(0,4);
+  for(const e of emps){let socios=[];try{socios=(await DB.socios(e.id)).filter(x=>+x.prolabore>0)}catch(_x){console.warn('sócios não lidos:',_x&&_x.message)}
+    if(!socios.length)continue;let reg=[];try{reg=await DB.prolaboresDoMes(e.id,comp+'-01')}catch(_y){console.warn('pró-labore do mês não lido:',_y&&_y.message)}
+    for(const s of socios){const calc=calcula({proLabore:+s.prolabore,dependentes:0},ano),r=reg.find(x=>x.socio_id===s.id)||null;
+      out.push({empresaId:e.id,empresa:e.razao_social||'Empresa sem nome',socioId:s.id,socio:s.nome,calculo:calc&&calc.ok?{bruto:calc.bruto,inss:calc.inss,irrf:calc.irrf,liquido:calc.liquido}:null,registro:r})}}
+  return out}
+// Grava como sombra o que ainda não existe igual; nunca mexe em aprovado/pago.
+async function gravarProLabores(DB,lista,comp,versao){const r={gravados:0,ignorados:0,falhas:[]};
+  for(const x of lista){if(!x.calculo){r.falhas.push({socio:x.socio,motivo:'cálculo indisponível'});continue}
+    if(x.registro&&['aprovada','paga'].includes(x.registro.status)){r.ignorados++;continue}
+    const g=x.registro&&x.registro.resultado;if(g&&Math.abs((+g.liquido||0)-x.calculo.liquido)<0.005&&Math.abs((+g.bruto||0)-x.calculo.bruto)<0.005){r.ignorados++;continue}
+    try{await DB.gravarProlabore(x.empresaId,x.socioId,comp+'-01',x.calculo,versao||'folha.js','sombra');r.gravados++}catch(e){r.falhas.push({socio:x.socio,motivo:String(e.message||e)})}}
+  return r}
+if(typeof module!=='undefined')module.exports={carregarProLabores,gravarProLabores,avisoForaDoLote,motivoAprovacao,carregarCarteiraReal,aprovacoesDoBanco,gravarSombras,aprovarClienteNoBanco,empParaFolha,ativoNaComp};

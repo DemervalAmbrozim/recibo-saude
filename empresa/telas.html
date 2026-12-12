@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-8i0t6pdjHdyzyCCbD4kNU/uI56D9Vhdq4pBQQboRVLc=' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://yfcogdqahsmaynyggqnk.supabase.co; connect-src 'self' https://yfcogdqahsmaynyggqnk.supabase.co wss://yfcogdqahsmaynyggqnk.supabase.co; font-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Dh+3U8KJaVyj8tNidboNGIh0MxOpUsbGE3cBwydF50M=' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://yfcogdqahsmaynyggqnk.supabase.co; connect-src 'self' https://yfcogdqahsmaynyggqnk.supabase.co wss://yfcogdqahsmaynyggqnk.supabase.co; font-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>Módulos do contador, Minha empresa</title>
@@ -157,7 +157,7 @@ section button,nav button,summary{min-height:44px}
     <h3>Vencimentos dos próximos 7 dias</h3><div id="p-sem" class="tbl"></div><h3>Tempo e margem do mês</h3><div id="p-ind"></div></div>
     <div class="card so-fora"><b>Folha em lote e afastamentos</b> agora ficam em <a href="folha-modulo.html#lote">Folha</a>.</div><div class="card" id="lote"><h2>Folha em lote: todos os clientes numa fila</h2><p class="sub">Exemplo com 4 clientes de teste. Só vem para você o que exige decisão: erros, folhas prontas e quem ainda não respondeu. A folha nunca nasce aprovada; o sistema não paga nada.</p>
   <label>Contador que aprova <input id="lt-por" value="o contador consultor" style="width:140px"></label> <label>Mês <input id="lt-comp" value="2026-12" style="width:90px"></label> <label>Arredondamento do INSS <select id="lt-inss"><option value="total">Somar as faixas e arredondar no fim</option><option value="truncado">Truncar cada faixa (como o eSocial)</option></select></label> <button id="lt-real" type="button">Carregar clientes reais</button> <button id="lt-grava" type="button" hidden>Gravar folhas como sombra</button> <button id="lt-recalc" type="button">Recalcular todas</button> <button id="lt-aprova-tudo" type="button">Aprovar todas as prontas</button> <span id="lt-modo" class="mini">Modo exemplo.</span>
-  <div id="lt-tempo" class="mini" role="status"></div><div id="lt-res" class="mini"></div><div id="lt-out" class="tbl"></div><div id="lt-msg" class="mini" role="status"></div><div id="lt-cob"></div></div>
+  <div id="lt-tempo" class="mini" role="status"></div><div id="lt-res" class="mini"></div><div id="lt-out" class="tbl"></div><div id="lt-msg" class="mini" role="status"></div><div id="lt-cob"></div><div id="lt-pl" style="margin-top:14px"></div></div>
 <div class="card" id="afast" hidden><h2>Lançar afastamento</h2><p class="sub">Só no modo real. Guarda tipo e datas (sem CID). O aviso aparece na fila da folha em lote.</p>
   <label>Empregado <select id="af-e"></select></label> <label>Tipo <select id="af-t"><option value="atestado">Atestado</option><option value="doenca">Doença (benefício)</option><option value="acidente">Acidente</option><option value="maternidade">Maternidade</option><option value="paternidade">Paternidade</option><option value="demissao">Demissão</option><option value="mudanca_funcao">Mudança de função</option></select></label>
   <label>Início <input id="af-i" type="date"></label> <label>Fim <input id="af-f" type="date"></label> <label><input id="af-a" type="checkbox"> Acidente de trabalho</label> <button id="af-ok" type="button">Lançar</button>
@@ -419,8 +419,25 @@ function loteUI(){var cart=LT.real?LT.cart:LT_EX,comp=ltComp();
 async function ltRecarrega(){var R=await carregarCarteiraReal(window.__bdDB,$('lt-comp').value);LT.cart=R.carteira;LT.folhas=R.folhas;LT.fora=R.foraDoLote;
  var tmp=loteFolha({carteira:R.carteira.map(function(c){return Object.assign({},c,{variaveis:LT.vars[c.id]||{}})}),comp:$('lt-comp').value,ano:+$('lt-comp').value.slice(0,4)});LT.ap=aprovacoesDoBanco(tmp,R.folhas);}
 $('lt-real').addEventListener('click',async function(){if(!window.__bdDB){$('lt-msg').textContent='Entre com o e-mail do contador para carregar os clientes reais.';return}
- try{LT.real=true;LT.vars={};await ltRecarrega();$('lt-modo').textContent='Modo real: '+LT.cart.length+' cliente(s) com empregados. '+avisoForaDoLote(LT.fora);$('lt-grava').hidden=false;$('lt-msg').textContent='';loteUI();afUI()}catch(x){LT.real=false;$('lt-msg').textContent='Não consegui carregar: '+x.message}});
-$('lt-comp').addEventListener('change',async function(){if(LT.real){try{LT.vars={};await ltRecarrega();loteUI()}catch(x){$('lt-msg').textContent=x.message}}});
+ try{LT.real=true;LT.vars={};await ltRecarrega();$('lt-modo').textContent='Modo real: '+LT.cart.length+' cliente(s) com empregados. '+avisoForaDoLote(LT.fora);$('lt-grava').hidden=false;$('lt-msg').textContent='';loteUI();afUI();plCarrega()}catch(x){LT.real=false;$('lt-msg').textContent='Não consegui carregar: '+x.message}});
+// S-37 (209): pró-labore de sócio em lote (estimativa do folha.js; o contador confere antes de aprovar)
+var PL=[];
+async function plCarrega(){var el=$('lt-pl');if(!window.__bdDB||!LT.real){el.innerHTML='';return}
+ try{PL=await carregarProLabores(window.__bdDB,$('lt-comp').value,calculaProLabore)}catch(x){el.innerHTML='<p class="mini">Pró-labore: '+esc(x.message)+'</p>';return}
+ var ROT={rascunho:'rascunho',sombra:'sombra (conferir)',aprovada:'aprovada',paga:'paga'};
+ el.innerHTML='<h3>Pró-labore dos sócios</h3><p class="mini">Estimativa pelo cálculo do sistema (sem dependentes e sem INSS de outro vínculo): confira antes de aprovar. Aprovado não muda. Depois de aprovado, lance no livro e registre o pagamento do líquido.</p>'
+  +(PL.length?tab(['Empresa','Sócio','Bruto','INSS','IRRF','Líquido','Situação',''],PL.map(function(x,i){var c=x.calculo,r=x.registro,st=r?r.status:'sem registro',ac='';
+    if(r&&r.status==='sombra'||r&&r.status==='rascunho')ac='<button type="button" data-pla="'+esc(r.id)+'">Aprovar</button>';
+    else if(r&&r.status==='aprovada')ac='<button type="button" data-pll="'+esc(x.empresaId)+'">Lançar no livro</button> <input class="mini" id="plb-'+esc(r.id)+'" value="1.1.1.02" style="width:70px"> <button type="button" data-plp="'+esc(r.id)+'" data-emp="'+esc(x.empresaId)+'">Registrar pagamento</button>';
+    return [esc(x.empresa),esc(x.socio),c?B(c.bruto):'?',c?B(c.inss):'?',c?B(c.irrf):'?',c?B(c.liquido):'?',esc(ROT[st]||st),ac]})):'<p class="mini">Nenhum sócio com pró-labore cadastrado.</p>')
+  +(PL.length?'<p><button type="button" id="pl-grava">Gravar pró-labores como sombra</button></p>':'')+'<div id="pl-msg" class="mini" role="status"></div>'}
+$('lt-pl').addEventListener('click',async function(e){var t=e.target,a=function(k){return t.getAttribute&&t.getAttribute(k)};if(!window.__bdDB)return;var m=$('pl-msg');
+ try{if(t.id==='pl-grava'){t.disabled=true;var g=await gravarProLabores(window.__bdDB,PL,$('lt-comp').value,'folha.js');await plCarrega();$('pl-msg').textContent='Gravados '+g.gravados+' (já iguais ou aprovados: '+g.ignorados+')'+(g.falhas.length?'; falhas: '+g.falhas.map(function(f){return f.socio+': '+f.motivo}).join('; '):'')}
+  else if(a('data-pla')){t.disabled=true;await window.__bdDB.aprovarProlabore(a('data-pla'));await plCarrega();$('pl-msg').textContent='Pró-labore aprovado.'}
+  else if(a('data-pll')){t.disabled=true;var n=await window.__bdDB.lancarProlaboreMes(a('data-pll'),$('lt-comp').value+'-01');await plCarrega();$('pl-msg').textContent=n+' pró-labore(s) lançado(s) no livro.'}
+  else if(a('data-plp')){t.disabled=true;var id=a('data-plp');await window.__bdDB.registrarPagamentoProlabore(a('data-emp'),id,new Date().toISOString().slice(0,10),$('plb-'+id).value);await plCarrega();$('pl-msg').textContent='Pagamento do pró-labore registrado (hoje).'}
+ }catch(x){if(m)m.textContent=traduzErroPj(x);if(t.disabled)t.disabled=false}});
+$('lt-comp').addEventListener('change',async function(){if(LT.real){try{LT.vars={};await ltRecarrega();loteUI();plCarrega()}catch(x){$('lt-msg').textContent=x.message}}});
 $('lt-grava').addEventListener('click',async function(){try{var g=await gravarSombras(window.__bdDB,LT.lo,LT.folhas,'folha.js');await ltRecarrega();loteUI();$('lt-msg').textContent='Gravadas '+g.gravadas+' (iguais ignoradas: '+g.ignoradas+')'+(g.falhas.length?'; falhas: '+g.falhas.map(function(f){return f.empregado+': '+f.motivo}).join('; '):'')}catch(x){$('lt-msg').textContent=x.message}});
 $('lt-out').addEventListener('click',async function(e){var t=e.target,a=t.getAttribute('data-ap'),sa=t.getAttribute('data-sa'),rg=t.getAttribute('data-reg');
  if(a){if(!$('lt-por').value.trim()){$('lt-msg').textContent='Informe quem aprova (contador).';return}
