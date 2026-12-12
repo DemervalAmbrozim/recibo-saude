@@ -222,6 +222,12 @@ A.registra('ciclo','Ciclo do cliente',async function(){var c=L(),$=c.$,esc=c.esc
   $('si-ok').onclick=function(){c.ok(async function(){await c.DB.mudarSituacaoEmpresa(c.EMP,$('si-nova').value,$('si-mot').value);c.aviso('Situação alterada.');c.desenha()})};
   $('ci-ok').onclick=function(){c.ok(async function(){var e=$('ci-ev').value,comp=$('ci-comp').value;await c.DB.cicloRegistrar(c.EMP,e,$('ci-data').value,e==='envio_mes'?comp+'-01':null,$('ci-obs').value);c.aviso('Registrado.');c.desenha()})};
 });
+A.registra('fila','Fila do dia',async function(){var c=L(),$=c.$,esc=c.esc,hj=c.hoje(),mes=hj.slice(0,7)+'-01',
+  emps=await c.tenta(function(){return c.DB.empresas()},[]),tar=await c.tenta(function(){return c.DB.filaTarefas()},[]),ci=await c.tenta(function(){return c.DB.cicloPainel(mes)},[]),ex=await c.tenta(function(){return c.DB.excecoes()},[]),
+  f=window.FilaReal?window.FilaReal.filaReal({empresas:emps,tarefas:tar,ciclo:ci,excecoes:ex},hj):[],br=function(d){return d?esc(String(d).slice(0,10).split('-').reverse().join('/')):''};
+  $('tela').innerHTML='<h2>Fila do dia</h2><p class="sub">O que olhar primeiro nas suas empresas, ordenado por urgência (dados reais: tarefas com prazo, contrato, envio do mês, pendências do fechamento e teste vencido). Só lê e ordena: nada é alterado aqui. Empresas em pausa ou canceladas não entram. O 5º dia útil não considera feriados.</p>'
+   +(f.length?c.tabela(['Prioridade','Cliente','O que','Prazo'],f.map(function(x){return ['<b'+(x.prioridade>=85?' style="color:var(--bad,#a00)"':'')+'>'+esc(x.prioridade)+'</b>',esc(x.cliente),esc(x.texto),br(x.prazo)]}),[0]):'<p class="msg">Nada urgente agora.</p>');
+});
 A.registra('gestor','Painel do gestor',async function(){var c=L(),$=c.$,esc=c.esc,hj=c.hoje(),de=new Date(Date.parse(hj)-29*864e5).toISOString().slice(0,10),
   nomes=await c.tenta(function(){return c.DB.nomesEquipe(c.EMP)},{}),emps=await c.tenta(function(){return c.DB.empresas()},[]),carga=await c.tenta(function(){return c.DB.cargaPorPessoa(de,hj)},null),al=await c.tenta(function(){return c.DB.alertasGestor(5,15)},null),
   nm=function(u){return u?esc(nomes[u]||('pessoa '+String(u).slice(0,8))):'(sem pessoa)'},
