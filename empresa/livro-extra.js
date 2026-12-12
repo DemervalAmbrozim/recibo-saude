@@ -224,8 +224,8 @@ A.registra('ciclo','Ciclo do cliente',async function(){var c=L(),$=c.$,esc=c.esc
   $('ci-ok').onclick=function(){c.ok(async function(){var e=$('ci-ev').value,comp=$('ci-comp').value;await c.DB.cicloRegistrar(c.EMP,e,$('ci-data').value,e==='envio_mes'?comp+'-01':null,$('ci-obs').value);c.aviso('Registrado.');c.desenha()})};
 });
 A.registra('fila','Fila do dia',async function(){var c=L(),$=c.$,esc=c.esc,hj=c.hoje(),mes=hj.slice(0,7)+'-01',
-  emps=await c.tenta(function(){return c.DB.empresas()},[]),tar=await c.tenta(function(){return c.DB.filaTarefas()},[]),ci=await c.tenta(function(){return c.DB.cicloPainel(mes)},[]),ex=await c.tenta(function(){return c.DB.excecoes()},[]),
-  f=window.FilaReal?window.FilaReal.filaReal({empresas:emps,tarefas:tar,ciclo:ci,excecoes:ex},hj):[],br=function(d){return d?esc(String(d).slice(0,10).split('-').reverse().join('/')):''};
+  emps=await c.tenta(function(){return c.DB.empresas()},[]),tar=await c.tenta(function(){return c.DB.filaTarefas()},[]),ci=await c.tenta(function(){return c.DB.cicloPainel(mes)},[]),ex=await c.tenta(function(){return c.DB.excecoes()},[]),ab=await c.tenta(function(){return c.DB.aberturasAndamento()},[]),
+  f=window.FilaReal?window.FilaReal.filaReal({empresas:emps,tarefas:tar,ciclo:ci,excecoes:ex,aberturas:ab},hj):[],br=function(d){return d?esc(String(d).slice(0,10).split('-').reverse().join('/')):''};
   $('tela').innerHTML='<h2>Fila do dia</h2><p class="sub">O que olhar primeiro nas suas empresas, ordenado por urgência (dados reais: tarefas com prazo, contrato, envio do mês, pendências do fechamento e teste vencido). Só lê e ordena: nada é alterado aqui. Empresas em pausa ou canceladas não entram. O 5º dia útil não considera feriados.</p>'
    +(f.length?c.tabela(['Prioridade','Cliente','O que','Prazo'],f.map(function(x){return ['<b'+(x.prioridade>=85?' style="color:var(--bad,#a00)"':'')+'>'+esc(x.prioridade)+'</b>',esc(x.cliente),esc(x.texto),br(x.prazo)]}),[0]):'<p class="msg">Nada urgente agora.</p>');
 });
@@ -242,6 +242,13 @@ A.registra('conferencia','Conferência das entradas',async function(){var c=L(),
   Array.prototype.forEach.call($('tela').querySelectorAll?$('tela').querySelectorAll('button[data-cf]'):[],function(b){b.onclick=function(){c.ok(async function(){var res=b.getAttribute('data-cf'),ob=$('cf-obs').value;
     if(res==='divergente'&&String(ob).trim().length<10)throw c.avisoTela('Descreva a divergência no campo "Observação" (pelo menos 10 letras).');
     await c.DB.registrarConferencia(c.EMP,b.getAttribute('data-tp'),b.getAttribute('data-rf'),res,ob);c.aviso(res==='conferido'?'Conferência registrada.':'Divergência registrada.');c.desenha()})}});
+});
+A.registra('aberturas','Aberturas em andamento',async function(){var c=L(),$=c.$,esc=c.esc,
+  criados=await c.tenta(function(){return c.DB.garantirPassosAberturas()},0),ab=await c.tenta(function(){return c.DB.aberturasAndamento()},[]),
+  br=function(d){return d?esc(String(d).slice(0,10).split('-').reverse().join('/')):'(sem data)'},
+  rot={perdido:'<b style="color:var(--bad,#a00)">PRAZO PERDIDO</b>',urgente:'<b style="color:var(--bad,#a00)">urgente</b>',ok:'no prazo',opcao_feita:'opção feita',sem_data:'sem data de abertura'};
+  $('tela').innerHTML='<h2>Aberturas em andamento</h2><p class="sub">Cada empresa em abertura, com os passos feitos e o prazo da opção pelo Simples. O prazo mostrado é o mais largo (60 dias da abertura do CNPJ); o deferimento municipal ou estadual não é guardado e pode encurtar. A regra do fluxo mudou com a Res. CGSN 183/2025 e o contador ainda não confirmou: confirme com ele. Os passos de quem ainda não tinha são criados ao abrir esta aba.</p>'
+   +(ab.length?c.tabela(['Empresa','Abertura do CNPJ','Passos','Próximo passo','Opção pelo Simples','Prazo','Dias'],ab.map(function(x){return [esc(x.razao_social),br(x.data_abertura),esc(x.passos_feitos+' de '+x.passos_total),x.proximo_passo==null?'':esc('passo '+x.proximo_passo),rot[x.situacao_prazo]||'',br(x.prazo_opcao),x.dias_ate_prazo==null?'':esc(x.dias_ate_prazo)]}),[2,6]):'<p class="msg">Nenhuma empresa em abertura agora.</p>');
 });
 A.registra('gestor','Painel do gestor',async function(){var c=L(),$=c.$,esc=c.esc,hj=c.hoje(),de=new Date(Date.parse(hj)-29*864e5).toISOString().slice(0,10),
   nomes=await c.tenta(function(){return c.DB.nomesEquipe(c.EMP)},{}),emps=await c.tenta(function(){return c.DB.empresas()},[]),carga=await c.tenta(function(){return c.DB.cargaPorPessoa(de,hj)},null),al=await c.tenta(function(){return c.DB.alertasGestor(5,15)},null),qa=await c.tenta(function(){return c.DB.quadroAcesso(30)},[]),

@@ -20,6 +20,10 @@ function filaReal(d,hoje){hoje=dia(hoje);const out=[],emp=new Map((d.empresas||[
   for(const x of d.excecoes||[]){const e=emp.get(x.empresa_id);if(!e||e.situacao==='pausa'||e.situacao==='cancelada')continue;
     if(+x.bloqueios>0)add(e,'fechamento',85,x.bloqueios+' bloqueio(s) para fechar o mês conferido');
     if(+x.extrato_pendente>0)add(e,'conciliacao',40+Math.min(+x.extrato_pendente,10),x.extrato_pendente+' lançamento(s) do extrato sem classificação')}
+  for(const a of d.aberturas||[]){const e=emp.get(a.empresa_id)||{id:a.empresa_id,razao_social:a.razao_social};const k=a.dias_ate_prazo==null?null:+a.dias_ate_prazo;
+    if(a.situacao_prazo==='perdido')add(e,'opcao-simples',100,'PRAZO PERDIDO da opção pelo Simples ('+dia(a.prazo_opcao)+'): só em janeiro, confirme com o contador',dia(a.prazo_opcao));
+    else if(a.situacao_prazo==='urgente')add(e,'opcao-simples',k<=7?100-Math.max(0,k):75,'Opção pelo Simples vence em '+k+' dia(s) ('+dia(a.prazo_opcao)+'): prazo mais largo, pode ser menor pelo deferimento',dia(a.prazo_opcao));
+    else if(+a.passos_total===0)add(e,'abertura',30,'Abertura sem passos criados: abra o acompanhamento');}
   return out.sort((a,b)=>b.prioridade-a.prioridade||String(a.prazo||'9').localeCompare(String(b.prazo||'9'))||String(a.cliente).localeCompare(String(b.cliente)))}
 const api={filaReal,quintoUtil};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.FilaReal=api;
 })(typeof window!=='undefined'?window:globalThis);
