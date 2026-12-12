@@ -446,7 +446,7 @@ function criaDados(sb){
     async reaberturas(emp){return ck(await sb.from('pj_competencia_reabertura').select('competencia,reaberta_em,motivo').eq('empresa_id',emp).order('reaberta_em',{ascending:false}))||[]},
     async empregadosFicha(emp){return ck(await sb.from('pj_empregado').select('id,nome,cpf,cargo,salario,admissao,dependentes,desligamento').eq('empresa_id',emp).order('nome'))||[]},
     // S-15: corrige SÓ os 4 campos que a planilha traz (cargo, salário, admissão, dependentes); não toca em vale-transporte, PIS, banco etc. (o upsert de salvarEmpregado zeraria o que a planilha não tem).
-    async atualizarEmpregadoImportado(emp,id,e){const c={};if(e.cargo!==undefined)c.cargo=String(e.cargo||'');if(e.salario!==undefined)c.salario=+e.salario;if(e.admissao!==undefined)c.admissao=e.admissao;if(e.dependentes!==undefined)c.dependentes=+e.dependentes||0;if(!Object.keys(c).length)return null;return ck(await sb.from('pj_empregado').update(c).eq('id',id).eq('empresa_id',emp))},
+    async atualizarEmpregadoImportado(emp,id,e){return travar(emp,'pj_empregado',id,async()=>{const c={};if(e.cargo!==undefined)c.cargo=String(e.cargo||'');if(e.salario!==undefined)c.salario=+e.salario;if(e.admissao!==undefined)c.admissao=e.admissao;if(e.dependentes!==undefined)c.dependentes=+e.dependentes||0;if(!Object.keys(c).length)return null;return ck(await sb.from('pj_empregado').update(c).eq('id',id).eq('empresa_id',emp))})},
     async salvarEmpregado(emp,e){const cpf=String(e.cpf||'').replace(/\D/g,'');return ck(await sb.from('pj_empregado').upsert({empresa_id:emp,nome:String(e.nome||'').trim(),cpf,cargo:String(e.cargo||''),salario:+e.salario,admissao:e.admissao,dependentes:+e.dependentes||0,vt_custo:+e.vt_custo||0,...camposNovosEmpregado(e)},{onConflict:'id'}))},
     async alertas(emp){return ck(await sb.from('pj_alerta').select('id,nivel,texto,criado_em,resolvido_em').eq('empresa_id',emp).order('criado_em',{ascending:false}))||[]},
     async relatorios(emp){return ck(await sb.from('pj_relatorio_mes').select('competencia,dados,enviado_em').eq('empresa_id',emp).order('competencia',{ascending:false}))||[]},
@@ -478,7 +478,7 @@ function criaDados(sb){
     // DINHEIRO: tudo em REAIS com 2 casas (numeric(15,2)), padrão único desde a 079 (decisão D5: "real"). Nada de centavos inteiros aqui.
     // ===== 074: livro imutável (duas datas, chave de idempotência, estorno, período fechado com selo) e consultas
     async lancar(emp,l){return ck(await sb.rpc('pj_lancar',{emp,p_data:l.data,p_historico:l.historico,p_partidas:partidasParaBanco(l),p_origem:l.origem||'manual',p_ref:l.ref||null,p_data_caixa:l.dataCaixa||null,p_chave_idem:l.chaveIdem||null}))},
-    async estornar(emp,lancamento,data,motivo){return ck(await sb.rpc('pj_estornar',{emp,p_lancamento:lancamento,p_data:data,p_motivo:String(motivo||'')}))},
+    async estornar(emp,lancamento,data,motivo){return travar(emp,'pj_lancamento',lancamento,async()=>ck(await sb.rpc('pj_estornar',{emp,p_lancamento:lancamento,p_data:data,p_motivo:String(motivo||'')})))},
     // 129: mês que ainda não terminou só fecha com motivo (>= 10 letras), que vai para a auditoria
     async fecharPeriodo(emp,periodo,motivoAntecipado){const m=String(motivoAntecipado||'').trim();return ck(await sb.rpc('pj_fechar_periodo',m?{emp,p_periodo:primeiroDia(periodo),p_motivo_antecipado:m}:{emp,p_periodo:primeiroDia(periodo)}))},
     async reabrirPeriodo(emp,periodo,motivo){await ck(await sb.rpc('pj_reabrir_periodo',{emp,p_periodo:primeiroDia(periodo),p_motivo:String(motivo||'')}));return true},
@@ -507,7 +507,7 @@ function criaDados(sb){
     async remuneracaoFatorR(emp,de,ate){return ck(await sb.rpc('pj_folha_remuneracao_fator_r',{emp,p_de:de,p_ate:ate}))||[]},
     async conciliar(emp,itemId,destinos){return travar(emp,'pj_extrato_item',itemId,async()=>ck(await sb.rpc('pj_conciliar',{emp,p_item:itemId,p_destinos:destinos})))},
     async conciliarCartao(emp,itemId,destinos,taxa,adquirente){return ck(await sb.rpc('pj_conciliar_cartao',{emp,p_item:itemId,p_destinos:destinos,p_taxa:taxa,p_adquirente:adquirente||null}))},
-    async desfazerConciliacao(emp,id,motivo){return ck(await sb.rpc('pj_desfazer_conciliacao',{emp,p_conciliacao:id,p_motivo:motivo}))},
+    async desfazerConciliacao(emp,id,motivo){return travar(emp,'pj_conciliacao',id,async()=>ck(await sb.rpc('pj_desfazer_conciliacao',{emp,p_conciliacao:id,p_motivo:motivo})))},
     async conciliacoes(emp,itemId){return ck(await sb.from('pj_conciliacao').select('id,extrato_item_id,documento_id,lancamento_id,valor,criado_em,desfeita_em,desfeita_motivo').eq('empresa_id',emp).eq('extrato_item_id',itemId).order('criado_em'))||[]},
     async movimentosPendentes(emp){return ck(await sb.from('pj_extrato_item').select('id,data,valor,descricao,status').eq('empresa_id',emp).in('status',['pendente','sugerido']).order('data'))||[]},
     async sugerirClassificacao(emp,itemId){const r=ck(await sb.rpc('pj_sugerir_classificacao',{emp,p_item:itemId}));return Array.isArray(r)?r[0]||null:r},
@@ -573,14 +573,14 @@ function criaDados(sb){
     async notas(emp,de,ate){return ck(await sb.from('pj_documento_fiscal').select('id,chave_acesso,tipo_operacao,incide_simples,serie,numero,data_emissao,data_competencia,status,valor_total,tomador_tipo,lancamento_id').eq('empresa_id',emp).gte('data_emissao',de).lte('data_emissao',ate).order('data_emissao',{ascending:false}))||[]},
     async rastroLancamento(emp,id){return ck(await sb.rpc('pj_rastro_lancamento',{emp,p_lancamento:id}))||[]},
     async lancarContaPagar(emp,c){return ck(await sb.rpc('pj_lancar_conta_pagar',{emp,p_fornecedor:c.fornecedor,p_documento:c.documento||null,p_vencimento:c.vencimento,p_competencia:c.competencia,p_valor:+c.valor,p_conta_despesa:c.contaDespesa}))},
-    async pagarConta(emp,id,data,contaBanco){return ck(await sb.rpc('pj_pagar_conta',{emp,p_id:id,p_data_pagamento:data,p_conta_banco:contaBanco}))},
+    async pagarConta(emp,id,data,contaBanco){return travar(emp,'pj_conta_pagar',id,async()=>ck(await sb.rpc('pj_pagar_conta',{emp,p_id:id,p_data_pagamento:data,p_conta_banco:contaBanco})))},
     async contasAPagar(emp){return ck(await sb.from('pj_conta_pagar').select('id,fornecedor,documento,vencimento,competencia,valor,conta_despesa,status,data_pagamento').eq('empresa_id',emp).order('vencimento'))||[]},
     async fluxoProjetado(emp,de,ate){return ck(await sb.rpc('pj_fluxo_projetado',{emp,p_de:de,p_ate:ate}))||[]},
     async designarAuditor(emp,userId,ate,motivo){return ck(await sb.rpc('pj_designar_auditor',{emp,p_user:userId,p_valido_ate:ate,p_motivo:motivo}))},
     async revogarAuditor(emp,userId){return ck(await sb.rpc('pj_revogar_auditor',{emp,p_user:userId}))},
     async auditores(emp){return ck(await sb.from('pj_auditor').select('id,user_id,valido_ate,motivo,criado_em,revogado_em').eq('empresa_id',emp).order('criado_em',{ascending:false}))||[]},
     async documentosDescartaveis(emp){return ck(await sb.rpc('pj_documentos_descartaveis',{emp}))||[]},
-    async descartarDocumento(emp,id,motivo){return ck(await sb.rpc('pj_descartar_documento',{emp,p_id:id,p_motivo:motivo}))},
+    async descartarDocumento(emp,id,motivo){return travar(emp,'pj_documento',id,async()=>ck(await sb.rpc('pj_descartar_documento',{emp,p_id:id,p_motivo:motivo})))},
     async excecoes(){return ck(await sb.rpc('pj_excecoes'))||[]},
     async limitesSimples(emp,ano){return ck(await sb.rpc('pj_limites_simples',{emp,p_ano:+ano}))||[]},
     async adquirirImobilizado(emp,b){return ck(await sb.rpc('pj_adquirir_imobilizado',{emp,p_descricao:b.descricao,p_classe:b.classe||null,p_data:b.data,p_valor:+b.valor,p_conta_ativo:b.contaAtivo,p_conta_credito:b.contaCredito,p_taxa:b.taxa==null||b.taxa===''?null:+b.taxa,p_residual:+b.residual||0}))},
