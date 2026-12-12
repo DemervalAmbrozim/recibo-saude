@@ -134,6 +134,15 @@ const ERROS_PJ_EXTRA={
  'esta apuracao nao tem DAS a pagar':'Esta apuração não tem DAS a pagar.',
  'o DAS apurado desta competencia ainda nao esta no livro: lance-o antes (a oficializacao faz isso)':'O DAS apurado desta competência ainda não está no livro: oficialize a apuração (isso o lança).',
  'o pagamento do DAS desta competencia ja foi registrado':'O pagamento do DAS desta competência já foi registrado.',
+ 'so quem tem a funcao de lancar registra a folha no livro':'Só quem tem a função de lançar registra a folha no livro.',
+ 'nao ha folha aprovada neste mes':'Não há folha aprovada neste mês.',
+ 'lance a folha deste mes no livro antes de registrar o pagamento':'Lance a folha deste mês no livro antes de registrar o pagamento.',
+ 'so quem tem a funcao de lancar registra o pagamento da folha':'Só quem tem a função de lançar registra o pagamento da folha.',
+ 'o pagamento da folha desta competencia ja foi registrado':'O pagamento da folha desta competência já foi registrado.',
+ 'nao ha liquido a pagar nesta folha':'Não há líquido a pagar nesta folha.',
+ 'a folha do mes nao fecha: proventos % e descontos %':'A folha do mês não fecha: os descontos passam dos proventos ou não há proventos. Confira a folha aprovada.',
+ 'a folha mudou depois de lancada (lancado % e agora % de proventos): estorne o lancamento e lance de novo':'A folha mudou depois de lançada no livro: estorne o lançamento da folha e lance de novo.',
+ 'rubricas sem conta contabil: % (defina a conta de cada rubrica antes de lancar a folha)':'Há rubricas da folha sem conta contábil: defina a conta de cada rubrica (tabela "Rubricas lançadas sem conta contábil") antes de lançar a folha.',
  'so o contador importa historico':'Só o contador importa histórico.',
  'informe de 1 a 24 meses de historico':'Informe de 1 a 24 meses de histórico.',
  'so o admin ou o dono busca usuario':'Só o administrador ou o dono busca usuário.',
@@ -675,6 +684,9 @@ function criaDados(sb){
     async conferenciasFeitas(emp,limite=30){return ck(await sb.from('pj_conferencia_entrada').select('id,tipo,referencia,resultado,observacao,conferido_por,conferido_em').eq('empresa_id',emp).order('id',{ascending:false}).limit(Math.min(limite||30,100)))||[]},
     // 197: o que falta no cadastro para poder registrar nota (regime e CNAE principal)
     async cadastroPendencias(emp){return ck(await sb.rpc('pj_cadastro_pendencias',{emp}))||[]},
+    // 206: folha aprovada para o livro (proventos, descontos por rubrica e líquido a pagar) e pagamento do líquido
+    async lancarFolhaMes(emp,mes){return ck(await sb.rpc('pj_lancar_folha_mes',{emp,p_mes:primeiroDia(mes)}))},
+    async registrarPagamentoFolha(emp,mes,data,banco){return ck(await sb.rpc('pj_registrar_pagamento_folha',{emp,p_mes:primeiroDia(mes),p_data:data,p_banco:String(banco||'1.1.1.02')}))},
     async cicloPainel(mes){return ck(await sb.rpc('pj_ciclo_painel',{p_mes:mes?primeiroDia(mes):null}))||[]},
     async cicloEventos(emp){return ck(await sb.from('pj_ciclo_cliente').select('id,evento,competencia,data,observacao,user_id,em').eq('empresa_id',emp).order('id',{ascending:false}).limit(100))||[]},
     async garantirTarefasMes(){return ck(await sb.rpc('pj_garantir_tarefas_mes'))},   // 181: gera o mês corrente ao abrir a tela de Tarefas
