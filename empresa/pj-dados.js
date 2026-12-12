@@ -639,6 +639,7 @@ function criaDados(sb){
     async buscarUsuario(email){return ck(await sb.rpc('pj_buscar_usuario',{p_email:email}))},
     async cicloRegistrar(emp,evento,data,competencia,obs){return ck(await sb.rpc('pj_ciclo_registrar',{emp,p_evento:evento,p_data:data,p_competencia:competencia?primeiroDia(competencia):null,p_observacao:obs||null}))},   // 182: ciclo do cliente
     // 192: painel do gestor (só o administrador; só leitura). Limites provisórios (D-09 ainda não decidida): reaberto 5 dias, parado 15 dias.
+    async quadroAcesso(dias){return ck(await sb.rpc('pj_quadro_acesso',{p_dias:dias||30}))||[]},
     async cargaPorPessoa(de,ate){return ck(await sb.rpc('pj_carga_por_pessoa',{p_de:de,p_ate:ate}))||[]},
     async alertasGestor(diasReaberto,diasParado){return ck(await sb.rpc('pj_alertas_gestor',{p_dias_reaberto:diasReaberto||5,p_dias_parado:diasParado||15}))||[]},
     async nomesEquipe(emp){const l=ck(await sb.rpc('pj_equipe',{emp}))||[];return Object.fromEntries(l.map(x=>[x.user_id,x.nome]))},
