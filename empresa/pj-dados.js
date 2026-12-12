@@ -90,6 +90,8 @@ const ERROS_PJ_EXTRA={
  'solicitacao e mensagem nao se apagam':'Solicitação e mensagem não se apagam.',
  'mensagem nao se altera':'Mensagem não se altera.',
  'solicitacao so muda de situacao':'A solicitação só muda de situação pelas ações próprias.',
+ 'so o administrador ve o painel do gestor':'Só o administrador (titular ou reserva) vê o painel do gestor.',
+ 'os limites precisam ser de 1 dia ou mais':'Os limites do painel precisam ser de 1 dia ou mais.',
  'so o contador importa historico':'Só o contador importa histórico.',
  'informe de 1 a 24 meses de historico':'Informe de 1 a 24 meses de histórico.',
  'so o admin ou o dono busca usuario':'Só o administrador ou o dono busca usuário.',
@@ -611,6 +613,10 @@ function criaDados(sb){
     async defisDados(emp,ano){return ck(await sb.rpc('pj_defis_dados',{emp,p_ano:+ano}))||[]},
     async buscarUsuario(email){return ck(await sb.rpc('pj_buscar_usuario',{p_email:email}))},
     async cicloRegistrar(emp,evento,data,competencia,obs){return ck(await sb.rpc('pj_ciclo_registrar',{emp,p_evento:evento,p_data:data,p_competencia:competencia?primeiroDia(competencia):null,p_observacao:obs||null}))},   // 182: ciclo do cliente
+    // 192: painel do gestor (só o administrador; só leitura). Limites provisórios (D-09 ainda não decidida): reaberto 5 dias, parado 15 dias.
+    async cargaPorPessoa(de,ate){return ck(await sb.rpc('pj_carga_por_pessoa',{p_de:de,p_ate:ate}))||[]},
+    async alertasGestor(diasReaberto,diasParado){return ck(await sb.rpc('pj_alertas_gestor',{p_dias_reaberto:diasReaberto||5,p_dias_parado:diasParado||15}))||[]},
+    async nomesEquipe(emp){const l=ck(await sb.rpc('pj_equipe',{emp}))||[];return Object.fromEntries(l.map(x=>[x.user_id,x.nome]))},
     async cicloPainel(mes){return ck(await sb.rpc('pj_ciclo_painel',{p_mes:mes?primeiroDia(mes):null}))||[]},
     async cicloEventos(emp){return ck(await sb.from('pj_ciclo_cliente').select('id,evento,competencia,data,observacao,user_id,em').eq('empresa_id',emp).order('id',{ascending:false}).limit(100))||[]},
     async garantirTarefasMes(){return ck(await sb.rpc('pj_garantir_tarefas_mes'))},   // 181: gera o mês corrente ao abrir a tela de Tarefas

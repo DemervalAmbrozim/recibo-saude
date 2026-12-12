@@ -219,6 +219,16 @@ A.registra('ciclo','Ciclo do cliente',async function(){var c=L(),$=c.$,esc=c.esc
    +c.tabela(['Quando','Evento','Competência','Observação'],ev.map(function(x){return [br(x.data),esc(rot[x.evento]||x.evento),x.competencia?esc(String(x.competencia).slice(0,7).split('-').reverse().join('/')):'',esc(x.observacao||'')]}));
   $('ci-ok').onclick=function(){c.ok(async function(){var e=$('ci-ev').value,comp=$('ci-comp').value;await c.DB.cicloRegistrar(c.EMP,e,$('ci-data').value,e==='envio_mes'?comp+'-01':null,$('ci-obs').value);c.aviso('Registrado.');c.desenha()})};
 });
+A.registra('gestor','Painel do gestor',async function(){var c=L(),$=c.$,esc=c.esc,hj=c.hoje(),de=new Date(Date.parse(hj)-29*864e5).toISOString().slice(0,10),
+  nomes=await c.tenta(function(){return c.DB.nomesEquipe(c.EMP)},{}),emps=await c.tenta(function(){return c.DB.empresas()},[]),carga=await c.tenta(function(){return c.DB.cargaPorPessoa(de,hj)},null),al=await c.tenta(function(){return c.DB.alertasGestor(5,15)},null),
+  nm=function(u){return u?esc(nomes[u]||('pessoa '+String(u).slice(0,8))):'(sem pessoa)'},
+  rot={mes_reaberto:'Mês reaberto e não fechado de novo',cliente_parado:'Cliente ativo parado',tarefa_legal_dispensada:'Tarefa de obrigação legal dispensada'};
+  if(carga===null||al===null){$('tela').innerHTML='<h2>Painel do gestor</h2><p class="sub">Só o administrador (titular ou reserva), com o segundo fator, vê este painel.</p>';return}
+  $('tela').innerHTML='<h2>Painel do gestor</h2><p class="sub">Só leitura, para todas as suas empresas. Os limites (mês reaberto há mais de 5 dias, cliente sem ação há mais de 15 dias) são provisórios até você e o contador definirem os definitivos. Nada aqui bloqueia ninguém.</p>'
+   +'<h3>Alertas</h3>'+(al.length?c.tabela(['Alerta','Empresa','Referência','Dias','Quem','Detalhe'],al.map(function(x){return [esc(rot[x.tipo]||x.tipo),esc((emps.filter(function(e){return e.id===x.empresa_id})[0]||{}).razao_social||String(x.empresa_id).slice(0,8)),esc(x.referencia||''),esc(x.dias),nm(x.quem),esc(x.detalhe||'')]}),[3]):'<p class="sub">Nenhum alerta agora.</p>')
+   +'<h3 style="margin-top:14px">Correções e carga por pessoa, últimos 30 dias</h3>'
+   +c.tabela(['Pessoa','Papel','Estornos','Dispensas','Reaberturas','Conciliações desfeitas','Notas canceladas','Horas registradas'],carga.map(function(x){return [nm(x.user_id),esc(x.papel||''),esc(x.estornos),esc(x.dispensas),esc(x.reaberturas),esc(x.conciliacoes_desfeitas),esc(x.notas_canceladas),esc((+x.minutos_registrados/60).toFixed(1).replace('.',','))]}),[2,3,4,5,6,7]);
+});
 A.registra('tarefas','Tarefas',async function(){var c=L(),$=c.$,esc=c.esc,mes=c.hoje().slice(0,7)+'-01',gar=await c.tenta(function(){return c.DB.garantirTarefasMes?c.DB.garantirTarefasMes():0},0),tf=await c.tenta(function(){return c.DB.tarefas(c.EMP,mes)},[]),fila=await c.tenta(function(){return c.DB.filaTarefas()},[]),hj=c.hoje(),
   cor=function(s){return s==='atrasada'?'<b style="color:var(--bad,#a00)">atrasada</b>':s==='esta semana'?'<b>esta semana</b>':'no prazo'};
   $('tela').innerHTML='<h2>Tarefas</h2><p class="sub">Nascem sozinhas do perfil da empresa (folha, empregado, Fator R). Prazo legal já ajustado para dia útil e meta interna 3 dias antes (ajustada para dia útil). Dias e sentido do ajuste: [CONFERIR COM O CONTADOR].</p>'
