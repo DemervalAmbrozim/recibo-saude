@@ -188,6 +188,7 @@ const ERROS_PJ_EXTRA={
  'tipo de vinculo invalido: use assistente ou tecnico':'Tipo de vínculo inválido: use assistente ou técnico de contabilidade.',
  'vinculo de assistente so se revoga, uma vez':'O vínculo de assistente só se revoga, uma vez.',
  'vinculo e habilitacao nao se apagam: revogue com motivo':'Vínculo e habilitação não se apagam: revogue com motivo.',
+ 'escolha o motivo na lista e explique em poucas palavras (10 letras ou mais; 30 em "outro")':'Escolha o motivo na lista e explique em poucas palavras (10 letras ou mais; 30 em "Outro motivo").',
  'so o contador importa historico':'Só o contador importa histórico.',
  'informe de 1 a 24 meses de historico':'Informe de 1 a 24 meses de histórico.',
  'so o admin ou o dono busca usuario':'Só o administrador ou o dono busca usuário.',
