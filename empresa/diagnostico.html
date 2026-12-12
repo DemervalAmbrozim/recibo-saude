@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-GTR/Nx+Q3A9IOZDMKk3e1TktnOTm2uJIB40KC0BU/xw=' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://yfcogdqahsmaynyggqnk.supabase.co; connect-src 'self' https://yfcogdqahsmaynyggqnk.supabase.co wss://yfcogdqahsmaynyggqnk.supabase.co; font-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-UV0uoXng8AJ9UOh+OkRvING2TJ7whrc1GDd2bp55238=' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://yfcogdqahsmaynyggqnk.supabase.co; connect-src 'self' https://yfcogdqahsmaynyggqnk.supabase.co wss://yfcogdqahsmaynyggqnk.supabase.co; font-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Diagnóstico fiscal da sua empresa · Lado a Lado Saúde</title>
 <meta name="robots" content="noindex">
@@ -63,6 +63,7 @@ a.cta{min-height:44px}
     <label class="chk"><input id="d-proc" type="checkbox" checked> Procuração eletrônica ativa</label>
     <label class="chk"><input id="d-cert" type="checkbox" checked> Certificado digital válido</label>
     <label class="chk"><input id="d-cnae" type="checkbox"> CNAE impeditivo ou ambíguo para o Simples</label>
+    <label class="chk"><input id="d-conf" type="checkbox"> Levantei estes dados no e-CAC e nos portais: nenhum campo acima é valor de exemplo.</label>
     <button class="p" id="d-go">Ver o diagnóstico</button>
   </section>
   <section class="card" id="d-saida" aria-live="polite"><p class="sub">Preencha e toque em "Ver o diagnóstico".</p></section>
@@ -85,12 +86,13 @@ var ULT=null,ENT=null;
 function $(i){return document.getElementById(i)}
 function esc(t){return String(t).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}
 $('d-go').onclick=function(){
+  if(!$('d-conf').checked){$('d-saida').innerHTML='<p class="sub" role="alert">Marque que levantou os dados no e-CAC e nos portais. Os campos já vêm preenchidos como "tudo em dia" só para facilitar; sem conferir, o diagnóstico sairia verde sem prova.</p>';return}
   var nDas=+$('d-das').value||0,v=+$('d-valor').value||0,das=[];for(var k=0;k<nDas;k++)das.push({comp:'',valor:nDas?v/nDas:0});
   var defis=$('d-defis').value.split(',').map(function(x){return x.trim()}).filter(Boolean);
   var r=diagnosticoFiscal({dasAtrasados:das,defisPendentes:defis,parcelamentos:+$('d-parc').value?[{ativo:true,parcelasAtrasadas:+$('d-parc').value}]:[],esocialPendencias:+$('d-eso').value||0,
     certidoes:{federal:$('d-cf').value},caixaPostalNaoLida:+$('d-cx').value||0,mesesDeHistoricoDisponivel:+$('d-meses').value,regime:$('d-reg').value,procuracaoAtiva:$('d-proc').checked,certificadoValido:$('d-cert').checked,cnaeImpeditivo:$('d-cnae').checked});
   var rot={verde:'Situação tranquila',amarelo:'Pontos de atenção',vermelho:'Pendências graves'}[r.nivel];
-  ULT=r;ENT={das:nDas,valor:v,defis:defis,regime:$('d-reg').value,certidaoFederal:$('d-cf').value};$('d-guardar').hidden=!SB_PODE;$('d-salvo').textContent='';
+  ULT=r;ENT={das:nDas,valor:v,defis:defis,regime:$('d-reg').value,certidaoFederal:$('d-cf').value,parcelasAtrasadas:+$('d-parc').value||0,esocialPendencias:+$('d-eso').value||0,caixaPostalNaoLida:+$('d-cx').value||0,mesesDeHistorico:+$('d-meses').value,procuracaoAtiva:$('d-proc').checked,certificadoValido:$('d-cert').checked,cnaeImpeditivo:$('d-cnae').checked,levantamentoConfirmado:true};$('d-guardar').hidden=!SB_PODE;$('d-salvo').textContent='';
   $('d-saida').innerHTML='<h2>Resultado</h2><p class="res"><span class="nivel '+r.nivel+'" id="d-nivel">'+rot+'</span></p><p>'+esc(r.mensagem)+'</p>'
    +'<div class="res">'+r.achados.map(function(a){return '<div class="ach"><b>'+esc(a.gravidade.toUpperCase())+' · '+esc(a.texto)+'</b><span class="sub">'+esc(a.acao)+'</span></div>'}).join('')+'</div>'
    +'<p class="sub" id="d-horas">Orçamento de regularização: cerca de '+r.orcamentoRegularizacao.horasEstimadas+' hora(s) do contador. '+esc(r.orcamentoRegularizacao.observacao)+'</p><p class="sub">'+esc(r.aviso)+'</p>'}
