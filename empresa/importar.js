@@ -31,16 +31,22 @@ function lerCarteiraCSV(txt,hoje){
     if(m.length)erros.push({linha:ln,motivo:`${nome||'empregado'}: ${m.join('; ')}`});else cl.empregados.push(emp)}
   return {clientes:[...mapa.values()],erros,avisos}}
 // existentes: [{id,cnpj,razao_social}] (DB.empresas()); jaTem: {empresaId:[cpf,...]} para não duplicar empregado
-function planoImportacao(lido,existentes,jaTem){
-  const ex=new Map((existentes||[]).map(e=>[soD(e.cnpj),e])),P={gravar:[],criar:[],pular:[]};
+// jaTemDados (opcional, S-15): {empresaId:[{id,cpf,cargo,salario,admissao,dependentes}]} para mostrar o que a planilha MUDARIA em quem já existe (P.atualizar). Nada é atualizado sem pedir.
+const CAMPOS_ATU=[['cargo','cargo'],['salario','salário'],['admissao','admissão'],['dependentes','dependentes']];
+const igualCampo=(k,a,b)=>k==='salario'?Math.round((+a||0)*100)===Math.round((+b||0)*100):k==='dependentes'?(+a||0)===(+b||0):k==='admissao'?String(a||'').slice(0,10)===String(b||'').slice(0,10):String(a||'').trim()===String(b||'').trim();
+function planoImportacao(lido,existentes,jaTem,jaTemDados){
+  const ex=new Map((existentes||[]).map(e=>[soD(e.cnpj),e])),P={gravar:[],criar:[],pular:[],atualizar:[]};
   for(const c of lido.clientes){const e=ex.get(c.cnpj);
     if(!e){P.criar.push({cnpj:c.cnpj,razao:c.razao,empregados:c.empregados.length,motivo:'empresa ainda não cadastrada: cadastrar pelo fluxo de entrada (a titular aceita)'});continue}
     const tem=new Set((jaTem||{})[e.id]||[]);
-    for(const emp of c.empregados){if(tem.has(emp.cpf))P.pular.push({empresa:e.razao_social||c.razao,nome:emp.nome,motivo:'já cadastrado'});else P.gravar.push({empresaId:e.id,empresa:e.razao_social||c.razao,...emp})}}
+    for(const emp of c.empregados){if(tem.has(emp.cpf)){P.pular.push({empresa:e.razao_social||c.razao,nome:emp.nome,motivo:'já cadastrado'});
+        const atual=((jaTemDados||{})[e.id]||[]).find(y=>soD(y.cpf)===emp.cpf);
+        if(atual){const mudancas=CAMPOS_ATU.filter(([k])=>!igualCampo(k,atual[k],emp[k])).map(([k,rot])=>({campo:k,rotulo:rot,de:atual[k],para:emp[k]}));if(mudancas.length)P.atualizar.push({empresaId:e.id,empresa:e.razao_social||c.razao,id:atual.id,nome:emp.nome,mudancas,novos:Object.fromEntries(mudancas.map(m=>[m.campo,m.para]))})}}else P.gravar.push({empresaId:e.id,empresa:e.razao_social||c.razao,...emp})}}
   return P}
-async function importarEmpregados(DB,plano){
-  const r={gravados:0,falhas:[]};
+async function importarEmpregados(DB,plano,opcoes){
+  const r={gravados:0,atualizados:0,falhas:[]};
   for(const x of plano.gravar){try{await DB.salvarEmpregado(x.empresaId,{nome:x.nome,cpf:x.cpf,cargo:x.cargo,salario:x.salario,admissao:x.admissao,dependentes:x.dependentes});r.gravados++}catch(e){r.falhas.push({empresa:x.empresa,nome:x.nome,motivo:String(e.message||e)})}}
+  if(opcoes&&opcoes.atualizar&&DB.atualizarEmpregadoImportado){for(const x of plano.atualizar||[]){try{await DB.atualizarEmpregadoImportado(x.empresaId,x.id,x.novos);r.atualizados++}catch(e){r.falhas.push({empresa:x.empresa,nome:x.nome,motivo:String(e.message||e)})}}}
   return r}
 
 /* IMPORTAR LANÇAMENTOS por CSV (04/12/2026): migração de outro sistema e balanço de abertura. Função pura: devolve a PRÉVIA (lançamentos prontos para pj_lancar + erros por linha); nada grava.
