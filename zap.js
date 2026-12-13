@@ -136,6 +136,10 @@ const zErro=e=>/somente leitura/.test(e)?'Sua conta está só para consulta e n�
   :/ja esta no pedido (R-\d{4}-\d{6})/.test(e)?'Esse pagamento já está no pedido '+e.match(/R-\d{4}-\d{6}/)[0]+'. Mande *status* para acompanhar.'
   // supabase/165: recibo já emitido fora do sistema (gov.br). Texto vem do banco: "possivel duplicidade: o recibo N (R$ v, pago em d) ja foi emitido fora..."
   :/possivel duplicidade: o recibo ([^ ]+) \(R\$ ([\d.,]+), pago em (\d{2}\/\d{2}\/\d{4})\)/.test(e)?(m=>'Esse pagamento parece já ter recibo emitido por fora do sistema: nº '+m[1]+' (R$ '+m[2]+', pago em '+m[3]+'). Se for o mesmo pagamento, não emitimos de novo. Se for outro pagamento, ou se quiser ligar os dois, mande *suporte* que a equipe resolve.')(e.match(/possivel duplicidade: o recibo ([^ ]+) \(R\$ ([\d.,]+), pago em (\d{2}\/\d{2}\/\d{4})\)/))
+  // 13/12/2026 (Lote 8): bloqueios das migrações 166 (pagamento antigo) e 167/169 (procuração ainda não homologada) agora têm resposta própria no bot, em vez de cair no "Não consegui gravar"
+  :/retroativo \((ano_anterior)\)/.test(e)?'Esse pagamento é de ano anterior: só a equipe da Lado a Lado Saúde libera o recibo, por causa do imposto daquele ano. Mande *suporte* e a gente resolve com você.'
+  :/retroativo \((anterior_ao_cadastro|mais_de_30_dias)\)/.test(e)?'Esse pagamento é antigo. Antes do recibo preciso saber se ele já teve recibo emitido por fora. Abra o app, em *Antes de pedir o recibo*, e responda "já tem recibo" ou "ainda não tem". Depois peça de novo.'
+  :/procuracao (da empresa )?nao homologada/.test(e)?'O seu recibo está parado porque a procuração no e-CAC ainda não foi validada pela Lado a Lado Saúde. Se você já fez, mande *suporte* que a gente confere. Se ainda não fez, mande *procuração* que eu explico o passo a passo.'
   :/ja emitido fora/.test(e)?'Esse pagamento já tem recibo emitido por fora do sistema. Não emitimos de novo. Mande *suporte* se precisar de ajuda.'
   :/ja emitido/.test(e)?'Esse pagamento já tem recibo emitido. Para receber o PDF de novo, mande *recibos*.'
   :/atendimento nao pago/.test(e)?'Esse pagamento está como a receber: marque como recebido antes de pedir o recibo.'

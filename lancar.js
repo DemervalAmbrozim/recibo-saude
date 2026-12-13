@@ -193,7 +193,7 @@ document.addEventListener('click',async e=>{const k=e.target.dataset&&e.target.d
     if(j.ensaio){if(w)w.close();avisa(`Modo de teste: nenhuma cobrança real foi criada (${brl(j.valor)}, vencimento ${dBR(j.vencimento)}).`)}
     else if(w)w.location=j.link;else location.href=j.link;
     await planoTela()}
-  catch(err){if(w)w.close();avisa('Não consegui abrir o pagamento agora. Tente de novo ou fale com a Lado a Lado Saúde.',true)}
+  catch(err){if(w)w.close();avisa(/lista de espera/.test(String(err&&err.message))?String(err.message):'Não consegui abrir o pagamento agora. Tente de novo ou fale com a Lado a Lado Saúde.',true,10000)}
   e.target.disabled=false});
 
 // ---------- Procuração, pacote Vire CNPJ e preferências (supabase/016; revisão de 28/10/2026) ----------
@@ -247,7 +247,8 @@ $('b-meus-rec').onclick=async()=>{const box=$('meus-rec'),b=$('b-meus-rec');b.di
   try{const {data}=await sb.auth.getSession(),h={'Content-Type':'application/json',apikey:CONFIG.chave};if(data.session)h.Authorization='Bearer '+data.session.access_token;
     const f=await fetchTL(CONFIG.url+'/functions/v1/zap',{method:'POST',headers:h,body:JSON.stringify({acao:'exportar',tok:TOK,pin:pinMR})});
     const pdfs=f.ok?((await f.json()).pdfs||[]):null;
-    if(pdfs===null&&f.status===403){box.textContent='PIN errado ou link inválido. Confira os 4 números do PIN e tente de novo (5 erros seguidos bloqueiam por 15 minutos).'}
+    if(pdfs===null&&f.status===429){box.textContent='Você já fez 3 exportações na última hora. Tente de novo daqui a pouco.'}
+    else if(pdfs===null&&f.status===403){box.textContent='PIN errado ou link inválido. Confira os 4 números do PIN e tente de novo (5 erros seguidos bloqueiam por 15 minutos).'}
     else if(pdfs===null){box.textContent='Não consegui abrir agora. Tente de novo daqui a pouco ou escreva "recibos" no WhatsApp.'}
     else if(!pdfs.length){box.textContent='Ainda não há recibos emitidos. Quando houver, eles aparecem aqui.'}
     else{const por={};pdfs.forEach(p=>{const m=(String(p.nome).replace(/_+/g,' ').match(/ - (\d{2})-(\d{4}) - /)||[]);const k=m[2]?m[2]+'-'+m[1]:'0000-00';(por[k]=por[k]||[]).push(p)});
@@ -386,11 +387,12 @@ $('b-exportar').onclick=async()=>{const st=$('exp-st'),b=$('b-exportar');b.disab
     if(CV.lancs.length){const cn=id=>CV.convenios.find(c=>c.id===id)||{};arqs.push({nome:'convenios.csv',dados:csv(['Convênio','CNPJ','Data do atendimento','Data do pagamento','Paciente','Guia','Apresentado','Pago','Glosa','IR retido','INSS retido'],
       CV.lancs.map(x=>[cn(x.convenio_id).nome,cn(x.convenio_id).cnpj,x.data_atend&&dBR(x.data_atend),x.data_pag&&dBR(x.data_pag),x.paciente,x.guia,+x.apresentado,+x.pago,+x.glosa,+x.irrf,+x.inss]))})}
     // PDFs: links de 1 h da função zap; sem a função (ou sem PDFs), seguem só as planilhas
-    let pdfFalhas=0;let pdfs=[];try{const {data}=await sb.auth.getSession(),h={'Content-Type':'application/json',apikey:CONFIG.chave};if(data.session)h.Authorization='Bearer '+data.session.access_token;
-      const f=await fetchTL(CONFIG.url+'/functions/v1/zap',{method:'POST',headers:h,body:JSON.stringify({acao:'exportar',tok:TOK,pin:exporta.ultimoPin||null})});exporta.ultimoPin=null;if(f.ok)pdfs=(await f.json()).pdfs||[]}catch(e){console.warn('[rs] exportar: lista de PDFs',e)}
+    let pdfFalhas=0;let pdfs=[];let semPdfsMotivo=null;   // 13/12/2026 (Lote 8): se a lista de PDFs falhar (PIN errado ou erro), o ZIP sai SEM os PDFs e a cliente é avisada com clareza
+    try{const {data}=await sb.auth.getSession(),h={'Content-Type':'application/json',apikey:CONFIG.chave};if(data.session)h.Authorization='Bearer '+data.session.access_token;
+      const f=await fetchTL(CONFIG.url+'/functions/v1/zap',{method:'POST',headers:h,body:JSON.stringify({acao:'exportar',tok:TOK,pin:exporta.ultimoPin||null})});exporta.ultimoPin=null;if(f.ok)pdfs=(await f.json()).pdfs||[];else semPdfsMotivo=f.status===403?'pin':f.status===429?'teto':'erro'}catch(e){semPdfsMotivo='erro';console.warn('[rs] exportar: lista de PDFs',e)}
     let k=0;for(const p of pdfs){st.textContent=`Baixando os PDFs: ${++k} de ${pdfs.length}...`;
       try{const f=await fetchTL(p.url);if(f.ok)arqs.push({nome:p.nome,dados:new Uint8Array(await f.arrayBuffer())});else pdfFalhas++}catch(e){pdfFalhas++;console.warn('[rs] exportar: PDF',e)}}
-    const a=document.createElement('a');a.href=URL.createObjectURL(zip(arqs));a.download=`lado-a-lado-saude-${hojeISO()}.zip`;document.body.appendChild(a);a.click();a.remove();if(pdfFalhas>0)avisa(`O arquivo foi baixado, mas ${pdfFalhas} PDF(s) não puderam ser incluídos. Tente de novo mais tarde para receber todos.`,true);
+    const a=document.createElement('a');a.href=URL.createObjectURL(zip(arqs));a.download=`lado-a-lado-saude-${hojeISO()}.zip`;document.body.appendChild(a);a.click();a.remove();if(semPdfsMotivo)avisa(semPdfsMotivo==='teto'?'O arquivo foi baixado SEM os seus recibos em PDF: você já fez 3 exportações na última hora. Os dados (planilhas) estão no arquivo; tente de novo daqui a pouco para incluir os PDFs.':semPdfsMotivo==='pin'?'O arquivo foi baixado SEM os seus recibos em PDF, porque o PIN não foi aceito para essa parte. Os dados (planilhas) estão no arquivo. Para receber os PDFs, repita a exportação com o PIN certo.':'O arquivo foi baixado SEM os seus recibos em PDF: não consegui buscar a lista agora. Os dados (planilhas) estão no arquivo; tente de novo mais tarde para incluir os PDFs.',true,14000);else if(pdfFalhas>0)avisa(`O arquivo foi baixado, mas ${pdfFalhas} PDF(s) não puderam ser incluídos. Tente de novo mais tarde para receber todos.`,true);
     st.textContent=`Pronto: ${ats.length} atendimentos, ${ds.length} despesas e ${arqs.filter(x=>/\.pdf$/i.test(x.nome)).length} PDF(s).`}
   catch(e){console.error(e);st.textContent='';avisa(e&&e.exporta?e.message:'Não consegui juntar os dados agora. Tente de novo.',true)}
   b.disabled=false};

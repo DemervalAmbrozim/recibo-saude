@@ -67,9 +67,9 @@ function atualizaEmpresa(){const ponte=entrada()==='ponte';$('x-cnpj-box').hidde
   const emp=+$('x-emp').value,reg=$('x-reg').value,mun=$('x-mun').value,av=$('x-aviso');let t='';
   if(emp>3)t='Com 4 funcionários ou mais, o valor da folha é informado antes da contratação.';
   else if(reg==='presumido')t='Lucro presumido ou real fica fora por enquanto. Fale com a equipe.';
-  else if(mun==='outro')t='Atendemos por enquanto empresas no Espírito Santo. Entre na lista de espera falando com a equipe pelo WhatsApp: vamos abrir para outras regiões aos poucos.';
+  else if(mun==='outro')t='Atendemos todo o Brasil, com foco inicial no Espírito Santo. Para outras cidades, a equipe confirma antes de você contratar quais serviços municipais (nota fiscal e abertura) já estão disponíveis na sua.';
   else if(reg==='mei')t='Atenção: nenhuma profissão de saúde regulamentada cabe no MEI. O contador vai conversar com você sobre o enquadramento.';
-  av.textContent=t;av.hidden=!t;$('e-emp').dataset.bloqueia=(reg==='presumido'||mun==='outro')?'1':'';}
+  av.textContent=t;av.hidden=!t;$('e-emp').dataset.bloqueia=(reg==='presumido')?'1':'';}
 ['x-emp','x-reg','x-mun'].forEach(i=>$(i).addEventListener('change',atualizaEmpresa));
 document.querySelectorAll('input[name="x-entrada"]').forEach(i=>i.addEventListener('change',atualizaEmpresa));
 $('e-emp').onsubmit=async e=>{e.preventDefault();atualizaEmpresa();
