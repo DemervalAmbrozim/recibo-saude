@@ -188,7 +188,7 @@ async function planoTela(){const r=await sb.rpc('minha_cobranca',{tok:TOK});if(r
   const ciclo=(document.querySelector('[name=pl-ciclo]:checked')||{}).value||'mensal';
   $('as-lista').innerHTML=PL.planos.filter(p=>!['empresa','clinica'].includes(p.codigo)).map(p=>{const atual=PL.situacao==='ativa'&&PL.plano===p.codigo,v=ciclo==='anual'?p.anual:p.mensal;
     return `<div class="item" style="grid-template-columns:1fr;gap:6px"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(p.nome)}</b><b class="num">${p.codigo==='contador'?'<span class="sub">a partir de </span>':''}${brl(v)}<span class="sub">/${ciclo==='anual'?'ano':'mês'}</span></b></div>
-      <div class="sub">${esc(p.resumo)}</div>${atual?'<div class="sub"><b>Seu plano atual</b></div>':`<button type="button" data-plano="${p.codigo}">${PL.plano_pedido===p.codigo&&c&&c.status!=='paga'?'Ver cobrança':'Quero este'}</button>`}</div>`}).join('')}
+      <div class="sub">${esc(p.resumo)}</div>${atual?'<div class="sub"><b>Seu plano atual</b></div>':p.codigo==='contador'?'<div class="sub"><b>Em lista de espera</b> até assinarmos o contador parceiro com CRC. Sem cobrança agora; avisamos quando abrir.</div>':`<button type="button" data-plano="${p.codigo}">${PL.plano_pedido===p.codigo&&c&&c.status!=='paga'?'Ver cobrança':'Quero este'}</button>`}</div>`}).join('')}
 document.querySelectorAll('[name=pl-ciclo]').forEach(r=>r.onchange=planoTela);
 document.addEventListener('click',async e=>{const k=e.target.dataset&&e.target.dataset.plano;if(!k)return;
   const ciclo=document.querySelector('[name=pl-ciclo]:checked').value,p=PL.planos.find(x=>x.codigo===k);
@@ -1194,7 +1194,7 @@ setTimeout(atuaTela,1200);
 async function pausaTela(){const m=$('pausa-msg');if(!m)return;
   try{const r=await sb.rpc('minha_conta',{tok:TOK});const c=r.error?null:r.data;const p=c&&c.situacao==='pausada';
     $('pausa-pede').hidden=!!p||!(c&&c.situacao==='ativa');$('pausa-volta').hidden=!p;
-    if(p)m.textContent='Seu plano está pausado. Ele volta sozinho em até 60 dias, ou antes, se você pedir.'}catch(e){console.warn('[rs] lancar.js:1080',e)}}
+    if(p)m.textContent='Seu plano está pausado. Ao fim da pausa (até 60 dias) o suporte retoma a conta e a cobrança junto com você; antes disso, peça a retomada.'}catch(e){console.warn('[rs] lancar.js:1080',e)}}
 $('aj-pausa')&&$('aj-pausa').addEventListener('toggle',pausaTela);
 // 12/12/2026 (Sublote 6B, decisão provisória do agy): a pausa NÃO é mais automática. O banco pausava a conta, mas a cobrança no Asaas continuava correndo (cliente pausado seria cobrado). Até a pausa real na API do Asaas existir, o pedido vai para o SUPORTE, que pausa a conta e a cobrança juntas.
 $('pausa-pede')&&($('pausa-pede').onclick=async()=>{if(!confirm('Pedir a pausa do plano ao suporte? Ele pausa a sua conta e a cobrança juntas e responde no WhatsApp. Nada é apagado.'))return;
