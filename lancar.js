@@ -35,6 +35,7 @@ function pedePinExporta(){return new Promise(res=>{const d=document.createElemen
   d.querySelector('form').onsubmit=e=>{e.preventDefault();const v=d.querySelector('#pe-pin').value;if(!/^\d{4}$/.test(v)){d.querySelector('#pe-er').textContent='O PIN tem 4 números.';return}fim(v)};
   d.querySelector('#pe-no').onclick=()=>fim(null);d.addEventListener('cancel',e=>{e.preventDefault();fim(null)});d.showModal();d.querySelector('#pe-pin').focus()})}
 async function exporta(fn){let p=null;if(TOK){p=await pedePinExporta();if(p===null)return{error:{message:'cancelado'},cancelado:true}}
+  exporta.ultimoPin=p;   // 12/12: o mesmo PIN vale para a lista de PDFs do zap, na mesma exportação
   const r=await sb.rpc(fn,{tok:TOK,p_pin:p});if(!r.error&&r.data&&r.data.erro==='pin_incorreto')return{error:{message:'pin errado'},pinErrado:true};return r}
 function msgExporta(r,padrao){const m=(r.error&&r.error.message)||'';if(r.cancelado)return 'Exportação cancelada.';if(r.pinErrado)return 'PIN errado. Confira os 4 números e tente de novo.';const b=m.match(/bloqueado ate (\S+)/);if(b)return 'Muitas tentativas. Tente de novo às '+b[1]+'.';if(/muitas exportacoes/.test(m))return 'Você já baixou 3 vezes na última hora. Tente de novo mais tarde.';if(/pede o PIN/.test(m))return 'Feche e abra o app de novo para atualizar, e tente outra vez.';return padrao}
 function avisa(t,err,ms){const a=$('aviso');a.textContent=t;a.className='msg'+(err?' err':'');a.hidden=false;clearTimeout(avisa.t);avisa.t=setTimeout(()=>a.hidden=true,ms||5000)}
@@ -56,10 +57,16 @@ const despMes=m=>D.despesas.filter(d=>d.data.startsWith(m));
 // O app guarda a última cópia dos dados e uma fila de lançamentos (atendimento e despesa) no aparelho; com a internet de volta, envia sozinho.
 // Paciente nova, pacote e exclusão de lançamento já enviado precisam de internet (o banco cria o código). Sair do aparelho apaga cópia e fila.
 const CACHE_D='rs-dados',FILA='rs-fila';
+const tokId=t=>{let h=5381;for(const ch of String(t||''))h=((h<<5)+h+ch.charCodeAt(0))>>>0;return h.toString(36)}; // 12/12: o cache offline guarda só uma marca curta do link (não o link); serve para saber se a cópia é desta pessoa
 const semRede=e=>!navigator.onLine||/fetch|network|load failed|timed? ?out/i.test(String(e&&e.message||e||''));
 const fila={get(){try{return JSON.parse(localStorage.getItem(FILA)||'[]')}catch(e){return []}},set(l){try{localStorage.setItem(FILA,JSON.stringify(l))}catch(e){}}};
-async function grava(fn,args,extra){if(navigator.onLine){const r=await sb.rpc(fn,args);if(!r.error||!semRede(r.error))return r}
-  fila.set(fila.get().concat({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),fn,args,...extra,quando:new Date().toISOString()}));return {fila:true}}
+// 12/12 (Sublote 6A): cada lançamento ganha uma CHAVE DE IDEMPOTÊNCIA (p_chave) na 1ª tentativa; se a rede cair no meio e a fila reenviar, o banco devolve o MESMO registro em vez de criar outro.
+// O link (tok) NUNCA fica gravado na fila do aparelho: é recolocado na hora de enviar (envia()).
+const COM_CHAVE=new Set(['link_atendimento','link_atendimento_dias','link_despesa']);
+const novaChave=()=>'ch-'+Date.now().toString(36)+'-'+Array.from(crypto.getRandomValues(new Uint8Array(8))).map(b=>b.toString(16).padStart(2,'0')).join('');
+async function grava(fn,args,extra){if(COM_CHAVE.has(fn)&&!args.p_chave)args={...args,p_chave:novaChave()};if(navigator.onLine){const r=await sb.rpc(fn,args);if(!r.error||!semRede(r.error))return r}
+  const {tok:_semTok,...semTok}=args;
+  fila.set(fila.get().concat({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),fn,args:semTok,...extra,quando:new Date().toISOString()}));return {fila:true}}
 const ehAtend=x=>x.fn==='link_atendimento'||x.fn==='link_atendimento_dias'; // 08/12 (agy): atendimento com 2+ sessões também é atendimento (antes virava despesa na fila)
 const sessaoExpirou=(e,st)=>{const t=[e&&e.message,e&&e.code,e&&e.details,typeof e==='string'?e:''].join(' ');return /jwt|expired|not authenticated|unauthori[sz]ed|invalid.{0,12}(token|jwt)|link invalido|PGRST30/i.test(t)||st===401||st===403||(e&&(e.status===401||e.status===403))};
 // 08/12: ignora as cópias da própria fila (fila:true) que filaAplica põe na tela; sem isso o lançamento 'tentado' casava com a sua própria cópia e era APAGADO da fila sem ser enviado.
@@ -69,7 +76,7 @@ async function envia(){if(envia.rodando||!navigator.onLine||!fila.get().length)r
   try{for(const x of fila.get()){
       if(x.tentou&&naFila(x,D)){fila.set(fila.get().filter(y=>y.id!==x.id));ok++;continue} // caiu a rede no meio do envio, mas chegou
       fila.set(fila.get().map(y=>y.id===x.id?{...y,tentou:true}:y));
-      const r=await sb.rpc(x.fn,('tok' in x.args)?{...x.args,tok:TOK}:x.args); // 08/12: usa o link/sessão ATUAL (o token guardado na fila pode ter mudado)
+      const r=await sb.rpc(x.fn,{...x.args,tok:TOK||''}); // 12/12: o tok nunca é guardado na fila; usa sempre o link/sessão ATUAL
       if(r.error&&semRede(r.error))break;
       if(r.error&&sessaoExpirou(r.error,r.status)){sessao=true;fila.set(fila.get().map(y=>y.id===x.id?{...y,tentou:false}:y));break} // rejeição explícita: não chegou, então 'tentou' volta a falso // 08/12 (agy): sessão vencida NÃO descarta o lançamento: continua guardado
       fila.set(fila.get().filter(y=>y.id!==x.id));r.error?ruim.push(`${x.nome||nomeCod(x.args.p_codigo)} ${dBR(x.args.p_data)}`):ok++}}
@@ -91,13 +98,13 @@ addEventListener('online',()=>{if(D)carrega()});addEventListener('offline',()=>{
 async function carrega(){
   let r=await sb.rpc('link_dados',{tok:TOK}),off=false;
   if(r.error&&semRede(r.error)){let c=null;try{c=JSON.parse(localStorage.getItem(CACHE_D)||'null')}catch(e){}
-    if(c&&c.tok===TOK){r={data:{...c.D,em:c.em,cache:true}};off=true}}
+    if(c&&c.tid===tokId(TOK)){r={data:{...c.D,em:c.em,cache:true}};off=true}}
   if(r.error&&!TOK){location.replace('entrar.html');return} // logada sem cadastro: termina o cadastro
   if(r.error){$('ruim').hidden=false;['t-ini','t-lan','t-desp','t-ag','t-aj','nav'].forEach(i=>$(i).hidden=true);return}
   recStatus();retroCarrega();
   D=r.data;D.locais=D.locais||[];D.fixas=D.fixas||[];D.despesas=D.despesas||[];
   // 08/12 (decisão do Demerval 06/12, LGPD): a cópia offline NÃO guarda CPF, telefone nem e-mail de paciente; só id e nome (o resto volta quando a internet volta)
-  if(!off)try{const Dc={...D,pacientes:(D.pacientes||[]).map(x=>({id:x.id,nome:x.nome}))};localStorage.setItem(CACHE_D,JSON.stringify({em:new Date().toISOString(),tok:TOK,D:Dc}))}catch(e){}
+  if(!off)try{const Dc={...D,pacientes:(D.pacientes||[]).map(x=>({id:x.id,nome:x.nome}))};localStorage.setItem(CACHE_D,JSON.stringify({em:new Date().toISOString(),tid:tokId(TOK),D:Dc}))}catch(e){}   // 12/12: o link (tok) não é mais copiado para o cache offline
   filaAplica();redeTela(off,D.em);
   if(TOK)guarda.set(TOK);if(location.hash)history.replaceState(null,'',location.pathname);
   if(!off)contaTela();
@@ -234,11 +241,14 @@ function proximaAcao(){const t=$('px-t'),sub=$('px-s'),b=$('px-b');if(!t)return;
   if(!dosMes.length)return vai('Lance o primeiro atendimento do mês','É rápido: paciente, valor e forma de pagamento. O resto a gente organiza.','Lançar agora',()=>document.querySelector('nav button[data-t=t-lan]').click());
   vai('Tudo em dia por aqui ✅','Seus atendimentos do mês estão lançados e sem recibo pendente. Veja abaixo o seu mês.','',null)}
 // Meus recibos (18/11/2026): lista os PDFs já emitidos, por mês, com os links de 1 hora que a função zap devolve (os mesmos do "baixar tudo")
-$('b-meus-rec').onclick=async()=>{const box=$('meus-rec'),b=$('b-meus-rec');b.disabled=true;box.textContent='Procurando seus recibos...';
+$('b-meus-rec').onclick=async()=>{const box=$('meus-rec'),b=$('b-meus-rec');b.disabled=true;
+  let pinMR=null;if(TOK){pinMR=await pedePinExporta();if(pinMR===null){b.disabled=false;return}}   // 12/12: com o link do aparelho o PIN é pedido na hora (a função zap confere no banco)
+  box.textContent='Procurando seus recibos...';
   try{const {data}=await sb.auth.getSession(),h={'Content-Type':'application/json',apikey:CONFIG.chave};if(data.session)h.Authorization='Bearer '+data.session.access_token;
-    const f=await fetchTL(CONFIG.url+'/functions/v1/zap',{method:'POST',headers:h,body:JSON.stringify({acao:'exportar',tok:TOK})});
+    const f=await fetchTL(CONFIG.url+'/functions/v1/zap',{method:'POST',headers:h,body:JSON.stringify({acao:'exportar',tok:TOK,pin:pinMR})});
     const pdfs=f.ok?((await f.json()).pdfs||[]):null;
-    if(pdfs===null){box.textContent='Não consegui abrir agora. Tente de novo daqui a pouco ou escreva "recibos" no WhatsApp.'}
+    if(pdfs===null&&f.status===403){box.textContent='PIN errado ou link inválido. Confira os 4 números do PIN e tente de novo (5 erros seguidos bloqueiam por 15 minutos).'}
+    else if(pdfs===null){box.textContent='Não consegui abrir agora. Tente de novo daqui a pouco ou escreva "recibos" no WhatsApp.'}
     else if(!pdfs.length){box.textContent='Ainda não há recibos emitidos. Quando houver, eles aparecem aqui.'}
     else{const por={};pdfs.forEach(p=>{const m=(String(p.nome).replace(/_+/g,' ').match(/ - (\d{2})-(\d{4}) - /)||[]);const k=m[2]?m[2]+'-'+m[1]:'0000-00';(por[k]=por[k]||[]).push(p)});
       box.innerHTML=Object.keys(por).sort().reverse().map(k=>`<div class="item"><b>${k==='0000-00'?'Outros':k.split('-').reverse().join('/')}</b></div>`+por[k].map(p=>`<div class="item"><div>${esc(String(p.nome).replace(/\.pdf$/i,'').replace(/^recibos?\/.*\//i,''))}</div><a class="small" href="${esc(p.url)}" target="_blank" rel="noopener" download>Baixar</a></div>`).join('')).join('')}}
@@ -377,7 +387,7 @@ $('b-exportar').onclick=async()=>{const st=$('exp-st'),b=$('b-exportar');b.disab
       CV.lancs.map(x=>[cn(x.convenio_id).nome,cn(x.convenio_id).cnpj,x.data_atend&&dBR(x.data_atend),x.data_pag&&dBR(x.data_pag),x.paciente,x.guia,+x.apresentado,+x.pago,+x.glosa,+x.irrf,+x.inss]))})}
     // PDFs: links de 1 h da função zap; sem a função (ou sem PDFs), seguem só as planilhas
     let pdfFalhas=0;let pdfs=[];try{const {data}=await sb.auth.getSession(),h={'Content-Type':'application/json',apikey:CONFIG.chave};if(data.session)h.Authorization='Bearer '+data.session.access_token;
-      const f=await fetchTL(CONFIG.url+'/functions/v1/zap',{method:'POST',headers:h,body:JSON.stringify({acao:'exportar',tok:TOK})});if(f.ok)pdfs=(await f.json()).pdfs||[]}catch(e){console.warn('[rs] exportar: lista de PDFs',e)}
+      const f=await fetchTL(CONFIG.url+'/functions/v1/zap',{method:'POST',headers:h,body:JSON.stringify({acao:'exportar',tok:TOK,pin:exporta.ultimoPin||null})});exporta.ultimoPin=null;if(f.ok)pdfs=(await f.json()).pdfs||[]}catch(e){console.warn('[rs] exportar: lista de PDFs',e)}
     let k=0;for(const p of pdfs){st.textContent=`Baixando os PDFs: ${++k} de ${pdfs.length}...`;
       try{const f=await fetchTL(p.url);if(f.ok)arqs.push({nome:p.nome,dados:new Uint8Array(await f.arrayBuffer())});else pdfFalhas++}catch(e){pdfFalhas++;console.warn('[rs] exportar: PDF',e)}}
     const a=document.createElement('a');a.href=URL.createObjectURL(zip(arqs));a.download=`lado-a-lado-saude-${hojeISO()}.zip`;document.body.appendChild(a);a.click();a.remove();if(pdfFalhas>0)avisa(`O arquivo foi baixado, mas ${pdfFalhas} PDF(s) não puderam ser incluídos. Tente de novo mais tarde para receber todos.`,true);
@@ -750,7 +760,7 @@ const AJUDA=[
   ['Quando vence o Carnê-Leão?','No último dia útil do mês seguinte. Se der imposto, a Lado a Lado Saúde manda o DARF com o valor.'],
   ['Preciso me cadastrar na prefeitura?','Sim. Quem atende como autônoma precisa de inscrição municipal, antes de começar a atender, tanto como pessoa física quanto como empresa. Na Serra: formulário no site da prefeitura, com documento, comprovante de residência e carnê do IPTU; a prefeitura gera a inscrição, o ISS fixo e, se você atende em consultório fixo, a Taxa de Poder de Polícia. A Lado a Lado Saúde confere a sua situação.'],
   ['Meu registro no conselho vence. A Lado a Lado Saúde acompanha?','Conferir se o registro está ativo é responsabilidade sua (ou do responsável técnico do local onde você atende, se houver). Se quiser que a Lado a Lado Saúde lembre você, cadastre a anuidade ou a renovação do registro como despesa fixa, com a data: no dia certo o lembrete chega no WhatsApp.'],
-  ['Recibo de mês anterior ou de ano anterior?','Recibo do mês anterior pode ser emitido, mas o Carnê-Leão daquele mês precisa ser retificado ou gerar guia complementar do imposto. Recibo de ano anterior não pode ser emitido: o sistema da Receita não permite. Por isso emita o recibo no mês do pagamento.'],
+  ['Recibo de mês anterior ou de ano anterior?','Recibo do mês anterior pode ser emitido, mas o Carnê-Leão daquele mês precisa ser retificado ou gerar guia complementar do imposto. Recibo de ano anterior: só a equipe da Lado a Lado Saúde libera, por causa do imposto daquele ano (fale com a equipe). Por isso, sempre que der, peça o recibo no mês do pagamento.'],
   ['Pago ISS para a prefeitura?','Quem atende como autônoma com inscrição na prefeitura paga um ISS fixo por ano, que depende da cidade e da escolaridade da profissão, não de quanto você recebe. Em Vitória, em 2026, venceu em 22/04, com 5% de desconto na cota única. Em Vila Velha, o fixo de nível superior é R$ 204,17 (Lei 5.398/2012); na Serra, o valor é atualizado todo ano e vem no carnê da prefeitura (em 2019 foi R$ 901,92). A inscrição municipal é obrigatória e se faz antes de começar a atender. O ISS pago abate no Carnê-Leão: lance em Despesas, tipo ISS. A Lado a Lado Saúde confere a sua situação.'],
   ['Meu INSS abate?','Sim. O INSS que você paga como autônoma (carnê ou GPS) abate do Carnê-Leão no mês em que foi pago. Lance em Despesas, tipo "Seu INSS", com o mês a que se refere.'],
   ['Gastei mais do que recebi no mês. Perco a despesa?','Não. O que passar do recebido fica guardado e abate nos meses seguintes, até dezembro. O app faz essa conta sozinho e mostra no Início.'],
@@ -821,8 +831,8 @@ $('b-zap').onclick=async()=>{
 const RETRO_MOTIVO={ano_anterior:'de ano anterior',anterior_ao_cadastro:'anterior ao seu cadastro',mais_de_30_dias:'com mais de 30 dias'};
 let retroLista=[],retroDup=null;
 async function retroCarrega(){
-  if(!TOK){$('i-retro').hidden=true;return}
-  try{const r=await sb.rpc('link_retroativos_pendentes',{tok:TOK});retroLista=r.error?[]:(r.data||[])}catch(e){console.warn('[rs] retroativos',e);retroLista=[]}
+  // 12/12 (Sublote 6B): quem entra por E-MAIL não tem link (TOK vazio) e antes ficava com este cartão escondido para sempre; o banco resolve a conta logada por tok vazio (prof_do_link) e, sem sessão, recusa e a lista fica vazia
+  try{const r=await sb.rpc('link_retroativos_pendentes',{tok:TOK||''});retroLista=r.error?[]:(r.data||[])}catch(e){console.warn('[rs] retroativos',e);retroLista=[]}
   retroDesenha()}
 function retroDesenha(){
   const box=$('retro-lista');let h='';
@@ -838,12 +848,12 @@ $('retro-lista').addEventListener('click',async ev=>{
   try{
     if(ac==='vincular'||ac==='outro'){
       const f=ac==='vincular'?'link_vincular_recibo_externo':'link_confirmar_outro_pagamento';
-      const r=await sb.rpc(f,{tok:TOK,p_externo:retroDup.recibo,p_atendimento:retroDup.atendimento});
+      const r=await sb.rpc(f,{tok:TOK||'',p_externo:retroDup.recibo,p_atendimento:retroDup.atendimento});
       if(r.error)throw r.error;retroDup=null;avisa(ac==='vincular'?'Pronto: esse pagamento ficou ligado ao recibo que você já tinha. Não será pedido de novo.':'Anotado: é outro pagamento. Agora você pode pedir o recibo.',false,8000)}
     else{
       const id=it.dataset.id;
-      const r=ac==='tem'?await sb.rpc('link_declarar_recibo_emitido',{tok:TOK,p_atendimento:id,p_numero:it.querySelector('[data-num]').value||null,p_canal:'app'})
-                        :await sb.rpc('link_confirmar_sem_recibo',{tok:TOK,p_atendimento:id,p_canal:'app'});
+      const r=ac==='tem'?await sb.rpc('link_declarar_recibo_emitido',{tok:TOK||'',p_atendimento:id,p_numero:it.querySelector('[data-num]').value||null,p_canal:'app'})
+                        :await sb.rpc('link_confirmar_sem_recibo',{tok:TOK||'',p_atendimento:id,p_canal:'app'});
       if(r.error)throw r.error;
       avisa(ac==='tem'?'Anotado: esse pagamento já tem recibo e não será pedido de novo.':'Anotado: ainda não tem recibo. Agora você pode pedir.',false,8000)}
     await retroCarrega();try{await carrega()}catch(e){console.warn('[rs] carrega apos retro',e)}
@@ -860,7 +870,7 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(
 // Link válido primeiro; sem link, a conta logada; sem nenhum dos dois, o aviso com o caminho para entrar
 // PIN (supabase/014): o código do link vira uma chave deste aparelho depois do PIN; sem a função no banco, segue como antes
 let PIN='';
-async function partida(){const r=await sb.rpc('link_pin_estado',{tok:TOK});
+async function partida(){const r=await sb.rpc('link_pin_estado',{tok:TOK||''});
   // 29/11: link ou chave de aparelho que não vale mais, com a pessoa logada por e-mail: esquece o código guardado e abre a conta dela
   if(!r.error&&r.data&&r.data.estado==='invalido'){const s=await sb.auth.getSession();if(s.data.session){guarda.set('');TOK='';return carrega()}}
   if(r.error||!r.data||['aparelho','invalido'].includes(r.data.estado))return carrega();
@@ -883,10 +893,10 @@ $('pin').onsubmit=async e=>{e.preventDefault();const p=$('pin-1').value;
 $('b-sair').onclick=async()=>{const n=fila.get().length;if(n&&!confirm(`Há ${n} lançamento(s) feito(s) sem internet que ainda não foram enviados. Sair apaga esses lançamentos. Sair mesmo assim?`))return;
   if(TOK){if(!confirm('Sair deste aparelho? Para voltar, abra o link e digite o PIN.'))return;let ok=false;try{const r=await sb.rpc('link_sair',{tok:TOK});ok=!(r&&r.error)}catch(e){ok=false}
     // 05/12 (auditoria agy, ALTA; LGPD saúde): os dados do aparelho saem SEMPRE, mesmo sem internet ou com o link já revogado; se o servidor não confirmou, só avisa (não bloqueia)
-    try{localStorage.removeItem(CACHE_D);localStorage.removeItem(FILA);localStorage.removeItem(AG_CHAVE)}catch(e){}
+    try{localStorage.clear();sessionStorage.clear()}catch(e){}   // 12/12 (Sublote 6A): ao sair, NADA fica no aparelho (cache, fila, chaves, preferências)
     try{if(!ok)localStorage.setItem('rs_sair_aviso','1')}catch(e){}
     guarda.set('');location.replace('lancar.html');return}
-  try{localStorage.removeItem(CACHE_D);localStorage.removeItem(FILA);localStorage.removeItem(AG_CHAVE)}catch(e){}
+  try{localStorage.clear();sessionStorage.clear()}catch(e){}   // 12/12 (Sublote 6A): ao sair, NADA fica no aparelho (cache, fila, chaves, preferências)
   try{await sb.auth.signOut()}catch(e){console.warn('signOut sem rede',e)}location.replace('entrar.html')};
 
 // ---------- Importar pacientes (revisão item 10, importar.js): prévia antes de gravar, um por um pelo link_paciente ----------
@@ -1007,6 +1017,7 @@ $('b-ag-salvar').onclick=async()=>{const b=$('b-ag-salvar');b.disabled=true;let 
     const r=await sb.rpc('link_atendimento',{tok:TOK,p_paciente:x.paciente_id,p_data:x.data,p_valor:v,p_forma:x.forma||'pix',p_local:null,p_pago:true});r.error?erro++:feitos++}
   b.disabled=false;$('ag-arq').value='';$('ag-prev').innerHTML='';b.hidden=true;AGE=[];
   avisa(`${feitos} atendimento${feitos===1?'':'s'} salvo${feitos===1?'':'s'}`+(erro?`; ${erro} sem valor ou com erro, confira.`:'.'),!!erro);await carrega()};
+if(window.ColarPedido)ColarPedido.ligar({$,esc,avisa,D:()=>D,sb,getTok:()=>TOK||'',recarrega:()=>carrega()}); // Lote 3: Colar pedido do WhatsApp (app/colar-pedido.js)
 $('imp-arq').onchange=async e=>{const f=e.target.files[0];if(!f)return;const t=await f.text();$('imp-txt').value=t;impPrevia(t)};
 $('b-imp').onclick=async()=>{if(!IMP||!IMP.ok.length)return;const b=$('b-imp');b.disabled=true;let feitos=0,erro=0;
   for(const p of IMP.ok){b.textContent=`Importando ${feitos+erro+1} de ${IMP.ok.length}...`;
@@ -1020,7 +1031,7 @@ async function indTela(){const r=await sb.rpc('minha_indicacao',{tok:TOK});if(r.
   const link=new URL('venda.html?ind='+x.codigo,location.href).href;
   $('ind-cod').textContent=x.codigo;$('aj-ind').hidden=false;
   $('ind-num').textContent=x.indicadas?`${x.indicadas} colega${x.indicadas>1?'s':''} usou seu código · ${x.pagaram} já assinou`+(x.meses_bonus?` · ${x.meses_bonus} mês grátis guardado`:''):'';
-  $('ind-zap').href='https://wa.me/?text='+encodeURIComponent(`Uso o Lado a Lado Saúde para os recibos do Receita Saúde e o Carnê-Leão, tudo pelo WhatsApp. Com o meu código ${x.codigo} você testa 60 dias: ${link}`)}
+  $('ind-zap').href='https://wa.me/?text='+encodeURIComponent(`Uso o Lado a Lado Saúde para os recibos do Receita Saúde e o Carnê-Leão, tudo pelo WhatsApp. Com o meu código ${x.codigo} você ganha 30 dias de teste a mais, além dos 7 grátis: ${link}`)}
 
 // ---------- Modo Empresa, 1ª parte (revisão item 34, supabase/020, regras.js empresaMes) ----------
 const cnpjFmt=c=>c?c.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/,'$1.$2.$3/$4-$5'):'';
@@ -1042,7 +1053,7 @@ function empTela(){const tem=!!(EX&&EX.cnpj);$('i-emp').hidden=!tem;
     +(e.fatorR==null?'<div class="sub">Para o Fator R de verdade, cole abaixo a receita e a folha dos últimos 12 meses do sistema do seu contador.</div>':'')
     +(e.primeiroAno?'<div class="sub">Primeiro ano da empresa: a faixa do Simples é proporcional aos meses de atividade.</div>':'');
   $('emp-nfse').value=EX.nfse_acesso||'';$('emp-cert').value=EX.cert_validade||'';$('l-emp-cert').hidden=$('emp-nfse').value!=='a1';
-  $('emp-simples').textContent=EX.simples_codigo_em?`A Lado a Lado Saúde confirmou o código em ${dBR(EX.simples_codigo_em)}.`:'A Lado a Lado Saúde ainda não tem o seu código.'}
+  if($('emp-simples'))$('emp-simples').textContent=EX.simples_codigo_em?`A Lado a Lado Saúde confirmou o código em ${dBR(EX.simples_codigo_em)}.`:'A Lado a Lado Saúde ainda não tem o seu código.'}
 $('emp-nfse').onchange=()=>{$('l-emp-cert').hidden=$('emp-nfse').value!=='a1'};
 $('b-emp-acesso').onclick=async()=>{const h=$('emp-hist').value.trim()?empHist($('emp-hist').value):null;
   if($('emp-hist').value.trim()&&!h.length){avisa('Não achei meses na planilha. Use: competência; receita; folha (ex.: 09/2026;9.000,00;2.600,00).',true);return}
@@ -1176,9 +1187,10 @@ async function pausaTela(){const m=$('pausa-msg');if(!m)return;
     $('pausa-pede').hidden=!!p||!(c&&c.situacao==='ativa');$('pausa-volta').hidden=!p;
     if(p)m.textContent='Seu plano está pausado. Ele volta sozinho em até 60 dias, ou antes, se você pedir.'}catch(e){console.warn('[rs] lancar.js:1080',e)}}
 $('aj-pausa')&&$('aj-pausa').addEventListener('toggle',pausaTela);
-$('pausa-pede')&&($('pausa-pede').onclick=async()=>{if(!confirm('Pausar o plano por até 60 dias? Nada é apagado, os lembretes e as emissões ficam suspensos e a conta fica só para consulta.'))return;
-  const r=await sb.rpc('link_pausar_plano',{tok:TOK});
-  $('pausa-msg').textContent=r.error?(/12 meses/.test(r.error.message)?'Você já usou a pausa nos últimos 12 meses.':/plano ativo/.test(r.error.message)?'A pausa vale para quem tem plano ativo.':'Não consegui pausar agora: '+r.error.message):'Plano pausado ✅ Ele volta sozinho em até 60 dias. Recarregue a página para ver a conta só para consulta.'});
+// 12/12/2026 (Sublote 6B, decisão provisória do agy): a pausa NÃO é mais automática. O banco pausava a conta, mas a cobrança no Asaas continuava correndo (cliente pausado seria cobrado). Até a pausa real na API do Asaas existir, o pedido vai para o SUPORTE, que pausa a conta e a cobrança juntas.
+$('pausa-pede')&&($('pausa-pede').onclick=async()=>{if(!confirm('Pedir a pausa do plano ao suporte? Ele pausa a sua conta e a cobrança juntas e responde no WhatsApp. Nada é apagado.'))return;
+  const r=await sb.rpc('link_suporte',{tok:TOK||'',p_texto:'[Pausa do plano] Pedido de pausa assistida (até 60 dias). Pausar a conta E a cobrança no Asaas juntas.'});
+  $('pausa-msg').textContent=r.error?'Não consegui enviar o pedido agora. Fale com a gente pelo WhatsApp (27) 99525-3255.':'Pedido enviado ✅ O suporte pausa a conta e a cobrança juntas e te responde no WhatsApp.'});
 $('pausa-volta')&&($('pausa-volta').onclick=async()=>{const r=await sb.rpc('link_retomar_plano',{tok:TOK});
   $('pausa-msg').textContent=r.error?'Não consegui retomar agora: '+r.error.message:'Plano retomado ✅ Recarregue a página para voltar a lançar.'});
 

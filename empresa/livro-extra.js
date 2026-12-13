@@ -239,7 +239,7 @@ A.registra('fila','Fila do dia',async function(){var c=L(),$=c.$,esc=c.esc,hj=c.
 });
 A.registra('conferencia','Conferência das entradas',async function(){var c=L(),$=c.$,esc=c.esc,hj=c.hoje(),de=window.__confDe||new Date(Date.parse(hj)-29*864e5).toISOString().slice(0,10),ate=hj,
   pend=await c.tenta(function(){return c.DB.conferenciasPendentes(c.EMP,de,ate)},[]),feitas=await c.tenta(function(){return c.DB.conferenciasFeitas(c.EMP,15)},[]),
-  rot={extrato:'Extrato importado',nota:'Nota fiscal',documento:'Documento enviado'},br=function(d){return d?esc(String(d).slice(0,10).split('-').reverse().join('/')):''};
+  rot={extrato:'Extrato importado',nota:'Nota fiscal',nota_tomada:'Nota tomada (compra)',documento:'Documento enviado'},br=function(d){return d?esc(String(d).slice(0,10).split('-').reverse().join('/')):''};
   $('tela').innerHTML='<h2>Conferência das entradas</h2><p class="sub">Tudo que entra de fora (extrato importado, nota fiscal, documento enviado) precisa de alguém que olhou. Marque "Conferido" ou "Divergente" e o sistema guarda QUEM conferiu e QUANDO; o registro só acrescenta. <b>Todas as entradas do mês precisam ser conferidas depois do trabalho inicial da IA: enquanto houver extrato ou nota sem conferência, o fechamento do mês fica BLOQUEADO</b> (decisão do Demerval, D-28). Divergência não conta como conferida: corrija e confira de novo.</p>'
    +'<div class="grid"><label>Desde<input type="date" id="cf-de" value="'+esc(de)+'" max="'+esc(hj)+'"></label><label>Observação (obrigatória se for divergente; 10 letras ou mais)<input id="cf-obs" maxlength="300"></label></div>'
    +'<h3 style="margin-top:12px">Ainda sem conferência ('+pend.length+')</h3>'

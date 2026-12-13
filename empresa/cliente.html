@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-v6GzmxIIdP+/BUQzkTWpDQgUi/Q8koR9iEhZnVoYIZg=' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://yfcogdqahsmaynyggqnk.supabase.co; connect-src 'self' https://yfcogdqahsmaynyggqnk.supabase.co wss://yfcogdqahsmaynyggqnk.supabase.co; font-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-0MpatYgDYHg5ZAaTyGF+hRrMU/fPcOFzfVwOIVZVUFc=' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://yfcogdqahsmaynyggqnk.supabase.co; connect-src 'self' https://yfcogdqahsmaynyggqnk.supabase.co wss://yfcogdqahsmaynyggqnk.supabase.co; font-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Minha empresa · Lado a Lado Saúde</title>
 <meta name="robots" content="noindex">
@@ -42,12 +42,13 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
 <body>
 <main>
   <div class="rasc">Os números mostrados são <b>estimativas</b> até o contador conferir e assinar.</div>
-  <div class="topo"><picture><img class="logo-marca" src="logo-saude-claro.png" alt="Lado a Lado Saúde"></picture><span><a class="cta" style="background:transparent;color:var(--accent);border:1px solid var(--accent)" href="entrar.html?nova=1">Cadastrar outra empresa</a></span><a class="cta sec" id="volta-aut" href="../lancar.html" hidden style="background:transparent;color:var(--accent);border:1px solid var(--accent)">Minha conta de autônoma</a></div>
+  <div class="topo"><picture><img class="logo-marca" src="logo-saude-claro.png" alt="Lado a Lado Saúde"></picture><span><a class="cta" style="background:transparent;color:var(--accent);border:1px solid var(--accent)" href="entrar.html?nova=1">Cadastrar outra empresa</a></span><a class="cta sec" id="volta-aut" href="../lancar.html" hidden style="background:transparent;color:var(--accent);border:1px solid var(--accent)">Minha conta de autônoma</a><button type="button" id="b-sair" class="cta sec" style="background:transparent;color:var(--accent);border:1px solid var(--accent);min-height:44px;cursor:pointer">Sair</button></div>
   <h1>Minha empresa</h1>
   <div class="card" id="estado"><p id="st" role="status" aria-live="polite">Verificando a sua conta…</p><label id="sel-l" hidden style="margin-top:8px">Empresa<select id="sel"></select></label></div>
 
   <div id="area" hidden style="display:grid;gap:16px">
     <div class="card" id="resumo-emp"></div>
+    <div class="card" id="c-proc" hidden><h2>Procuração da empresa</h2><p id="c-proc-st" role="status" aria-live="polite"></p><div class="sub" id="c-proc-det"></div></div>
     <div class="card" id="c-abertura"><h2>Abertura do CNPJ</h2><p class="sub">Cada passo tem um dono: o que é seu, você conclui aqui com a prova (protocolo, número ou data). O resto é do contador e da nossa equipe, e você acompanha.</p>
       <div class="bar" aria-hidden="true"><i id="barra" style="width:0%"></i></div><p class="sub" id="prog"></p><div id="passos"></div>
       <div class="grid d2" id="fazer" hidden style="margin-top:10px"><label>Passo<select id="p-sel"></select></label><label>Prova<input id="p-prova" placeholder="ex.: protocolo do alvará"></label></div>
@@ -131,7 +132,9 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
  $('m-env').onclick=async function(){var b=this,t=$('m-txt').value.trim();if(!t){msg('m-out','Escreva a mensagem.',1);return}b.disabled=true;try{await DB.enviarMensagem(EMP,t);$('m-txt').value='';msg('m-out','Enviada.');await conversa()}catch(e){msg('m-out',traduzErroPj(e),1)}b.disabled=false};
  $('d-env').onclick=async function(){var b=this,f=$('d-arq').files[0];if(!f){msg('d-out','Escolha o arquivo.',1);return}b.disabled=true;try{await DB.enviarDocumento(EMP,$('d-tipo').value,f);$('d-arq').value='';msg('d-out','Documento enviado.');await docs()}catch(e){msg('d-out',/Arquivo|Tipo de arquivo|Escolha/.test(e.message)?e.message:traduzErroPj(e),1)}b.disabled=false};
  $('s-dar').onclick=async function(){var b=this,m=$('s-email').value.trim();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m)){msg('s-out','Escreva o e-mail completo.',1);return}b.disabled=true;try{await DB.darAcessoSocio(EMP,m);$('s-email').value='';msg('s-out','Acesso de leitura dado.');await socios()}catch(e){msg('s-out',traduzErroPj(e),1)}b.disabled=false};
- async function escolhe(id){EMP=id;var e=EMPS.filter(function(x){return x.id===id})[0];if(e)cabecalho(e);var dono=true;try{dono=await DB.souDono()}catch(e){console.warn('[rs] cliente.html:124',e)}
+ // Procuração da empresa (167): o banco diz o status e o que fazer; sem a função (ou sem acesso) o cartão fica escondido
+ async function procuracao(){var c=$('c-proc');if(!c)return;c.hidden=true;try{var x=await DB.procPjStatus(EMP);if(!x)return;c.hidden=false;var ST={lista_de_espera:'Lista de espera: aguardando o contador parceiro',nao_informada:'Ainda não informada',aguardando_validacao:'Aguardando validação da Assessoria',aprovada:'Aprovada',correcao_solicitada:'Correção solicitada',vencida:'Vencida'};$('c-proc-st').innerHTML='<b>'+esc(ST[x.status]||'Em conferência')+'</b>';var d=[];if(x.validade)d.push('Validade: '+D(x.validade));if(x.motivo)d.push('Motivo: '+x.motivo);if(x.orientacao)d.push(x.orientacao);$('c-proc-det').textContent=d.join(' · ')||'A equipe confere a procuração e avisa aqui.'}catch(e){c.hidden=true}}
+ async function escolhe(id){EMP=id;var e=EMPS.filter(function(x){return x.id===id})[0];if(e)cabecalho(e);procuracao();var dono=true;try{dono=await DB.souDono()}catch(e){console.warn('[rs] cliente.html:124',e)}
   ['c-msg','c-socio','c-docs'].forEach(function(i){$(i).hidden=!dono});if(dono)perguntasCliente();else $('c-perg').hidden=true;
   var q=$('so-leitura');if(q)q.hidden=dono;
   await Promise.all([passos(),relatorio(),avisos(),pedidos()].concat(dono?[conversa(),docs(),socios()]:[]))}
@@ -139,6 +142,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
  $('e-abrir').onclick=async function(){var b=this,t=$('e-tipo').value;b.disabled=true;try{var p=planoEvento(t,{socios:Math.max(1,Math.floor(+$('e-soc').value||1))});await DB.abrirEvento(EMP,t,{socios:+$('e-soc').value||0},p.total);msg('e-out','Pedido aberto: '+p.nome+'. O contador cuida dos '+p.total+' passos e você acompanha aqui.');await pedidos()}catch(e){msg('e-out',traduzErroPj(e),true)}b.disabled=false};
  TIPOS_EVENTO.forEach(function(k){var o=document.createElement('option');o.value=k;o.textContent=NOMES_EVENTO[k];$('e-tipo').appendChild(o)});
  (async function(){await carrega();var sb=window.__SB_MOCK||(typeof supabase!=='undefined'&&typeof CONFIG!=='undefined'?supabase.createClient(CONFIG.url,CONFIG.chave):null),st=$('st');
+  // 12/12/2026 (Sublote 6B): Sair da conta (antes não havia como sair desta tela): encerra a sessão e apaga TUDO deste aparelho
+  $('b-sair').onclick=async function(){try{if(sb&&sb.auth)await sb.auth.signOut()}catch(e){console.warn('[rs] sair sem rede',e)}try{localStorage.clear();sessionStorage.clear()}catch(e){}location.replace('entrar.html')};
   if(!sb){st.textContent='Não consegui conectar agora. Tente de novo em instantes.';return}
   try{var s=await sb.auth.getSession();if(!s.data||!s.data.session){st.innerHTML='Para ver a sua empresa, <a href="entrar.html">entre com o seu e-mail</a>.';return}
    DB=criaDados(sb);RV=typeof criaRevisaoDB==="function"?criaRevisaoDB(sb):null;EMPS=await DB.empresas();

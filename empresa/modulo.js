@@ -76,6 +76,7 @@ async function mostra(item,n){const d=quadro.contentDocument;if(!certa(d,item.pa
     if(!achou)aviso('Não encontrei esta parte na tela. Avise o Hexa.');
     else if(!visivel)aviso('Esta parte aparece depois de entrar com o 2º fator e escolher a empresa.')}
   else if(item.chave){const bt=await espera(()=>d.querySelector('#abas button[data-a="'+item.chave+'"]'),6000,n);if(n!==vez)return;
+    if(bt){await espera(()=>d.documentElement.getAttribute('data-papel')!==null||!(d.defaultView&&d.defaultView.PapelMenu),1500,n);if(n!==vez)return}   // 1ª carga do iframe: espera o menu por papel decidir o que esconde antes de clicar
     if(bt&&bt.hasAttribute('data-papel-oculta'))aviso('Seu papel não tem acesso a esta tela.');else if(bt)bt.click();else{aviso('Esta parte fica no livro da empresa. ');const l=document.createElement('a');l.href='../painel.html';l.textContent='Entre no painel com o 2º fator';$('nota').append(l,' e volte aqui.')}}
   quadro.style.visibility='visible';ajustaAltura(d)}
 

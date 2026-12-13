@@ -173,7 +173,6 @@ details>summary{min-height:44px;display:flex;align-items:center;cursor:pointer}<
             <select id="emp-nfse"><option value="">Ainda não sei</option><option value="gov">Com o meu login gov.br, no Emissor Nacional</option><option value="a1">Com certificado digital A1</option></select></label>
           <label id="l-emp-cert" hidden>Validade do certificado A1 <input type="date" id="emp-cert"></label>
           <button type="button" class="small" id="b-emp-acesso">Salvar</button>
-          <div class="sub"><b>Código de acesso do Simples Nacional</b> (saída quando o e-CAC trava): no Portal do Simples Nacional, "Código de Acesso", gere com o CNPJ, o CPF do responsável e o número do recibo do IR (ou o título de eleitor). Não escreva o código no zap nem no app: mande <b>suporte simples</b> no zap e a Lado a Lado Saúde liga para você anotar no cofre dela. <span id="emp-simples"></span></div>
           <div class="row"><button type="button" id="b-emp-notas">Notas do mês (planilha)</button><button type="button" id="b-emp-dmed">DMED do ano (planilha)</button></div>
         </div></details>
     </div>
@@ -202,11 +201,8 @@ details>summary{min-height:44px;display:flex;align-items:center;cursor:pointer}<
       <div class="sub" id="proc-sit">Com ela a Lado a Lado Saúde emite os seus recibos no Receita Saúde. Leva uns 5 minutos. Faça no <b>computador</b>: no celular o assinador da Receita costuma falhar.</div>
       <details id="proc-passos"><summary>Ver o passo a passo</summary>
         <ol class="passos">
-          <li>No computador, entre em <b>servicos.receitafederal.gov.br</b> com o seu gov.br (nível prata ou ouro). Se o navegador bloquear pop-ups, permita para esse site.</li>
-          <li>Abra <b>Minhas Autorizações de Acesso</b> → <b>Nova Autorização</b>. (Pelo e-CAC: Senhas e Procurações → Cadastrar Procuração.)</li>
-          <li>Em quem recebe, digite o <b>CPF do responsável pela Lado a Lado Saúde</b> e confira o nome na tela. Não sabe o número? Mande <b>procuração</b> no WhatsApp da Lado a Lado Saúde que ele chega na hora.</li>
-          <li>Marque <b>só</b> o serviço <b>IRPF - Carnê-Leão Web</b> e confirme com o seu gov.br. Prazo: pode deixar o sugerido (1 ano). Você cancela quando quiser.</li>
-          <li>A Lado a Lado Saúde confirma do lado dela em poucos minutos. Quando a Receita mostrar "Ativa", é só tocar em "Já fiz a procuração".</li>
+          <li>No <b>computador</b>, abra o <a href="procuracao.html" target="_blank" rel="noopener"><b>passo a passo oficial da procuração</b></a>: ele mostra o que escolher em cada tela da Receita (quem recebe, o serviço <b>IRPF - Carnê-Leão Web</b> e o prazo) e confirme com o seu gov.br.</li>
+          <li>A Lado a Lado Saúde confere do lado dela. Quando a Receita mostrar "Ativa", toque em "Já fiz a procuração".</li>
         </ol>
         <div class="sub">Não pedimos outro serviço. Se aparecer algo diferente na tela, toque em "Perguntar à Lado a Lado Saúde" na aba Ajuda.</div>
       </details>
@@ -322,6 +318,17 @@ details>summary{min-height:44px;display:flex;align-items:center;cursor:pointer}<
       <div id="dias-prev" hidden style="border:2px solid #1b6ec2;border-radius:10px;padding:12px;background:rgba(27,110,194,.08)"></div>
       <button class="pri" type="submit">Conferi o texto, salvar atendimento</button>
     </form>
+    <details class="card" id="cp-card">
+      <summary><b>Colar pedido do WhatsApp</b> (pagamentos recebidos para emitir recibo)</summary>
+      <div style="display:grid;gap:12px;margin-top:12px">
+        <div class="sub">Cole a mensagem inteira. O app lê cada linha <b>Nome: dd/mm/aaaa - R$ valor</b> e mostra a prévia. <b>Nada é lançado até você tocar em "Lançar os conferidos".</b> Linha que o app não entende, paciente fora do cadastro ou pagamento repetido fica de fora e é avisado.</div>
+        <textarea id="cp-txt" aria-label="Cole aqui o pedido do WhatsApp" rows="6" placeholder="Maria Silva: 29/10/2026 - R$ 920,00&#10;Total: R$ 920,00"></textarea>
+        <label>Forma de pagamento destes lançamentos (a mensagem não informa) <select id="cp-forma"><option>Pix</option><option>Dinheiro</option><option>Cartão</option><option>Transferência</option></select></label>
+        <button type="button" class="small" id="b-cp-ler">Ler o pedido</button>
+        <div id="cp-prev" aria-live="polite"></div>
+        <button class="pri" type="button" id="b-cp-ok" hidden>Lançar os conferidos</button>
+      </div>
+    </details>
     <details class="card" id="imp-card">
       <summary><b>1. Trazer a sua lista de pacientes</b> (uma vez, ao chegar)</summary>
       <div style="display:grid;gap:12px;margin-top:12px">
@@ -503,10 +510,10 @@ details>summary{min-height:44px;display:flex;align-items:center;cursor:pointer}<
       </div>
     </details>
     <details class="card" id="aj-pausa">
-      <summary><b>Pausar meu plano</b></summary>
+      <summary><b>Pausar meu plano (com ajuda do suporte)</b></summary>
       <div style="display:grid;gap:12px;margin-top:12px">
-        <div class="sub">Pause por até 60 dias, sem cobrança e sem apagar nada. Durante a pausa, a conta fica só para consulta e os lembretes e as emissões ficam suspensos. Uma pausa a cada 12 meses; ao fim, o plano volta sozinho, ou antes, se você pedir. No plano anual, o período da pausa não conta na vigência.</div>
-        <button class="small" id="pausa-pede" type="button" hidden>Pausar por até 60 dias</button>
+        <div class="sub"><b>Pausa assistida pelo suporte:</b> você pede aqui e o suporte pausa a conta e a cobrança juntas, por até 60 dias, sem apagar nada. Durante a pausa, a conta fica só para consulta e os lembretes e as emissões ficam suspensos. Uma pausa a cada 12 meses; ao fim, o plano volta sozinho, ou antes, se você pedir.</div>
+        <button class="small" id="pausa-pede" type="button" hidden>Pedir pausa assistida ao suporte</button>
         <button class="small" id="pausa-volta" type="button" hidden>Retomar agora</button>
         <div class="sub" id="pausa-msg"></div>
       </div>
@@ -639,7 +646,7 @@ details>summary{min-height:44px;display:flex;align-items:center;cursor:pointer}<
 <script src="plano.js?v=1"></script>
 <script src="importar.js?v=52"></script>
 <script src="convenio.js?v=52"></script>
-<script src="csv-seguro.js"></script><script src="shared/dinheiro.js"></script><script src="lancar.js?v=81"></script>
+<script src="csv-seguro.js"></script><script src="shared/dinheiro.js"></script><script src="colar-pedido.js?v=1"></script><script src="lancar.js?v=82"></script>
 <script src="instalar.js?v=63"></script>
 </body>
 </html>

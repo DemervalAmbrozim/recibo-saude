@@ -519,6 +519,8 @@ function criaDados(sb){
     async pessoasDaEmpresa(emp){const m=await sb.rpc('minha_profissional');const prof=ck(m);if(!prof)return[];const l=ck(await sb.rpc('pessoas_com_acesso',{prof}))||[];return l.filter(x=>x.papel==='socio'&&x.empresa_id===emp).map(x=>({...x,prof}))},
     async tirarAcessoSocio(prof,user,emp){return ck(await sb.rpc('tirar_acesso',{prof,p_user:user,emp}))},
     async souTitular(){return ck(await sb.rpc('pj_sou_titular'))},
+    // 12/12/2026: status da procuração da empresa (167); devolve nulo se a função não existir no banco ou a pessoa não tiver acesso
+    async procPjStatus(emp){try{return ck(await sb.rpc('proc_pj_status',{p_empresa:emp}))}catch(e){return null}},
     async eventos(emp){return ck(await sb.from('pj_evento').select('id,tipo,status,passos,dados,criado_em,concluido_em').eq('empresa_id',emp).order('criado_em',{ascending:false}))||[]},
     async abrirEvento(emp,tipo,dados,total){return ck(await sb.rpc('pj_abrir_evento',{emp,p_tipo:tipo,p_dados:dados||{},p_total:total}))},
     async passoEvento(evento,i,prova){return ck(await sb.rpc('pj_evento_passo',{p_evento:evento,p_i:i,p_prova:String(prova||'')}))},

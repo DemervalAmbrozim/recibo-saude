@@ -4,7 +4,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const dbr=d=>{const m=String(d||'').match(/^(\d{4})-(\d{2})-(\d{2})/);return m?m[3]+'/'+m[2]+'/'+m[1]:''};
 const ST={aguardando_validacao:'Aguardando validação',correcao_solicitada:'Correção solicitada',vencida:'Vencida',aprovada:'Aprovada',nao_informada:'Não informada'};
-const MOTIVOS=[['outorgada_cpf','Outorgada à pessoa errada (PF: CPF do responsável; empresa: CNPJ da Assessoria)'],['servico_nao_marcado','Serviço obrigatório não marcado'],['pendente_assinatura','Pendente de assinatura no e-CAC']];
+const MOTIVOS=[['outorgada_cpf','Outorgada à pessoa errada (PF: CPF do responsável; empresa: CNPJ do escritório contábil parceiro com CRC, nunca o da Assessoria)'],['servico_nao_marcado','Serviço obrigatório não marcado'],['pendente_assinatura','Pendente de assinatura no e-CAC']];
 const iso=d=>d.toISOString().slice(0,10);
 const amanha=()=>{const d=new Date();d.setDate(d.getDate()+1);return iso(d)};
 const max5=()=>{const d=new Date();d.setFullYear(d.getFullYear()+5);return iso(d)};
@@ -17,7 +17,7 @@ function linha(x,i){
   const abre=x.status==='aguardando_validacao'||x.status==='correcao_solicitada'||x.status==='vencida'||x.alerta;
   const form=!abre?'':`<details ${x.status==='aguardando_validacao'?'open':''} style="margin-top:8px"><summary style="min-height:44px;display:flex;align-items:center;cursor:pointer">Conferir e decidir</summary>
     <div style="display:grid;gap:8px;padding:8px 0">
-      <label class="chk"><input type="checkbox" data-c="outorgado" ${alvo}> ${x.tipo==='pj'?'Outorgado é o CNPJ da Assessoria Lado a Lado':'Procurador é o CPF do responsável pela Assessoria Lado a Lado'}</label>
+      <label class="chk"><input type="checkbox" data-c="outorgado" ${alvo}> ${x.tipo==='pj'?'Outorgado é o CNPJ do escritório contábil parceiro (com CRC), nunca o da Assessoria Lado a Lado':'Procurador é o CPF do responsável pela Assessoria Lado a Lado'}</label>
       <label class="chk"><input type="checkbox" data-c="ativa" ${alvo}> Situação Ativa no e-CAC</label>
       <label class="chk"><input type="checkbox" data-c="servicos" ${alvo}> Serviços obrigatórios habilitados (${x.tipo==='pj'?'Declarações e Demonstrativos, Pagamentos, eSocial e EFD-Reinf':'IRPF – Carnê Leão Web'})</label>
       <label class="chk"><input type="checkbox" data-c="validade_ok" ${alvo}> Data de validade registrada</label>

@@ -5,7 +5,7 @@
 // aba do livro -> área da matriz de papéis (143)
 var AREA={honorarios:'honorarios',tempo:'tempo',rastro:'auditoria',excecoes:'auditoria',gestor:'auditoria',acessos:'auditoria',
   folhalivro:'folha',pessoas:'folha',rubricas:'folha',notas:'fiscal',simples:'fiscal',apuracao:'fiscal',declopt:'fiscal',pagar:'conciliacao',conferencia:'conciliacao',auditoria:'auditoria',
-  lancar:'livro',livro:'livro',meses:'livro',plano:'livro',lucros:'livro',bens:'livro',abertura:'livro',extrato:'conciliacao',conciliar:'conciliacao'};
+  lancar:'livro',livro:'livro',meses:'livro',plano:'livro',lucros:'livro',bens:'livro',abertura:'livro',extrato:'conciliacao',conciliar:'conciliacao',reproc:'livro',baixabens:'livro',virada:'livro','regras-extrato':'conciliacao',recorrentes:'conciliacao'};
 // abas que o auxiliar nunca vê (decisão do projeto: sem honorários, sem trilha de auditoria, sem painel do gestor), mesmo que a matriz mude
 var SO_ADMIN_CONTADOR=['gestor','honorarios','rastro','acessos','auditoria'];
 function chavesOcultas(papel,matriz){
@@ -15,7 +15,7 @@ function chavesOcultas(papel,matriz){
   if(papel==='auditor'&&out.indexOf('gestor')<0)out.push('gestor');
   return out}
 // botões que GRAVAM (pelo texto); consulta, paginação, impressão e CSV continuam ligados ao auditor
-var ESCREVE=/^(gravar|lan[cç]ar|salvar|estornar|fechar|reabrir|importar|aprovar|cancelar|excluir|remover|apagar|criar|registrar|cadastrar|conceder|revogar|oficializar|pagar|desfazer|mudar|definir|dispensar|confirmar|enviar|adicionar|incluir|corrigir|alimentar|habilitar|designar|ativar|inativar|contabilizar|abrir o m)/i;
+var ESCREVE=/^(conciliar|abrir conta|encerrar|trazer|gravar|lan[cç]ar|salvar|estornar|fechar|reabrir|importar|aprovar|cancelar|excluir|remover|apagar|criar|registrar|cadastrar|conceder|revogar|oficializar|pagar|desfazer|mudar|definir|dispensar|confirmar|enviar|adicionar|incluir|corrigir|alimentar|habilitar|designar|ativar|inativar|contabilizar|abrir o m)/i;
 function soLeitura(papel){return papel==='auditor'||papel==='somente_relatorios'}
 function aplica(doc,papel,matriz){
   var ocultas=chavesOcultas(papel,matriz);
