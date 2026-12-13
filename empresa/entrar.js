@@ -49,7 +49,7 @@ $('e-email').onsubmit=async e=>{e.preventDefault();
     :/rate|limit|seconds/i.test(r.error.message)?'Muitos pedidos agora. Espere alguns minutos e tente de novo, ou fale com a equipe pelo WhatsApp.':'Não consegui enviar o link. Confira o e-mail e tente de novo.'};
 $('b-cod').onclick=async()=>{const t=so($('cod').value);if(t.length<6){avisa('Digite os 6 números do e-mail.',true);return}
   const r=await sb.auth.verifyOtp({email:$('email').value.trim(),token:t,type:'email'});
-  if(r.error){avisa('Código vencido ou errado. Peça um e-mail novo.',true);return}$('cod-box').hidden=true;$('email-ok').hidden=true;inicio()};
+  if(r.error){avisa(/rate|limit|too many|429|seconds/i.test(String(r.error.message||'')+' '+(r.error.status||''))?'Muitas tentativas agora. Espere 5 minutos e digite o código de novo (não peça outro e-mail, o limite conta também os pedidos).':'Código vencido ou errado. Peça um e-mail novo.',true);return}$('cod-box').hidden=true;$('email-ok').hidden=true;inicio()};
 
 // Passo 2: dados da titular da empresa (pj_cadastrar_titular: NÃO cria o teste da frente Autônoma; contas separadas por trás)
 $('e-prof').onsubmit=async e=>{e.preventDefault();

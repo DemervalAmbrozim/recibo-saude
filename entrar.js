@@ -53,7 +53,7 @@ $('e-email').onsubmit=async e=>{e.preventDefault();
 // Código do e-mail (Resend no domínio): serve quando o link abre em outro navegador, como o do app do Gmail
 $('b-cod').onclick=async()=>{const t=so($('cod').value);if(t.length<6){avisa('Digite os 6 números do e-mail.',true);return}
   const r=await sb.auth.verifyOtp({email:$('email').value.trim(),token:t,type:'email'});
-  if(r.error){avisa(/expired|invalid/i.test(r.error.message)?'Código vencido ou errado. Peça um e-mail novo.':'Não consegui entrar. Confira a internet e tente de novo.',true);return}
+  if(r.error){avisa(/rate|limit|too many|429|seconds/i.test(String(r.error.message||'')+' '+(r.error.status||''))?'Muitas tentativas agora. Espere 5 minutos e digite o código de novo (não peça outro e-mail, o limite conta também os pedidos).':/expired|invalid/i.test(r.error.message)?'Código vencido ou errado. Peça um e-mail novo.':'Não consegui entrar. Confira a internet e tente de novo.',true);return}   // 13/12/2026: limite de tentativas do Supabase (429) tem aviso próprio, sem mandar pedir e-mail novo
   $('cod-box').hidden=true;$('email-ok').hidden=true;inicio()};
 
 // Origem da visita (?o=ig|li|fb|zap...): guardada e gravada no cadastro (user_metadata.origem); sem SQL

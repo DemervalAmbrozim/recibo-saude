@@ -59,14 +59,16 @@ const despMes=m=>D.despesas.filter(d=>d.data.startsWith(m));
 const CACHE_D='rs-dados',FILA='rs-fila';
 const tokId=t=>{let h=5381;for(const ch of String(t||''))h=((h<<5)+h+ch.charCodeAt(0))>>>0;return h.toString(36)}; // 12/12: o cache offline guarda só uma marca curta do link (não o link); serve para saber se a cópia é desta pessoa
 const semRede=e=>!navigator.onLine||/fetch|network|load failed|timed? ?out/i.test(String(e&&e.message||e||''));
-const fila={get(){try{return JSON.parse(localStorage.getItem(FILA)||'[]')}catch(e){return []}},set(l){try{localStorage.setItem(FILA,JSON.stringify(l))}catch(e){}}};
+const fila={get(){try{return JSON.parse(localStorage.getItem(FILA)||'[]')}catch(e){return []}},set(l){try{localStorage.setItem(FILA,JSON.stringify(l));return true}catch(e){return false}}};   // 13/12/2026: devolve se REALMENTE gravou (aparelho sem espaço não pode fingir que guardou)
 // 12/12 (Sublote 6A): cada lançamento ganha uma CHAVE DE IDEMPOTÊNCIA (p_chave) na 1ª tentativa; se a rede cair no meio e a fila reenviar, o banco devolve o MESMO registro em vez de criar outro.
 // O link (tok) NUNCA fica gravado na fila do aparelho: é recolocado na hora de enviar (envia()).
 const COM_CHAVE=new Set(['link_atendimento','link_atendimento_dias','link_despesa']);
 const novaChave=()=>'ch-'+Date.now().toString(36)+'-'+Array.from(crypto.getRandomValues(new Uint8Array(8))).map(b=>b.toString(16).padStart(2,'0')).join('');
-async function grava(fn,args,extra){if(COM_CHAVE.has(fn)&&!args.p_chave)args={...args,p_chave:novaChave()};if(navigator.onLine){const r=await sb.rpc(fn,args);if(!r.error||!semRede(r.error))return r}
+async function grava(fn,args,extra){if(COM_CHAVE.has(fn)&&!args.p_chave)args={...args,p_chave:novaChave()};if(navigator.onLine){const r=await sb.rpc(fn,args);if(!r.error||!(semRede(r.error)||transitorio(r.error,r.status)))return r}   // 13/12/2026: servidor instável (5xx/429) também vai para a fila (com a mesma chave), em vez de perder o lançamento na tela
   const {tok:_semTok,...semTok}=args;
-  fila.set(fila.get().concat({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),fn,args:semTok,...extra,quando:new Date().toISOString()}));return {fila:true}}
+  const guardou=fila.set(fila.get().concat({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),fn,args:semTok,...extra,quando:new Date().toISOString()}));
+  if(!guardou)return {error:{message:'Sem espaço no aparelho para guardar este lançamento sem internet. Libere espaço ou tente de novo quando a internet voltar.'}};
+  return {fila:true}}
 const ehAtend=x=>x.fn==='link_atendimento'||x.fn==='link_atendimento_dias'; // 08/12 (agy): atendimento com 2+ sessões também é atendimento (antes virava despesa na fila)
 // 13/12/2026 (Lote 10B): erro TRANSITÓRIO (5xx, 429, 408, timeout) NUNCA descarta o lançamento: continua na fila com espera crescente; só sai da fila no sucesso ou em erro definitivo 4xx (validação).
 const transitorio=(e,st)=>{const t=[e&&e.message,e&&e.code,e&&e.details,typeof e==='string'?e:''].join(' '),s=st||(e&&e.status)||0;return s>=500||s===429||s===408||/\b5\d\d\b|too many requests|rate.?limit|temporar|unavailable|bad gateway|gateway time/i.test(t)};
@@ -139,7 +141,7 @@ async function contaTela(){
   const dias=teste?Math.round((new Date(c.teste_ate)-new Date(hojeISO()))/864e5):0;
   document.body.classList.toggle('leitura',leitura);
   $('conta').hidden=!(leitura||teste);$('conta').className='msg'+(leitura?' err':'');
-  $('conta').textContent=pausada?'Seu plano está pausado: nada foi apagado e você pode consultar tudo. Para voltar antes dos 60 dias, vá em Ajuda > Pausar meu plano.':leitura?'Sua conta está só para consulta: nada foi apagado e você pode ver tudo, mas não lançar. Para continuar, escolha seu plano em Ajuda > Seu plano.'
+  $('conta').textContent=pausada?'Seu plano está pausado: nada foi apagado e você pode consultar tudo. Ao fim da pausa (até 60 dias) o suporte retoma a conta e a cobrança com você; para voltar antes, peça em Ajuda > Pausar meu plano.':leitura?'Sua conta está só para consulta: nada foi apagado e você pode ver tudo, mas não lançar. Para continuar, escolha seu plano em Ajuda > Seu plano.'
     :teste?`Teste grátis: ${dias>1?`faltam ${dias} dias`:dias===1?'termina amanhã':'termina hoje'} (até ${dBR(c.teste_ate)}).${c.conselho_ok?'':' Seu registro no conselho está em conferência pela Lado a Lado Saúde.'}`:'';
   $('b-sair').hidden=!c.logada&&!TOK;$('aj-seg').hidden=!c.logada||!!TOK;$('aj-pessoas').hidden=!c.logada||!!TOK;if(c.logada&&!TOK)pessoasTela();
 }
@@ -207,11 +209,14 @@ document.addEventListener('click',async e=>{const k=e.target.dataset&&e.target.d
 let EX=null,CONTA=null;const guardaLocal={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 async function extrasTela(plano){const r=await sb.rpc('meus_extras',{tok:TOK});if(r.error||!r.data)return;EX=r.data;if(EX.drive_contas)$('drive-url').value=EX.drive_contas;empTela();try{proximaAcao();trilhaTela()}catch(e){console.warn('[rs] lancar.js:165',e)}
   // Procuração: todo plano precisa (nós emitimos); conferida some
-  $('i-proc').hidden=EX.procuracao==='conferida';
-  const env=EX.procuracao==='enviada';$('b-proc').hidden=env;$('proc-passos').open=!env&&!$('proc-passos').dataset.visto;
-  $('proc-sit').textContent=env?`Recebemos o seu aviso${EX.procuracao_em?' em '+new Date(EX.procuracao_em).toLocaleDateString('pt-BR'):''}. A Lado a Lado Saúde confere no e-CAC em até 1 dia útil.`
+  // 13/12/2026 (Lote 12): a conferência da Assessoria (167) pode PEDIR CORREÇÃO ou marcar como VENCIDA: o Início mostra o motivo e a orientação (antes só a tela procuracao.html mostrava)
+  let ps=null;try{const q=await sb.rpc('link_status_procuracao',{tok:TOK});if(!q.error)ps=q.data}catch(e){console.warn('[rs] lancar.js:proc',e)}
+  const corr=!!ps&&(ps.status==='correcao_solicitada'||ps.status==='vencida');
+  $('i-proc').hidden=EX.procuracao==='conferida'&&!corr;
+  const env=EX.procuracao==='enviada'&&!corr;$('b-proc').hidden=env;$('proc-passos').open=(!env&&!$('proc-passos').dataset.visto)||corr;
+  $('proc-sit').textContent=corr?(ps.status==='vencida'?'A sua procuração venceu. Cadastre uma nova no e-CAC e toque em "Já fiz a procuração".':'Precisamos de um ajuste na sua procuração'+(ps.motivo?': '+ps.motivo+'.':'.')+(ps.orientacao?' '+ps.orientacao:'')+' Depois de corrigir, toque em "Já fiz a procuração".'):env?`Recebemos o seu aviso${EX.procuracao_em?' em '+new Date(EX.procuracao_em).toLocaleDateString('pt-BR'):''}. A Lado a Lado Saúde confere no e-CAC em até 1 dia útil.`
     :'Com ela a Lado a Lado Saúde emite os seus recibos no Receita Saúde. Leva 5 minutos.';
-  $('i-proc').querySelector('h2').textContent=env?'Procuração em conferência':'Falta a sua procuração no e-CAC';
+  $('i-proc').querySelector('h2').textContent=corr?(ps.status==='vencida'?'Sua procuração venceu':'Ajuste na sua procuração'):env?'Procuração em conferência':'Falta a sua procuração no e-CAC';
   $('pf-novidades').checked=!!EX.aceita_novidades;$('pf-recpac').checked=!!EX.recibo_paciente;if(D)cnpjTela($('i-mes').value)}
 $('proc-passos').ontoggle=()=>$('proc-passos').dataset.visto=1;
 $('b-proc').onclick=async()=>{if(!confirm('Você cadastrou a procuração no e-CAC para o CPF do responsável pela Lado a Lado Saúde, com o serviço IRPF - Carnê Leão Web?'))return;
@@ -311,8 +316,8 @@ const csv=(cab,linhas)=>new TextEncoder().encode('﻿'+[cab,...linhas].map(l=>l.
   return /[;"\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(';')).join('\r\n'));
 // ---------- Relatório do ano para o IR (revisão item 8): planilha e PDF (página de impressão do aparelho) ----------
 // Andamento da declaração do IR (SQL 066, jornada J6): a equipe registra; aqui a cliente vê o estado e o recibo. Sem registro da equipe, não mostra nada.
-async function irStatusTela(){const e=$('ir-status'),s=$('ir-ano');if(!e||!s||!TOK)return;e.hidden=true;
-  try{const r=await sb.rpc('link_ir_status',{tok:TOK,p_ano:+s.value});if(r.error||!r.data)return;
+async function irStatusTela(){const e=$('ir-status'),s=$('ir-ano');if(!e||!s)return;e.hidden=true;   // 13/12/2026 (Lote 12): também no login por e-mail (TOK vazio; o banco resolve pela sessão)
+  try{const r=await sb.rpc('link_ir_status',{tok:TOK||'',p_ano:+s.value});if(r.error||!r.data)return;
     const T={nao_iniciada:'ainda não foi iniciada pelo contador.',em_andamento:'está em andamento com o contador.',transmitida:'foi transmitida à Receita.'};
     e.textContent=`Sua declaração de ${r.data.ano}: ${T[r.data.estado]||''}${r.data.estado==='transmitida'&&r.data.recibo?' Número do recibo: '+r.data.recibo+'.':''}`;e.hidden=false}catch(x){console.warn('[rs] status do IR',x)}}
 function irAnos(){const as=[...new Set(D.atendimentos.map(a=>a.data.slice(0,4)))].sort().reverse(),s=$('ir-ano');if(!s)return;
@@ -680,7 +685,7 @@ $('f-at').onsubmit=async e=>{e.preventDefault();
   const r=pn?await sb.rpc('link_pacote',{tok:TOK,p_paciente:pac,p_data:$('data').value,p_valor:v,p_forma:$('forma').value,p_sessoes:pn})
     :await grava(ds.lista.length?'link_atendimento_dias':'link_atendimento',{tok:TOK,p_paciente:pac,p_data:$('data').value,p_valor:v,p_forma:$('forma').value,p_local:$('a-local').value||null,p_pago:$('pago').checked,...(ds.lista.length?{p_dias:ds.lista}:{})},{nome:(D.pacientes.find(x=>x.id===pac)||{}).nome});
   if(pn&&!r.error&&ds.lista.length&&r.data&&r.data.atendimento){const q=await sb.rpc('link_dias_atendimento',{tok:TOK,p_atendimento:r.data.atendimento,p_dias:ds.lista});if(q.error)avisa('Pacote salvo, mas não consegui gravar os dias. Avise a Lado a Lado Saúde.',true)}
-  if(r.error){avisa(pn&&semRede(r.error)?'Pacote precisa de internet. Sem internet, lance a sessão como atendimento comum.':'Não consegui salvar. Confira a data e tente de novo.',true);return}
+  if(r.error){avisa(pn&&semRede(r.error)?'Pacote precisa de internet. Sem internet, lance a sessão como atendimento comum.':/Sem espaço no aparelho/.test(r.error.message||'')?r.error.message:'Não consegui salvar. Confira a data e tente de novo.',true);return}
   if(r.fila){$('valor').value='';$('pago').checked=true;pagoTela();await carrega();$('pac').value=pac;contatoTela();avisa('Sem internet: guardado no celular. Vai sozinho quando a internet voltar.');return}
   if(pn){$('pac-n').value='';$('valor').value='';await carrega();posSalvo();avisa(`Pacote de ${pn} sessões salvo. Um recibo só, na data do pagamento.`);return}
   posSalvo();const pg=$('pago').checked;$('dias-s').value='';diasAuto='';diasAutoTela();$('valor').value='';$('pago').checked=true;pagoTela();await carrega();$('pac').value=pac;contatoTela();const cv=pg&&carneVencido(dt0);avisa(pg?(cv?`Atendimento salvo. Atenção: o Carnê-Leão deste mês venceu em ${cv.toLocaleDateString('pt-BR')}; se houver imposto, vai com multa e juros. Veja com o contador.`:'Atendimento salvo.'):'Salvo em "A receber". Marque quando o paciente pagar.');
@@ -719,7 +724,7 @@ $('f-desp').onsubmit=async e=>{e.preventDefault();
   {const f=foraDesp(D.despesas,D.fixas,cod,v);  // ensaio 29/10, obs. 3
    if(f&&!confirm(`${nomeCod(cod)} de ${brl(v)} ${f.media?`está bem ${f.acima?'acima':'abaixo'} do que você costuma lançar (${brl(f.media)})`:f.baixo?'parece baixo para essa conta':'é um valor alto para essa conta'}. Está certo?`))return}
   const r=await grava('link_despesa',{tok:TOK,p_codigo:cod,p_data:$('d-data').value,p_valor:v,p_local:loc,p_obs:$('d-obs').value.trim(),p_fixa:fixaAtual,p_competencia:cod===INSS&&comp?comp.split('-').reverse().join('/'):null},{});
-  if(r.error){avisa('Não consegui salvar a despesa. Confira a data e tente de novo.',true);return}
+  if(r.error){avisa(/Sem espaço no aparelho/.test(r.error.message||'')?r.error.message:'Não consegui salvar a despesa. Confira a data e tente de novo.',true);return}
   fixaAtual=null;$('d-valor').value='';$('d-obs').value='';$('d-mes').value=$('d-data').value.slice(0,7);await carrega();avisa(r.fila?'Sem internet: despesa guardada no celular. Vai sozinha quando a internet voltar.':'Despesa salva.');
 };
 $('f-fixa').onsubmit=async e=>{e.preventDefault();
@@ -778,8 +783,9 @@ const AJUDA=[
   ['Vou ter que emitir nota fiscal?','Pela reforma tributária, a partir de 2027 quem recebe mais de cerca de R$ 55 mil no ano (R$ 70 mil em 2028, pela lei nova do MEI, a confirmar) passa a pagar os novos impostos (CBS e IBS, com 60% de desconto para fisioterapia) e a emitir nota fiscal. Atenção: a nota fiscal não dispensa o recibo do Receita Saúde; quem emite nota continua emitindo o recibo de cada pagamento. O Início mostra onde você está. Algumas regras ainda dependem de regulamentação; a Lado a Lado Saúde acompanha.'],
   ['Tenho mais de um local. Como faço?','Cadastre cada um em Despesas → Meus locais e escolha o local em cada atendimento e conta. O Início mostra quanto rende cada um.']];
 $('aj-lista').innerHTML='<h2>Perguntas frequentes</h2>'+AJUDA.map(([p,r])=>`<details><summary>${esc(p)}</summary><p>${esc(r)}</p></details>`).join('');
-$('b-duvida').onclick=()=>location.href=`https://wa.me/${ZAP}?text=${encodeURIComponent(`Olá! Sou ${D?D.nome:''} e tenho uma dúvida:`)}`;
-$('b-contador').onclick=()=>location.href=`https://wa.me/${ZAP}?text=${encodeURIComponent(`Olá! Sou ${D?D.nome:''} e preciso de ajuda de contador, além do que o app faz. Quero conversar sobre:`)}`;
+// 13/12/2026 (Lote 12): a mensagem começa com "suporte" para o bot abrir um PEDIDO HUMANO (antes caía no parser de lançamentos)
+$('b-duvida').onclick=()=>location.href=`https://wa.me/${ZAP}?text=${encodeURIComponent(`suporte Sou ${D?D.nome:''} e tenho uma dúvida:`)}`;
+$('b-contador').onclick=()=>location.href=`https://wa.me/${ZAP}?text=${encodeURIComponent(`suporte Sou ${D?D.nome:''} e preciso de ajuda de contador, além do que o app faz (o contador parceiro está em lista de espera). Quero conversar sobre:`)}`;
 
 // ---------- Ações nas listas ----------
 document.addEventListener('click',async e=>{const t=e.target.dataset||{};
@@ -1140,7 +1146,7 @@ const QUEST=[['Sobre você',[['q1','Nome, profissão e número no conselho (CRP,
  ['Objetivos',[['q20','Onde você quer estar em 12 meses (mais pacientes, mais renda, menos burocracia, ter o próprio espaço, virar empresa, organizar o que já tem)?'],['q21','O que mais incomoda hoje na sua atuação?'],['q22','O que você já tentou e não funcionou?']]],
  ['Presença nas redes e combinados',[['q23','O que você quer ou não quer mostrar (rosto, local de atendimento, valores)?'],['q24','Há assuntos que o seu conselho proíbe ou limita que você já conhece?'],['q25','Quanto tempo por semana você consegue dedicar às respostas e às aprovações? Qual o melhor dia e horário?']]]];
 function servTela(){const L=$('serv-lista');if(!L||L.dataset.ok)return;L.dataset.ok='1';
-  L.innerHTML=SERVICOS.map(([c,t,d])=>`<div class="item"><div><b>${esc(t)}</b><div class="sub">${esc(d)}</div><div class="sub" data-sv-st="${c}"></div></div><div><button class="small" type="button" data-serv="${c}">Quero contratar</button></div></div>`).join('')}
+  L.innerHTML=SERVICOS.map(([c,t,d])=>`<div class="item"><div><b>${esc(t)}</b><div class="sub">${esc(d)}</div><div class="sub" data-sv-st="${c}"></div></div><div><button class="small" type="button" data-serv="${c}">${['ir','cnpj_avulso','cnpj_plano12'].includes(c)?'Entrar na lista de espera':'Quero contratar'}</button></div></div>`).join('')}
 document.addEventListener('click',async e=>{const c=e.target.dataset&&e.target.dataset.serv;if(!c)return;
   if(!$('serv-aceite').checked){$('serv-msg').textContent='Marque a caixa de aceite antes de contratar.';return}
   const r=await sb.rpc('link_contratar_servico',{tok:TOK,p_servico:c,p_obs:'Pedido pelo app',p_aceite:true});
@@ -1185,7 +1191,8 @@ async function atuaTela(){const c=$('i-atua');if(!c)return;let dispensa=false;tr
 $('a-depois')&&($('a-depois').onclick=()=>{try{localStorage.setItem('rs-atua-depois','1')}catch(e){}$('i-atua').hidden=true});
 $('a-salva')&&($('a-salva').onclick=async()=>{const f=[...document.querySelectorAll('.a-forma:checked')].map(x=>x.value);
   if(!f.length){$('a-msg').textContent='Marque pelo menos uma forma ou toque em Depois.';return}
-  const r=await sb.rpc('salvar_perfil_atuacao',{p_formas:f,p_vinculo:$('a-vinculo').value===''?null:$('a-vinculo').value==='sim',p_cnpj:$('a-cnpj').value||null,p_origem:null});
+  const args={p_formas:f,p_vinculo:$('a-vinculo').value===''?null:$('a-vinculo').value==='sim',p_cnpj:$('a-cnpj').value||null,p_origem:null};
+  const r=TOK?await sb.rpc('link_salvar_perfil_atuacao',{tok:TOK,...args}):await sb.rpc('salvar_perfil_atuacao',args);   // 13/12/2026 (Lote 12): no modo link+PIN (sem login por e-mail) a função de login recusava
   if(r.error){$('a-msg').textContent='Não consegui salvar agora: '+r.error.message;return}
   $('a-msg').textContent='Salvo ✅ Obrigado.';setTimeout(()=>{$('i-atua').hidden=true},900)});
 setTimeout(atuaTela,1200);

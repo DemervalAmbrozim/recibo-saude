@@ -38,9 +38,9 @@ $('f-login').onsubmit=async e=>{e.preventDefault();
     :CONFIG.codigo?'E-mail enviado. Digite o código de 6 números ou toque no link do e-mail (veja também o spam).':'Link enviado. Abra seu e-mail neste aparelho e toque no link.';
   if(!r.error&&CONFIG.codigo){$('l-cod-box').hidden=false;$('l-cod').focus()}};
 // Código do e-mail: entra no painel sem abrir o link (útil quando o link abre em outro navegador)
-$('b-l-cod').onclick=async()=>{const t=String($('l-cod').value||'').replace(/\D/g,'');if(t.length<6){$('l-msg').textContent='Digite os 6 números do e-mail.';return}
-  const r=await sb.auth.verifyOtp({email:$('l-email').value.trim(),token:t,type:'email'});
-  if(r.error){$('l-msg').textContent=/expired|invalid/i.test(r.error.message)?'Código vencido ou errado. Peça um e-mail novo.':'Não consegui entrar. Confira a internet e tente de novo.';return}
+$('b-l-cod').onclick=async()=>{if($('b-l-cod')._ocupado)return;const t=String($('l-cod').value||'').replace(/\D/g,'');if(t.length<6){$('l-msg').textContent='Digite os 6 números do e-mail.';return}
+  $('b-l-cod')._ocupado=true;let r;try{r=await sb.auth.verifyOtp({email:$('l-email').value.trim(),token:t,type:'email'})}finally{$('b-l-cod')._ocupado=false}   // 13/12/2026: trava de duplo toque (cada toque conta no limite de verificações)
+  if(r.error){$('l-msg').textContent=/rate|limit|too many|429|seconds/i.test(String(r.error.message||'')+' '+(r.error.status||''))?'Muitas tentativas agora. Espere 5 minutos e digite o código de novo (não peça outro e-mail, o limite conta também os pedidos).':/expired|invalid/i.test(r.error.message)?'Código vencido ou errado. Peça um e-mail novo.':'Não consegui entrar. Confira a internet e tente de novo.';return}
   $('l-cod-box').hidden=true;$('l-msg').textContent='';};
 $('b-sair').onclick=$('mfa-sair').onclick=$('obrig-sair').onclick=async()=>{await sb.auth.signOut();location.reload();};
 
@@ -471,7 +471,7 @@ $('mfa-desligar').onclick=async()=>{if(!confirm('Desligar o 2º fator? O painel 
   if(falhou(await sb.auth.mfa.unenroll({factorId:x.id}),'desligar o 2º fator'))return;await sb.auth.refreshSession();mfaTela();avisa('2º fator desligado.');};
 
 // ---------- Administração (supabase/010): situação das contas, conselho, convites e carteira do contador ----------
-const SIT={teste:'em teste',ativa:'ativa',leitura:'só leitura',cancelada:'cancelada'};
+const SIT={teste:'em teste',ativa:'ativa',pausada:'pausada',leitura:'só leitura',cancelada:'cancelada'};   // 13/12/2026: 'pausada' (pausa assistida, 219-222) aparece como situação própria
 const OCUP={'231':'Fisioterapeuta','255':'Psicólogo(a)','230':'Fonoaudiólogo(a)','232':'Terapeuta ocupacional','226':'Dentista','225':'Médico(a)'};
 // Cobranças (supabase/013): a última de cada profissional; teste vencido com cobrança aberta há até 10 dias segue em teste
 let COBS={};
@@ -499,8 +499,9 @@ function admTela(){
       <div style="grid-column:1/-1" class="btns">${zap?`<a class="btn" target="_blank" rel="noopener" href="${zap}">WhatsApp</a>`
           :`<input data-fone-in="${p.id}" inputmode="tel" placeholder="WhatsApp com DDD" style="width:auto;max-width:170px;padding:6px 8px"><button class="small" data-fone="${p.id}" type="button">Salvar WhatsApp</button>`}
         ${p.drive_contas&&/^https:\/\/drive\.google\.com\//.test(p.drive_contas)?`<a class="btn" target="_blank" rel="noopener" href="${esc(p.drive_contas)}" title="Pasta do Drive dela com as contas fixas (item 31)">Contas no Drive</a>`:''}
+        ${p.situacao==='pausada'?`<button class="small" data-retomar="${p.id}" type="button" title="Retoma a conta e fecha o pedido; a cobrança no Asaas é retomada por você">Retomar plano (assistido)</button>`:p.situacao==='ativa'&&p.plano?`<button class="small" data-pausar="${p.id}" type="button" title="Pausa a conta por 60 dias; pause também a cobrança no Asaas">Pausar plano (60 dias)</button>`:''}
         <button class="small" data-conselho="${p.id}" type="button">${p.conselho_ok?'Desfazer conferência':'Conselho conferido'}</button>
-        <select data-sit="${p.id}" style="width:auto;padding:6px 8px" aria-label="Situação">${op(SIT,p.situacao||'ativa')}</select>
+        <select data-sit="${p.id}" style="width:auto;padding:6px 8px" aria-label="Situação">${op(Object.fromEntries(Object.entries(SIT).filter(([k])=>k!=='pausada'||p.situacao==='pausada')),p.situacao||'ativa')}</select>
         <select data-plano="${p.id}" style="width:auto;padding:6px 8px" aria-label="Plano">${op(PLANO,p.plano||'')}</select>
         <button class="small" data-proc="${p.id}" type="button">${p.procuracao==='conferida'?'Desfazer procuração':'Procuração conferida'}</button>
         <label class="sub" style="display:inline-flex;gap:4px;align-items:center">Validade da procuração <input type="date" data-procate="${p.id}" value="${esc(p.procuracao_ate||'')}" style="width:auto;padding:6px 8px" aria-label="Validade da procuração"></label>
@@ -612,7 +613,12 @@ async function admMuda(id,novo,msg){
   if(falhou(await sb.from('profissionais').update(novo).eq('id',id),'mudar a conta'))return;
   PROFS.filter(p=>p.id===id).forEach(p=>Object.assign(p,novo));admTela();avisa(msg);}
 document.addEventListener('change',e=>{if(e.target&&e.target.id==='ir-ano-eq')irEqTela()});
-document.addEventListener('click',e=>{const t=e.target.dataset||{};
+document.addEventListener('click',async e=>{const t=e.target.dataset||{};
+  if(t.pausar||t.retomar){const id=t.pausar||t.retomar,p=PROFS.find(x=>x.id===id),pausa=!!t.pausar;
+    if(!confirm(pausa?`Pausar o plano de ${p.nome}? A conta fica só para consulta por até 60 dias. Pause TAMBÉM a cobrança no Asaas.`:`Retomar o plano de ${p.nome}? Confirme antes que a cobrança no Asaas foi retomada.`))return;
+    const r=await sb.rpc(pausa?'equipe_pausar_plano':'equipe_retomar_plano',{p_prof:id});
+    if(r.error){avisa('Não consegui: '+r.error.message,true);return}
+    Object.assign(p,pausa?{situacao:'pausada'}:{situacao:'ativa',pausa_desde:null,pausa_ate:null});admTela();avisa(pausa?'Plano pausado. Lembre de pausar a cobrança no Asaas.':'Plano retomado. Confira se a cobrança no Asaas voltou.')}
   if(t.fundadora){const p=PROFS.find(x=>x.id===t.fundadora);admMuda(p.id,{fundadora:!p.fundadora},p.fundadora?'Desconto de fundadora retirado.':'Fundadora: 30% de desconto na próxima assinatura.')}
   if(t.proc){const p=PROFS.find(x=>x.id===t.proc),conf=p.procuracao!=='conferida';
     admMuda(p.id,{procuracao:conf?'conferida':'pendente'},conf?'Procuração conferida: já dá para emitir por ela.':'Procuração voltou para pendente.');
@@ -742,7 +748,7 @@ async function indicadoresTela(){const box=$('adm-ind-lista');if(!box)return;
   const orig={};(PROFS||[]).forEach(p=>{if(p.origem)orig[p.origem]=(orig[p.origem]||0)+1});
   const lin=(n,t,v,meta,ok)=>`<div class="item"><span>${n}. ${t}<div class="meta">meta: ${meta}</div></div></span><span class="num" style="${ok===false?'color:#b00020':ok===true?'color:#2e7d32':''}">${v}</span></div>`;
   box.innerHTML=[
-    lin(1,'Recibos entregues no prazo de 24 h',pct==null?'sem entregas no mês':pct+'% ('+noPrazo.length+' de '+feitos.length+')','95% ou mais',pct==null?null:pct>=95),
+    lin(1,'Recibos entregues no prazo prometido (1 dia útil)',pct==null?'sem entregas no mês':pct+'% ('+noPrazo.length+' de '+feitos.length+')','95% ou mais',pct==null?null:pct>=95),
     lin(2,'Tempo médio de entrega',med==null?'—':med.toFixed(1).replace('.',',')+' h','até 12 h',med==null?null:med<=12),
     lin(3,'Pedidos em atraso agora (e falhas sem motivo)',atraso.length+' em atraso · '+semMotivo.length+' sem motivo','zero sem motivo comunicado',atraso.length===0&&semMotivo.length===0),
     lin(4,'Dúvidas respondidas em 1 dia útil','a medir','95% ou mais',null),
