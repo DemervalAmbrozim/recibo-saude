@@ -148,9 +148,9 @@ fieldset{border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-w
     </div>
     <div class="row">
       <label>Funcionários <select id="x-emp"><option value="0">Nenhum</option><option>1</option><option>2</option><option>3</option><option value="4">4 ou mais</option></select></label>
-      <label>Plano para começar <select id="x-ciclo"><option value="mensal">Mensal (sem cobrança agora: lista de espera)</option><option value="anual">Anual: paga 10, leva 12 (sem cobrança agora: lista de espera)</option></select></label>
+      <input type="hidden" id="x-ciclo" value="mensal"><p class="sub" style="margin:0">Sem escolha de plano e sem cobrança agora: o cadastro entra na lista de espera e avisamos quando o contador parceiro com CRC estiver ativo.</p>
     </div>
-    <label class="chk"><input type="checkbox" id="x-ant"> Já tenho contador (a gente cuida da troca)</label>
+    <label class="chk"><input type="checkbox" id="x-ant"> Já tenho contador</label>
     <div id="x-aviso" class="msg err" hidden></div>
     <details><summary>Como funciona (resumo)</summary>
       <p>Assessoria completa para empresa de saúde no Simples Nacional com ou sem funcionários, conferida por contador parceiro registrado no CRC (lista de espera até a parceria ser assinada). Nada é enviado à Receita antes de o contrato estar assinado.</p>
