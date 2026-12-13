@@ -68,22 +68,29 @@ async function grava(fn,args,extra){if(COM_CHAVE.has(fn)&&!args.p_chave)args={..
   const {tok:_semTok,...semTok}=args;
   fila.set(fila.get().concat({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),fn,args:semTok,...extra,quando:new Date().toISOString()}));return {fila:true}}
 const ehAtend=x=>x.fn==='link_atendimento'||x.fn==='link_atendimento_dias'; // 08/12 (agy): atendimento com 2+ sessões também é atendimento (antes virava despesa na fila)
+// 13/12/2026 (Lote 10B): erro TRANSITÓRIO (5xx, 429, 408, timeout) NUNCA descarta o lançamento: continua na fila com espera crescente; só sai da fila no sucesso ou em erro definitivo 4xx (validação).
+const transitorio=(e,st)=>{const t=[e&&e.message,e&&e.code,e&&e.details,typeof e==='string'?e:''].join(' '),s=st||(e&&e.status)||0;return s>=500||s===429||s===408||/\b5\d\d\b|too many requests|rate.?limit|temporar|unavailable|bad gateway|gateway time/i.test(t)};
+const esperaFila=n=>Math.min(300000,2000*Math.pow(2,Math.min(n,8)));
 const sessaoExpirou=(e,st)=>{const t=[e&&e.message,e&&e.code,e&&e.details,typeof e==='string'?e:''].join(' ');return /jwt|expired|not authenticated|unauthori[sz]ed|invalid.{0,12}(token|jwt)|link invalido|PGRST30/i.test(t)||st===401||st===403||(e&&(e.status===401||e.status===403))};
 // 08/12: ignora as cópias da própria fila (fila:true) que filaAplica põe na tela; sem isso o lançamento 'tentado' casava com a sua própria cópia e era APAGADO da fila sem ser enviado.
 const naFila=(x,D)=>ehAtend(x)?D.atendimentos.some(a=>!a.fila&&a.paciente===x.nome&&a.data===x.args.p_data&&+a.valor===x.args.p_valor)
   :D.despesas.some(d=>!d.fila&&d.codigo===x.args.p_codigo&&d.data===x.args.p_data&&+d.valor===x.args.p_valor);
-async function envia(){if(envia.rodando||!navigator.onLine||!fila.get().length)return;envia.rodando=true;let ok=0,sessao=false;const ruim=[];
+async function envia(){if(envia.rodando||!navigator.onLine||!fila.get().length)return;envia.rodando=true;let ok=0,sessao=false,espera=false,transit=0;const ruim=[];
   try{for(const x of fila.get()){
-      if(x.tentou&&naFila(x,D)){fila.set(fila.get().filter(y=>y.id!==x.id));ok++;continue} // caiu a rede no meio do envio, mas chegou
+      if(x.tentou&&!x.args.p_chave&&naFila(x,D)){fila.set(fila.get().filter(y=>y.id!==x.id));ok++;continue} // caiu a rede no meio do envio, mas chegou
+      if(x.ate&&x.ate>Date.now()){espera=true;continue}
       fila.set(fila.get().map(y=>y.id===x.id?{...y,tentou:true}:y));
       const r=await sb.rpc(x.fn,{...x.args,tok:TOK||''}); // 12/12: o tok nunca é guardado na fila; usa sempre o link/sessão ATUAL
       if(r.error&&semRede(r.error))break;
       if(r.error&&sessaoExpirou(r.error,r.status)){sessao=true;fila.set(fila.get().map(y=>y.id===x.id?{...y,tentou:false}:y));break} // rejeição explícita: não chegou, então 'tentou' volta a falso // 08/12 (agy): sessão vencida NÃO descarta o lançamento: continua guardado
+      if(r.error&&transitorio(r.error,r.status)){transit++;fila.set(fila.get().map(y=>y.id===x.id?{...y,tentou:false,tent:(y.tent||0)+1,ate:Date.now()+esperaFila(y.tent||0)}:y));continue}   // fica na fila; tenta de novo depois da espera
       fila.set(fila.get().filter(y=>y.id!==x.id));r.error?ruim.push(`${x.nome||nomeCod(x.args.p_codigo)} ${dBR(x.args.p_data)}`):ok++}}
   finally{envia.rodando=false}
   filaSessao=sessao;
-  if(ok||ruim.length||sessao){const n=fila.get().length;await carrega();avisa((ok?`${ok} lançamento${ok>1?'s':''} feito${ok>1?'s':''} sem internet ${ok>1?'foram enviados':'foi enviado'}.`:'')
+  if(transit||espera){const prox=Math.min(...fila.get().map(y=>y.ate||0).filter(a=>a>Date.now()),Date.now()+esperaFila(1));setTimeout(()=>{try{envia()}catch(e){console.warn('[rs] lancar.js:fila',e)}},Math.max(2000,prox-Date.now()))}
+  if(ok||ruim.length||sessao||transit){const n=fila.get().length;await carrega();avisa((ok?`${ok} lançamento${ok>1?'s':''} feito${ok>1?'s':''} sem internet ${ok>1?'foram enviados':'foi enviado'}.`:'')
     +(ruim.length?` Não entrou: ${ruim.join(', ')}. Confira e lance de novo.`:'')
+    +(transit?` ${transit} lançamento${transit>1?'s':''} continua${transit>1?'m':''} na fila: o servidor está instável e o app tenta de novo sozinho.`:'')
     +(sessao?` Sua sessão venceu ou o link mudou. ${n} lançamento${n>1?'s':''} continua${n>1?'m':''} guardado${n>1?'s':''} no celular: abra o seu link de novo para enviar.`:''),!!ruim.length||sessao)}}
 // O que está na fila aparece nas listas e nas contas, marcado "aguardando internet"
 function filaAplica(){for(const x of fila.get()){const a=x.args;
@@ -910,7 +917,7 @@ function impPrevia(txt){IMP=impLer(txt); /* quem já está cadastrado (mesmo CPF
 $('imp-txt').oninput=e=>impPrevia(e.target.value);
 // ---------- Trazer da agenda (revisão item 11): .ics do Google pela função zap (o navegador não lê direto) ou arquivo; ela confere e salva ----------
 let AGE=[];const AG_CHAVE='rs-agenda-ics';
-$('ag-url').value=localStorage.getItem(AG_CHAVE)||'';
+$('ag-url').value=sessionStorage.getItem(AG_CHAVE)||'';   // 13/12/2026 (Lote 10B): o endereço do calendário (URL privada) fica só na sessão do navegador, não persiste no aparelho; o logout limpa tudo
 function agPrevia(txt,csv){const ate=hojeISO(),d=new Date();d.setDate(d.getDate()-(csv?62:14));
   AGE=(csv?impAgendaCsv:impIcs)(txt,D.pacientes,D.atendimentos,dISO(d),ate);
   $('ag-prev').innerHTML=AGE.length?AGE.map((x,i)=>`<label class="item" style="grid-template-columns:auto 1fr auto;align-items:center"><input type="checkbox" data-ag="${i}" ${x.valor?'checked':''} style="width:auto">
@@ -918,7 +925,7 @@ function agPrevia(txt,csv){const ate=hojeISO(),d=new Date();d.setDate(d.getDate(
     :`<div class="sub">Nenhuma consulta nova com o nome de uma paciente cadastrada nos últimos ${csv?'2 meses':'14 dias'}.</div>`;
   $('b-ag-salvar').hidden=!AGE.length}
 $('b-ag').onclick=async()=>{const url=$('ag-url').value.trim();if(!/^https:\/\/calendar\.google\.com\/calendar\/ical\/\S+\.ics$/.test(url)){avisa('Cole o endereço secreto iCal do Google Agenda (termina em .ics).',true);return}
-  localStorage.setItem(AG_CHAVE,url);$('ag-prev').innerHTML='<div class="sub">Lendo a agenda...</div>';
+  sessionStorage.setItem(AG_CHAVE,url);$('ag-prev').innerHTML='<div class="sub">Lendo a agenda...</div>';
   try{const {data}=await sb.auth.getSession(),h={'Content-Type':'application/json',apikey:CONFIG.chave};if(data.session)h.Authorization='Bearer '+data.session.access_token;
     const f=await fetchTL(CONFIG.url+'/functions/v1/zap',{method:'POST',headers:h,body:JSON.stringify({acao:'agenda',tok:TOK,url})}),j=await f.json();
     if(!f.ok||!j.ics)throw new Error(j.erro||f.status);AG_TXT=j.ics;agPrevia(j.ics)}
@@ -932,7 +939,7 @@ async function agLer(url){const {data}=await sb.auth.getSession(),h={'Content-Ty
 $('b-lem').onclick=async()=>{const o=$('lem-lista'),url=$('ag-url').value.trim(),d=new Date();d.setDate(d.getDate()+1);const dia=iso(d);
   if(!AG_TXT&&!/^https:\/\/calendar\.google\.com\/calendar\/ical\/\S+\.ics$/.test(url)){avisa('Cole o endereço secreto iCal acima (ou escolha o arquivo .ics) e toque de novo.',true);return}
   o.innerHTML='<div class="sub">Lendo a agenda...</div>';
-  try{if(/^https:/.test(url)){localStorage.setItem(AG_CHAVE,url);AG_TXT=await agLer(url)}}catch(e){console.error(e);if(!AG_TXT){o.innerHTML='';avisa('Não consegui ler a agenda. Confira o endereço ou use o arquivo .ics.',true);return}}
+  try{if(/^https:/.test(url)){sessionStorage.setItem(AG_CHAVE,url);AG_TXT=await agLer(url)}}catch(e){console.error(e);if(!AG_TXT){o.innerHTML='';avisa('Não consegui ler a agenda. Confira o endereço ou use o arquivo .ics.',true);return}}
   const L=impLembretes(AG_TXT,D.pacientes,dia,'amanhã');
   o.innerHTML=L.length?L.map(x=>`<div class="item"><span>${x.hora?esc(x.hora)+' · ':''}${esc(x.nome)}<br><span class="sub">${esc(x.msg)}</span></span>`
       +(x.link?`<a class="small" href="${esc(x.link)}" target="_blank" rel="noopener">Abrir no WhatsApp</a>`:`<span class="sub">sem celular na ficha</span>`)+`</div>`).join('')
@@ -1114,9 +1121,9 @@ async function recStatus(){try{const r=await sb.rpc('link_status_recibo',{tok:TO
   $('rec-st').hidden=false}catch(e){console.warn('[rs] lancar.js:1004',e)}}
 
 // ===== 15/11 (supabase/041): serviços à parte e questionário do profissional =====
-const SERVICOS=[['ir','Imposto de Renda','R$ 197 por declaração, uma vez por ano. Fazemos a declaração completa; casos com várias fontes de renda ou CNPJ têm valor combinado após a análise.'],
-  ['cnpj_avulso','Abertura de CNPJ (avulsa)','R$ 297, mais as taxas públicas. Enquadramento no Simples, Junta Comercial e Receita, prefeitura, conselho e orientação do certificado. Termina com o CNPJ aberto e os documentos entregues.'],
-  ['cnpj_plano12','Abertura de CNPJ com o plano Empresa de 12 meses','Sem custo de serviço (só as taxas públicas) para quem contrata a rotina mensal da empresa por 12 meses.'],
+const SERVICOS=[['ir','Imposto de Renda (lista de espera)','Em lista de espera até assinarmos o contador parceiro com CRC. R$ 197 por declaração, uma vez por ano. Fazemos a declaração completa; casos com várias fontes de renda ou CNPJ têm valor combinado após a análise.'],
+  ['cnpj_avulso','Abertura de CNPJ (avulsa) (lista de espera)','Em lista de espera até assinarmos o contador parceiro com CRC. R$ 297, mais as taxas públicas. Enquadramento no Simples, Junta Comercial e Receita, prefeitura, conselho e orientação do certificado. Termina com o CNPJ aberto e os documentos entregues.'],
+  ['cnpj_plano12','Abertura de CNPJ com o plano Empresa de 12 meses (lista de espera)','Em lista de espera até assinarmos o contador parceiro com CRC. Sem custo de serviço (só as taxas públicas) para quem contrata a rotina mensal da empresa por 12 meses.'],
   ['redes_base','Presença nas redes: Base','R$ 197 por mês. Instagram, 8 carrosséis por mês da sua especialidade, ajuste do perfil, calendário e revisão mensal. Sem fidelidade, sem promessa de seguidores, pacientes ou faturamento.'],
   ['redes_completa','Presença nas redes: Completa','R$ 347 por mês. Instagram e LinkedIn (ou Facebook), 12 carrosséis e 4 roteiros de stories por mês, perfil, calendário, revisão mensal e trimestral. Sem fidelidade e sem promessa de resultado.'],
   ['apoio_diag','Consultoria de apoio: Diagnóstico','R$ 297, uma vez. Questionário, conversa de 30 a 40 minutos e Raio-X do profissional com a Matriz GUT. Se depois do Raio-X você achar que não valeu, devolvemos.'],
@@ -1139,7 +1146,7 @@ document.addEventListener('click',async e=>{const c=e.target.dataset&&e.target.d
   const r=await sb.rpc('link_contratar_servico',{tok:TOK,p_servico:c,p_obs:'Pedido pelo app',p_aceite:true});
   if(r.error){$('serv-msg').textContent='Não consegui registrar agora: '+r.error.message;return}
   const st=document.querySelector(`[data-sv-st="${c}"]`);if(st)st.textContent='Pedido registrado ✅ A Lado a Lado Saúde chama você no WhatsApp para combinar os próximos passos.';
-  $('serv-msg').textContent='Pedido registrado. Você não paga nada agora: combinamos escopo e valor por escrito antes de começar.'});
+  $('serv-msg').textContent='Pedido registrado. Você não paga nada agora: se o serviço depender do contador parceiro, você fica na lista de espera e avisamos quando abrir; combinamos escopo e valor por escrito antes de começar.'});
 async function questTela(){const box=$('q-campos');if(!box||box.dataset.ok)return;box.dataset.ok='1';
   box.innerHTML=QUEST.map(([t,qs])=>`<h3 style="margin:8px 0 0">${esc(t)}</h3>`+qs.map(([id,p])=>`<label>${esc(p)}<textarea id="${id}" rows="2" maxlength="1500"></textarea></label>`).join('')).join('');
   try{const r=await sb.rpc('link_questionario_ler',{tok:TOK});const x=r.error?null:r.data;if(x&&x.respostas){for(const [k,v] of Object.entries(x.respostas)){const el=$(k);if(el)el.value=v}
@@ -1193,8 +1200,9 @@ $('aj-pausa')&&$('aj-pausa').addEventListener('toggle',pausaTela);
 $('pausa-pede')&&($('pausa-pede').onclick=async()=>{if(!confirm('Pedir a pausa do plano ao suporte? Ele pausa a sua conta e a cobrança juntas e responde no WhatsApp. Nada é apagado.'))return;
   const r=await sb.rpc('link_suporte',{tok:TOK||'',p_texto:'[Pausa do plano] Pedido de pausa assistida (até 60 dias). Pausar a conta E a cobrança no Asaas juntas.'});
   $('pausa-msg').textContent=r.error?'Não consegui enviar o pedido agora. Fale com a gente pelo WhatsApp (27) 99525-3255.':'Pedido enviado ✅ O suporte pausa a conta e a cobrança juntas e te responde no WhatsApp.'});
-$('pausa-volta')&&($('pausa-volta').onclick=async()=>{const r=await sb.rpc('link_retomar_plano',{tok:TOK});
-  $('pausa-msg').textContent=r.error?'Não consegui retomar agora: '+r.error.message:'Plano retomado ✅ Recarregue a página para voltar a lançar.'});
+// 13/12/2026 (Lote 10A/10B): a retomada também é ASSISTIDA (o banco recusa autoatendimento, 220): o pedido vai ao suporte, que retoma a conta e a cobrança do Asaas juntas.
+$('pausa-volta')&&($('pausa-volta').onclick=async()=>{const r=await sb.rpc('link_suporte',{tok:TOK||'',p_texto:'[Retomada do plano] Pedido de retomada assistida. Retomar a conta E a cobrança no Asaas juntas.'});
+  $('pausa-msg').textContent=r.error?'Não consegui enviar o pedido agora. Fale com a gente pelo WhatsApp (27) 99525-3255.':'Pedido enviado ✅ O suporte retoma a conta e a cobrança juntas e te responde no WhatsApp.'});
 
 // 06/12 (Fernanda, iPhone, pedido real de recibo): dinheiro sem vírgula/centavos e impossibilidade de somar mais de um dia de sessão.
 // Dinheiro: ao digitar só entram dígitos e UMA vírgula (2 casas); ao sair do campo completa "920" -> "920,00" (milhar com ponto). Leitura continua por Dinheiro.centavosDeDigitado. Cola "R$ 1.250,50" ou "920.5" também entra certo.
