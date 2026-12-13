@@ -8,7 +8,7 @@
 <meta name="robots" content="noindex">
 <link rel="manifest" href="profissional.webmanifest">
 <link rel="apple-touch-icon" href="icone-saude-apple.png">
-<link rel="icon" href="icone.svg" type="image/svg+xml">
+<link rel="icon" href="favicon.ico" sizes="48x48"><link rel="icon" href="icone-saude-192.png" type="image/png" sizes="192x192">
 <meta name="theme-color" content="#0f6b55">
 <style>
 /* Procuração da profissional PF: instrução padronizada (procurador = CPF do responsável, IRPF – Carnê Leão Web; supabase/176) + situação da homologação (supabase/167). */
@@ -34,6 +34,7 @@ dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:6px 14px}dt{color:va
 pre{white-space:pre-wrap;font:inherit;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;margin:0}
 a{color:var(--accent)}
 </style>
+<meta name="apple-mobile-web-app-title" content="Lado a Lado">
 </head>
 <body>
 <main>
@@ -47,18 +48,19 @@ a{color:var(--accent)}
     <div>
       <div class="sub">Procurador</div>
       <div class="cnpj" id="p-cnpj">CPF do responsável pela Assessoria Lado a Lado</div>
-      <div class="sub">Escreva <b>procuração</b> no WhatsApp da Lado a Lado Saúde e a gente manda o número.</div>
+      <div class="sub">Escreva <b>procuração</b> no <a href="https://wa.me/5527995253255?text=procura%C3%A7%C3%A3o" target="_blank" rel="noopener">WhatsApp da Lado a Lado Saúde</a> e a gente manda o número.</div>
     </div>
         <dl>
       <dt>Validade</dt><dd id="p-prazo">a que você preferir (até 5 anos)</dd>
       <dt>Serviço obrigatório</dt><dd id="p-serv">IRPF – Carnê Leão Web</dd>
     </dl>
-    <p class="sub">Você entra pelo seu próprio gov.br e cancela quando quiser. Nunca peça nem passe a sua senha do gov.br a ninguém.</p>
+    <p class="sub">Faça no <a href="https://cav.receita.fazenda.gov.br" target="_blank" rel="noopener">e-CAC da Receita Federal</a>. Você entra pelo seu próprio gov.br e cancela quando quiser. Nunca peça nem passe a sua senha do gov.br a ninguém.</p>
   </section>
 
   <section class="card" id="p-acao">
     <button type="button" class="pri" id="b-informar">Já cadastrei a procuração</button>
     <p class="sub">Ao tocar, a gente confere no e-CAC. A emissão só libera depois dessa conferência.</p>
+    <p><a class="cta sec" href="lancar.html">Voltar para o app</a></p>
   </section>
   <p class="sub" id="p-erro" role="alert" hidden></p>
 </main>

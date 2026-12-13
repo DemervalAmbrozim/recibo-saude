@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Virada e volta à pessoa física · Lado a Lado Saúde</title>
 <meta name="robots" content="noindex">
-<link rel="icon" href="../icone.svg" type="image/svg+xml">
+<link rel="icon" href="../favicon.ico" sizes="48x48"><link rel="icon" href="../icone-saude-192.png" type="image/png" sizes="192x192">
 <meta name="theme-color" content="#02214F">
 <style>
 /* Área da cliente (17/11/2026): a empresa dela em linguagem simples. Lê o que o contador e a equipe registram; ela conclui só os passos que são dela. Rascunho: a frente Empresa só liga com empresa:true. */
@@ -42,11 +42,13 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
 .seguro a{display:inline-flex;align-items:center;min-height:44px}
 a.cta{min-height:44px}
 </style>
+<link rel="apple-touch-icon" href="../icone-saude-apple.png">
+<meta name="apple-mobile-web-app-title" content="Lado a Lado">
 </head>
 <body>
 <main>
   <div class="rasc" id="banco-st">Modo exemplo: guarda só neste aparelho. Entre na sua conta para guardar na sua empresa.</div>
-  <div class="topo"><picture><img class="logo-marca" src="../logo-saude-claro.png" alt="Lado a Lado Saúde" width="206" height="56"></picture><a class="cta sec" href="index.html" style="background:transparent;color:var(--accent);border:1px solid var(--accent)">Voltar</a></div>
+  <div class="topo"><a class="logo-voltar" href="/" aria-label="Lado a Lado Saúde: página inicial"><picture><img class="logo-marca" src="../logo-saude-claro.png" alt="Lado a Lado Saúde" width="206" height="56"></picture></a><a class="cta sec" href="index.html" style="background:transparent;color:var(--accent);border:1px solid var(--accent)">Voltar</a></div>
   <header><h1>De autônoma para empresa, e a volta</h1><p class="sub">Como cada atendimento sai depois que a empresa começa a emitir nota, e os passos para voltar à pessoa física se um dia for preciso.</p></header>
   <section class="card"><h2>1. Quando a empresa passa a emitir nota</h2>
     <label>Data em que o CNPJ já pode emitir nota (inscrição municipal e NFS-e habilitadas)<input id="v-data" type="date"></label>
@@ -64,7 +66,7 @@ a.cta{min-height:44px}
     <p class="sub">Marque o que já foi feito. Cada passo só libera quando os anteriores estão prontos.</p>
     <div id="b-lista"></div><p class="sub" id="b-prox"></p>
   </section>
-  <p class="sub">Estimativa e organização do que foi levantado. As decisões de enquadramento e de regularização são do contador responsável. <a href="../seguranca.html">Segurança e quem está por trás</a>.</p>
+  <p class="sub">Estimativa e organização do que foi levantado. As decisões de enquadramento e de regularização são do contador parceiro habilitado no CRC (lista de espera). <a href="../seguranca.html">Segurança e quem está por trás</a>.</p>
 </main>
 <script src="../config.js"></script>
 <script src="../shared/dinheiro.js"></script><script src="pj-dados.js"></script>

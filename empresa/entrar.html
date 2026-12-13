@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Cadastro da sua empresa · Lado a Lado Saúde</title>
 <meta name="robots" content="noindex">
-<link rel="icon" href="../icone.svg" type="image/svg+xml">
+<link rel="icon" href="../favicon.ico" sizes="48x48"><link rel="icon" href="../icone-saude-192.png" type="image/png" sizes="192x192">
 <meta name="theme-color" content="#0f6b55">
 <style>
 /* Entrada da profissional: e-mail, cadastro e boas-vindas pelo WhatsApp. Mesmo visual do app (lancar.html). */
@@ -87,12 +87,14 @@ fieldset{border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-w
 <style>@font-face{font-family:"Instrument Sans";src:url(../fonts/InstrumentSans-latin-variable.woff2) format("woff2");font-weight:400 700;font-display:swap}</style>
 <style>/* Padrão da logomarca (18/11/2026): SEMPRE a versão colorida original; em fundo escuro ela vai sobre uma placa branca (nunca a versão toda branca) */
 @media (prefers-color-scheme: dark){img.logo-marca:not(.topo img){background:#fff;padding:6px 12px;border-radius:10px}}</style>
+<link rel="apple-touch-icon" href="../icone-saude-apple.png">
+<meta name="apple-mobile-web-app-title" content="Lado a Lado">
 </head>
 <body>
 <main>
-  <div class="rasc">Área da empresa em fase piloto. Antes de cadastrar a sua, <a href="https://wa.me/5527995253255?text=Ol%C3%A1!%20Quero%20saber%20da%20%C3%A1rea%20da%20empresa.">fale com a gente no WhatsApp</a>.</div>
+  <div class="rasc">Área da empresa em lista de espera (sem cobrança e sem teste de contabilidade agora). Antes de cadastrar a sua, <a href="https://wa.me/5527995253255?text=Ol%C3%A1!%20Quero%20saber%20da%20%C3%A1rea%20da%20empresa.">fale com a gente no WhatsApp</a>.</div>
   <header class="head">
-    <h1 class="marca" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><picture><img class="logo-marca" src="logo-saude-claro.png" alt="" style="height:34px;width:auto;display:block"></picture><span class="vh">Lado a Lado Saúde · </span><span style="font-size:15px;font-weight:600">Minha empresa</span></h1>
+    <h1 class="marca" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><a class="logo-voltar" href="/" aria-label="Lado a Lado Saúde: página inicial"><picture><img class="logo-marca" src="logo-saude-claro.png" alt="" style="height:34px;width:auto;display:block"></picture></a><span class="vh">Lado a Lado Saúde · </span><span style="font-size:15px;font-weight:600">Minha empresa</span></h1>
     <a class="sub" href="../entrar.html">Sou autônoma</a>
   </header>
   <div id="aviso" class="msg" role="status" aria-live="polite" hidden></div>
@@ -154,9 +156,9 @@ fieldset{border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-w
     <div id="x-aviso" class="msg err" hidden></div>
     <details><summary>Como funciona (resumo)</summary>
       <p>Assessoria completa para empresa de saúde no Simples Nacional com ou sem funcionários, conferida por contador parceiro registrado no CRC (lista de espera até a parceria ser assinada). Nada é enviado à Receita antes de o contrato estar assinado.</p>
-      <p>Teste sem cartão: 7 dias, em qualquer plano. Não guardamos dado clínico: só valores, notas e o que a lei exige. Taxas públicas de abertura (Junta, alvará, conselho, certificado) são pagas por você, com o valor mostrado antes. <a href="../termos.html" target="_blank" rel="noopener">Termos de uso</a> · <a href="../privacidade.html" target="_blank" rel="noopener">Política de privacidade</a>.</p>
+      <p>Lista de espera, sem cobrança agora e sem teste de contabilidade. Não guardamos dado clínico: só valores, notas e o que a lei exige. Taxas públicas de abertura (Junta, alvará, conselho, certificado) são pagas por você, com o valor mostrado antes. <a href="../termos.html" target="_blank" rel="noopener">Termos de uso</a> · <a href="../privacidade.html" target="_blank" rel="noopener">Política de privacidade</a>.</p>
     </details>
-    <label class="chk"><input type="checkbox" id="x-aceite"> Li e aceito como funciona e os termos</label>
+    <label class="chk"><input type="checkbox" id="x-aceite"> Li e aceito os <a href="../termos.html" target="_blank" rel="noopener">Termos de uso</a> e a <a href="../privacidade.html" target="_blank" rel="noopener">Política de privacidade</a></label>
     <button class="pri" type="submit">Entrar na lista de espera (cadastrar minha empresa)</button>
   </form>
 

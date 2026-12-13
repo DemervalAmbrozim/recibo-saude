@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Diagnóstico fiscal da sua empresa · Lado a Lado Saúde</title>
 <meta name="robots" content="noindex">
-<link rel="icon" href="../icone.svg" type="image/svg+xml">
+<link rel="icon" href="../favicon.ico" sizes="48x48"><link rel="icon" href="../icone-saude-192.png" type="image/png" sizes="192x192">
 <meta name="theme-color" content="#02214F">
 <style>
 /* Área da cliente (17/11/2026): a empresa dela em linguagem simples. Lê o que o contador e a equipe registram; ela conclui só os passos que são dela. Rascunho: a frente Empresa só liga com empresa:true. */
@@ -42,12 +42,14 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
 .seguro a{display:inline-flex;align-items:center;min-height:44px}
 a.cta{min-height:44px}
 </style>
+<link rel="apple-touch-icon" href="../icone-saude-apple.png">
+<meta name="apple-mobile-web-app-title" content="Lado a Lado">
 </head>
 <body>
 <main>
   <div class="rasc" id="banco-st">Modo exemplo: calcula na sua tela. Entre na sua conta para guardar o diagnóstico.</div>
-  <div class="topo"><picture><img class="logo-marca" src="../logo-saude-claro.png" alt="Lado a Lado Saúde" width="206" height="56"></picture><a class="cta sec" href="index.html" style="background:transparent;color:var(--accent);border:1px solid var(--accent)">Voltar</a></div>
-  <header><h1>Diagnóstico fiscal de quem já tem CNPJ</h1><p class="sub">Antes de assumir a contabilidade, a gente organiza a situação da empresa: o que está em dia, o que merece atenção e quanto custa regularizar.</p></header>
+  <div class="topo"><a class="logo-voltar" href="/" aria-label="Lado a Lado Saúde: página inicial"><picture><img class="logo-marca" src="../logo-saude-claro.png" alt="Lado a Lado Saúde" width="206" height="56"></picture></a><a class="cta sec" href="index.html" style="background:transparent;color:var(--accent);border:1px solid var(--accent)">Voltar</a></div>
+  <header><h1>Diagnóstico fiscal de quem já tem CNPJ</h1><p class="sub">Quando o contador parceiro com CRC estiver ativo (lista de espera), a gente organiza antes a situação da empresa: o que está em dia, o que merece atenção e quanto custa regularizar.</p></header>
   <section class="card"><h2>O que foi levantado no e-CAC</h2>
     <div class="grid2">
       <label>Competências de DAS em atraso<input id="d-das" type="number" min="0" value="0" inputmode="numeric"></label>
@@ -68,7 +70,7 @@ a.cta{min-height:44px}
   </section>
   <section class="card" id="d-saida" aria-live="polite"><p class="sub">Preencha e toque em "Ver o diagnóstico".</p></section>
   <section class="card" id="d-guardar" hidden><button class="p" id="d-salvar">Guardar este diagnóstico na minha empresa</button> <span class="sub" id="d-salvo" aria-live="polite"></span></section>
-  <p class="sub">Estimativa e organização do que foi levantado. As decisões de enquadramento e de regularização são do contador responsável. <a href="../seguranca.html">Segurança e quem está por trás</a>.</p>
+  <p class="sub">Estimativa e organização do que foi levantado. As decisões de enquadramento e de regularização são do contador parceiro habilitado no CRC (lista de espera). <a href="../seguranca.html">Segurança e quem está por trás</a>.</p>
 </main>
 <script src="../config.js"></script>
 <script src="../shared/dinheiro.js"></script><script src="pj-dados.js"></script>

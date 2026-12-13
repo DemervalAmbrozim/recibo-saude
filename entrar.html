@@ -9,7 +9,7 @@
 <meta property="og:type" content="website"><meta property="og:site_name" content="Lado a Lado Saúde"><meta property="og:title" content="Criar conta · Lado a Lado Saúde"><meta property="og:description" content="Teste grátis por 7 dias, sem cartão. Recibo do Receita Saúde e Carnê-Leão pelo WhatsApp."><meta property="og:image" content="https://ladoaladosaude.com.br/social-venda.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:locale" content="pt_BR"><meta name="twitter:card" content="summary_large_image">
 <link rel="manifest" href="profissional.webmanifest">
 <link rel="apple-touch-icon" href="icone-saude-apple.png">
-<link rel="icon" href="icone.svg" type="image/svg+xml">
+<link rel="icon" href="favicon.ico" sizes="48x48"><link rel="icon" href="icone-saude-192.png" type="image/png" sizes="192x192">
 <meta name="theme-color" content="#0f6b55">
 <style>
 /* Entrada da profissional: e-mail, cadastro e boas-vindas pelo WhatsApp. Mesmo visual do app (lancar.html). */
@@ -88,11 +88,12 @@ a{color:var(--accent)}
 <style>@font-face{font-family:"Instrument Sans";src:url(fonts/InstrumentSans-latin-variable.woff2) format("woff2");font-weight:400 700;font-display:swap}</style>
 <style>/* Padrão da logomarca (18/11/2026): SEMPRE a versão colorida original; em fundo escuro ela vai sobre uma placa branca (nunca a versão toda branca) */
 @media (prefers-color-scheme: dark){img.logo-marca:not(.topo img){background:#fff;padding:6px 12px;border-radius:10px}}</style>
+<meta name="apple-mobile-web-app-title" content="Lado a Lado">
 </head>
 <body>
 <main>
   <header class="head">
-    <h1 class="marca"><picture><img class="logo-marca" src="logo-saude-claro.png" alt="" style="height:34px;width:auto;display:block"></picture><span class="vh">Lado a Lado Saúde</span></h1>
+    <h1 class="marca"><a class="logo-voltar" href="/" aria-label="Lado a Lado Saúde: página inicial"><picture><img class="logo-marca" src="logo-saude-claro.png" alt="" style="height:34px;width:auto;display:block"></picture></a><span class="vh">Lado a Lado Saúde</span></h1>
     <span class="sub">Recibo • Gestão • Tecnologia</span>
   </header>
   <div id="aviso" class="msg" role="status" aria-live="polite" hidden></div>
@@ -131,17 +132,17 @@ a{color:var(--accent)}
     <fieldset style="border:1px solid var(--line,#ccd);border-radius:10px;padding:10px 12px"><legend>Por onde você quer começar?</legend>
       <label style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="radio" name="c-ciclo" value="mensal" checked style="width:auto"> Plano mensal: teste grátis de 7 dias</label>
       <label style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="radio" name="c-ciclo" value="anual" style="width:auto"> Plano anual (paga 10, leva 12): teste grátis de 7 dias</label>
-      <div class="sub">Sem cartão. Você pode mudar de plano depois.</div>
+      <div class="sub">Sem cartão. Planos a partir de R$ 79/mês só depois do teste; <a href="venda.html#planos">ver planos</a>. Você pode mudar de plano depois.</div>
     </fieldset>
     <label>Pensa em abrir CNPJ em 2027? <select id="c-cnpj"><option value="">Prefiro não dizer</option><option value="nao">Não</option><option value="talvez">Talvez, quero entender</option><option value="sim">Sim, quero conversar</option></select></label>
     <details><summary>Como funciona (resumo dos termos)</summary>
       <p>Você lança seus atendimentos e despesas; a Lado a Lado Saúde emite os recibos no Receita Saúde em seu nome, com a sua autorização (procuração eletrônica no e-CAC), e calcula o Carnê-Leão.</p>
       <p>Teste grátis, sem cartão: 7 dias, em qualquer plano. Sem plano depois disso, a conta fica só para consulta: nada é apagado e você pode baixar tudo quando quiser.</p>
       <p>Seus dados e os dos seus pacientes ficam num banco com servidor em São Paulo, separados por profissional, e só são usados para o seu financeiro. Você pode pedir a cópia ou a exclusão a qualquer momento.</p>
-      <p>O que exige contador é feito por contador parceiro. Resumo dos Termos e da Política (versão de 13/12/2026). <a href="termos.html" target="_blank" rel="noopener">Termos de uso</a> · <a href="privacidade.html" target="_blank" rel="noopener">Política de privacidade</a>.</p>
+      <p>O que exige contador é feito por contador parceiro (em lista de espera). Resumo dos Termos e da Política (versão de 13/12/2026). <a href="termos.html" target="_blank" rel="noopener">Termos de uso</a> · <a href="privacidade.html" target="_blank" rel="noopener">Política de privacidade</a>.</p>
     </details>
     <label>Código de indicação (se uma colega indicou, ganha mais 30 dias) <input id="c-ind" autocomplete="off" style="text-transform:uppercase" placeholder="opcional"></label>
-    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="c-aceite" style="width:auto"> Li e aceito os termos de uso e de privacidade</label>
+    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="c-aceite" style="width:auto"> Li e aceito os <a href="termos.html" target="_blank" rel="noopener">Termos de uso</a> e a <a href="privacidade.html" target="_blank" rel="noopener">Política de privacidade</a></label>
     <label style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" id="c-novidades" style="width:auto"> Quero receber avisos de novidades pelo WhatsApp (pode desligar quando quiser)</label>
     <button class="pri" type="submit">Criar minha conta</button>
   </form>

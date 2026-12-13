@@ -12,7 +12,7 @@
   function pronto(){
     var img=[].filter.call(document.querySelectorAll('img.logo-marca'),function(i){return !i.closest('footer')})[0];
     if(img){var pic=img.closest('picture')||img;
-      if(!pic.closest('a')){var a=document.createElement('a');a.href=capa;a.className='logo-voltar';a.setAttribute('aria-label','Voltar à página inicial');pic.parentNode.insertBefore(a,pic);a.appendChild(pic)}}
+      if(!pic.closest('a')){var a=document.createElement('a');a.href=capa;a.className='logo-voltar';a.setAttribute('aria-label','Voltar à página inicial');pic.parentNode.insertBefore(a,pic);a.appendChild(pic)}else{var ex=pic.closest('a.logo-voltar');if(ex)ex.href=capa}   /* 13/12/2026: a âncora estática (href="/", para rastreadores e sem JS) ganha o destino da capa com ?o=/?ind= */}
     var veioDoSite=false;try{veioDoSite=!!document.referrer&&new URL(document.referrer).origin===location.origin&&new URL(document.referrer).pathname!==location.pathname}catch(e){}
     if(!veioDoSite)return;
     var v=document.createElement('a');v.className='voltar';v.href=capa;v.textContent='‹ Voltar';v.setAttribute('aria-label','Voltar para a tela anterior');

@@ -9,7 +9,7 @@
 <link rel="manifest" href="profissional.webmanifest">
 <link rel="apple-touch-icon" href="icone-saude-apple.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="icon" href="icone.svg" type="image/svg+xml">
+<link rel="icon" href="favicon.ico" sizes="48x48"><link rel="icon" href="icone-saude-192.png" type="image/png" sizes="192x192">
 <meta name="theme-color" content="#0f6b55">
 <style>
 /* Layout: app de uma coluna para celular, abas fixas embaixo, cartões só onde há ação */
@@ -119,6 +119,7 @@ details>summary{min-height:44px;display:flex;align-items:center;cursor:pointer}<
 .trilha button{min-height:44px;padding:8px 14px;white-space:nowrap}
 @media (max-width:420px){.trilha li.agora{grid-template-columns:30px 1fr}.trilha li.agora button{grid-column:1/-1;width:100%}}
 </style>
+<meta name="apple-mobile-web-app-title" content="Lado a Lado">
 </head>
 <body>
 <main>
@@ -213,7 +214,7 @@ details>summary{min-height:44px;display:flex;align-items:center;cursor:pointer}<
       <div class="grid3">
         <div class="kpi"><span class="sub">Recebido</span><b id="i-rec">–</b></div>
         <div class="kpi"><span class="sub">Despesas que abatem</span><b id="i-desp">–</b></div>
-        <div class="kpi"><span class="sub">Carnê-Leão</span><b id="i-imp">–</b></div>
+        <div class="kpi"><span class="sub">Carnê-Leão (estimado)</span><b id="i-imp">–</b></div>
       </div>
       <div class="meter" id="i-meter"><i style="width:0"></i></div>
       <div class="sub" id="i-faixa"></div>
@@ -280,7 +281,7 @@ details>summary{min-height:44px;display:flex;align-items:center;cursor:pointer}<
       <h2>Aguardando recibo</h2>
       <div class="list" id="pend"></div>
       <button class="pri" id="b-zap" type="button">Transmitir para a Lado a Lado Saúde emitir os recibos</button>
-      <div class="sub">Abre o WhatsApp com o resumo pronto. A Lado a Lado Saúde emite no Receita Saúde e devolve os PDFs para você encaminhar. O paciente também vê o recibo no app Receita Saúde (gov.br), com o CPF dele. Lançou errado? Toque em <b>Corrigir</b> ou Apagar <b>antes</b> de transmitir: depois de emitido, o cancelamento na Receita leva até 10 dias.</div>
+      <div class="sub">Abre o WhatsApp com o resumo pronto. A Lado a Lado Saúde emite no Receita Saúde e devolve os PDFs para você encaminhar. O paciente também vê o recibo no app Receita Saúde (gov.br), com o CPF dele. Lançou errado? Toque em <b>Corrigir</b> ou Apagar <b>antes</b> de transmitir: depois de emitido, o cancelamento na Receita só pode ser feito em até 10 dias após a emissão.</div>
     </div>
   </section>
 
@@ -403,7 +404,7 @@ details>summary{min-height:44px;display:flex;align-items:center;cursor:pointer}<
         <label>Data do pagamento <input id="d-data" type="date" required></label>
         <label>Valor da conta (R$) <input id="d-valor" data-din inputmode="decimal" autocomplete="off" placeholder="312,40" required></label>
       </div>
-      <label>Observação (opcional) <input id="d-obs" placeholder="ex.: conta de outubro"></label>
+      <label>Observação (opcional) <input id="d-obs" placeholder="ex.: conta de outubro (sem dado clínico)"></label>
       <div class="sub" id="d-prev"></div>
       <button class="pri" type="submit">Salvar despesa</button>
       <div class="sub">Guarde o comprovante por 5 anos, no seu nome e CPF.</div>
@@ -423,7 +424,7 @@ details>summary{min-height:44px;display:flex;align-items:center;cursor:pointer}<
       <div class="list" id="l-fixas"></div>
       <details id="drive-card"><summary>Guardo as contas no meu Google Drive</summary>
         <div style="display:grid;gap:8px;margin-top:8px">
-          <div class="sub">Crie uma pasta no <b>seu</b> Drive, salve nela as contas do mês (PDF ou foto) e compartilhe com a Lado a Lado Saúde ("qualquer pessoa com o link pode ver"). Cole o link aqui: todo mês a Lado a Lado Saúde confere e lança o que faltar. A pasta é sua: você tira o acesso quando quiser.</div>
+          <div class="sub">Crie uma pasta no <b>seu</b> Drive, salve nela as contas do mês (PDF ou foto) e compartilhe <b>de forma restrita</b>, nunca com link público: escreva <b>pasta</b> no WhatsApp da Lado a Lado Saúde e a equipe passa o e-mail Google certo para você compartilhar. Cole o link da pasta aqui depois: todo mês a Lado a Lado Saúde confere e lança o que faltar. A pasta é sua: você tira o acesso quando quiser.</div>
           <input id="drive-url" aria-label="Link da pasta do Google Drive com os comprovantes" placeholder="https://drive.google.com/drive/folders/..." autocomplete="off">
           <button type="button" class="small" id="b-drive">Salvar o link</button>
         </div></details>
@@ -493,7 +494,7 @@ details>summary{min-height:44px;display:flex;align-items:center;cursor:pointer}<
     <details class="card" id="aj-serv">
       <summary><b>Serviços à parte</b> (só se você quiser)</summary>
       <div style="display:grid;gap:12px;margin-top:12px">
-        <div class="sub">Não estão incluídos em nenhum plano. Nenhum promete resultado e, onde dependemos de informações suas, o andamento depende do seu retorno. Clientes dos planos Completo e Completo + Contador têm 20% de desconto em redes e consultoria de apoio.</div>
+        <div class="sub">Não estão incluídos em nenhum plano. Nenhum promete resultado e, onde dependemos de informações suas, o andamento depende do seu retorno. Clientes dos planos Completo e Completo + Contador (lista de espera) têm 20% de desconto em redes e consultoria de apoio.</div>
         <div id="serv-lista" style="display:grid;gap:10px"></div>
         <label style="display:flex;gap:8px;align-items:flex-start;font-weight:400"><input type="checkbox" id="serv-aceite" style="width:auto;margin-top:3px"> Entendi: o serviço não promete resultado, depende do meu retorno e é cobrado à parte do meu plano.</label>
         <div class="sub" id="serv-msg"></div>
@@ -626,7 +627,7 @@ details>summary{min-height:44px;display:flex;align-items:center;cursor:pointer}<
     <div class="card">
       <h2 id="aj-duvida">Ficou alguma dúvida?</h2>
       <button class="pri" id="b-duvida" type="button">Perguntar à Lado a Lado Saúde pelo WhatsApp</button>
-      <div class="sub" style="margin-top:14px">Precisa de um contador para algo além do que o app faz? Conte pelo WhatsApp: a gente avalia o seu caso e conversa com você, sem preço de tabela.</div>
+      <div class="sub" style="margin-top:14px">Precisa de um contador para algo além do que o app faz (contador parceiro: lista de espera)? Conte pelo WhatsApp: a gente avalia o seu caso e conversa com você, sem preço de tabela.</div>
       <button id="b-contador" type="button">Preciso de ajuda de contador</button>
       <button id="b-sair" type="button" hidden>Sair deste aparelho</button>
     </div>

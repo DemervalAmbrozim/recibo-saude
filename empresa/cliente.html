@@ -2,11 +2,11 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-0MpatYgDYHg5ZAaTyGF+hRrMU/fPcOFzfVwOIVZVUFc=' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://yfcogdqahsmaynyggqnk.supabase.co; connect-src 'self' https://yfcogdqahsmaynyggqnk.supabase.co wss://yfcogdqahsmaynyggqnk.supabase.co; font-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-rDzdDK+o4PSJ0ufxxY5MFrR+SO1N6LybzhzsCna+btQ=' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://yfcogdqahsmaynyggqnk.supabase.co; connect-src 'self' https://yfcogdqahsmaynyggqnk.supabase.co wss://yfcogdqahsmaynyggqnk.supabase.co; font-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Minha empresa · Lado a Lado Saúde</title>
 <meta name="robots" content="noindex">
-<link rel="icon" href="../icone.svg" type="image/svg+xml">
+<link rel="icon" href="../favicon.ico" sizes="48x48"><link rel="icon" href="../icone-saude-192.png" type="image/png" sizes="192x192">
 <meta name="theme-color" content="#02214F">
 <style>
 /* Área da cliente (17/11/2026): a empresa dela em linguagem simples. Lê o que o contador e a equipe registram; ela conclui só os passos que são dela. Rascunho: a frente Empresa só liga com empresa:true. */
@@ -38,11 +38,13 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
 <style>@font-face{font-family:"Instrument Sans";src:url(../fonts/InstrumentSans-latin-variable.woff2) format("woff2");font-weight:400 700;font-display:swap}</style>
 <style>/* Padrão da logomarca (18/11/2026): SEMPRE a versão colorida original; em fundo escuro ela vai sobre uma placa branca (nunca a versão toda branca) */
 @media (prefers-color-scheme: dark){img.logo-marca:not(.topo img){background:#fff;padding:6px 12px;border-radius:10px}}</style>
+<link rel="apple-touch-icon" href="../icone-saude-apple.png">
+<meta name="apple-mobile-web-app-title" content="Lado a Lado">
 </head>
 <body>
 <main>
   <div class="rasc">Os números mostrados são <b>estimativas</b> até o contador conferir e assinar.</div>
-  <div class="topo"><picture><img class="logo-marca" src="logo-saude-claro.png" alt="Lado a Lado Saúde"></picture><span><a class="cta" style="background:transparent;color:var(--accent);border:1px solid var(--accent)" href="entrar.html?nova=1">Cadastrar outra empresa</a></span><a class="cta sec" id="volta-aut" href="../lancar.html" hidden style="background:transparent;color:var(--accent);border:1px solid var(--accent)">Minha conta de autônoma</a><button type="button" id="b-sair" class="cta sec" style="background:transparent;color:var(--accent);border:1px solid var(--accent);min-height:44px;cursor:pointer">Sair</button></div>
+  <div class="topo"><a class="logo-voltar" href="/" aria-label="Lado a Lado Saúde: página inicial"><picture><img class="logo-marca" src="logo-saude-claro.png" alt="Lado a Lado Saúde"></picture></a><span><a class="cta" style="background:transparent;color:var(--accent);border:1px solid var(--accent)" href="entrar.html?nova=1">Cadastrar outra empresa</a></span><a class="cta sec" id="volta-aut" href="../lancar.html" hidden style="background:transparent;color:var(--accent);border:1px solid var(--accent)">Minha conta de autônoma</a><button type="button" id="b-sair" class="cta sec" style="background:transparent;color:var(--accent);border:1px solid var(--accent);min-height:44px;cursor:pointer">Sair</button></div>
   <h1>Minha empresa</h1>
   <div class="card" id="estado"><p id="st" role="status" aria-live="polite">Verificando a sua conta…</p><label id="sel-l" hidden style="margin-top:8px">Empresa<select id="sel"></select></label></div>
 
@@ -58,11 +60,11 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
     <div class="card" id="so-leitura" hidden><h2>Acesso de leitura</h2><p class="sub">Você está vendo esta empresa como sócio, só para consulta. Para pedir algo, fale com quem deu o acesso.</p></div>
     <div class="card" id="c-perg" hidden><h2>Perguntas do seu contador</h2><p class="sub">O contador pediu uma informação sobre um lançamento ou uma nota. Responda aqui; só você e o contador leem. Não mande senha.</p>
       <div id="q-lista" aria-live="polite"></div><div id="q-out" role="status" aria-live="polite" class="sub"></div></div>
-    <div class="card" id="c-msg"><h2>Conversa com o contador</h2><p class="sub">Escreva aqui para o contador da sua empresa. Ele responde por aqui. Só você e o contador leem. Não mande senha.</p>
+    <div class="card" id="c-msg"><h2>Conversa com o contador</h2><p class="sub">Escreva aqui para o contador da sua empresa. Ele responde por aqui. Só você e o contador leem. Não mande senha. <b>Não mande dado clínico ou prontuário.</b></p>
       <div id="m-lista" aria-live="polite" style="display:grid;gap:8px;max-height:340px;overflow:auto"></div>
       <label>Sua mensagem<textarea id="m-txt" rows="3" maxlength="2000"></textarea></label>
       <p style="margin-top:10px"><button class="p" id="m-env">Enviar</button></p><div id="m-out" role="status" aria-live="polite" class="sub"></div></div>
-    <div class="card" id="c-docs"><h2>Documentos com o contador</h2><p class="sub">Envie extrato, nota, contrato social ou outro arquivo (PDF, imagem, planilha; até 10 MB). O arquivo fica guardado em área privada: só você e o contador abrem.</p>
+    <div class="card" id="c-docs"><h2>Documentos com o contador</h2><p class="sub">Envie extrato, nota, contrato social ou outro arquivo (PDF, imagem, planilha; até 10 MB). O arquivo fica guardado em área privada: só você e o contador abrem. <b>Não mande dado clínico ou prontuário.</b></p>
       <div class="grid d2"><label>Tipo<select id="d-tipo"><option value="extrato">Extrato bancário</option><option value="nota">Nota fiscal</option><option value="contrato_social">Contrato social</option><option value="cartao_cnpj">Cartão do CNPJ</option><option value="alvara">Alvará</option><option value="outro">Outro</option></select></label>
         <label>Arquivo<input type="file" id="d-arq"></label></div>
       <p style="margin-top:10px"><button class="p" id="d-env">Enviar documento</button></p><div id="d-out" role="status" aria-live="polite" class="sub"></div><div id="d-lista"></div></div>
@@ -91,7 +93,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
  var SIT={abertura:'Abrindo o CNPJ',teste:'Em teste',ativa:'Ativa',pausa:'Em pausa',leitura:'Só consulta',cancelada:'Cancelada'};
  var QUEM={contador:'Contador',cliente:'Você',app:'Lado a Lado Saúde'};
  function msg(id,t,er){var e=$(id);e.textContent=t;e.style.color=er?'var(--bad)':''}
- function carrega(){return new Promise(function(res){if(window.__SB_MOCK||typeof supabase!=='undefined')return res();var s=document.createElement('script'),t=setTimeout(res,5000);s.integrity='sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT';s.crossOrigin='anonymous';s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js';s.integrity='sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT';s.crossOrigin='anonymous';s.onload=s.onerror=function(){clearTimeout(t);res()};document.head.appendChild(s)})}
+ function carrega(){return new Promise(function(res){if(window.__SB_MOCK||typeof supabase!=='undefined')return res();var s=document.createElement('script'),t=setTimeout(res,5000);s.integrity='sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT';s.crossOrigin='anonymous';s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js';s.onload=s.onerror=function(){clearTimeout(t);res()};document.head.appendChild(s)})}
  function cabecalho(e){var teste=(e.situacao==='teste'||e.situacao==='abertura')&&e.teste_ate?' · teste até '+D(e.teste_ate):'';
   $('resumo-emp').innerHTML='<h2>'+esc(e.razao_social||'Empresa em abertura')+'</h2><p class="sub">'+(e.cnpj?'CNPJ '+esc(e.cnpj)+' · ':'')+'<span class="tag '+(e.situacao==='ativa'?'':'at')+'">'+esc(SIT[e.situacao]||e.situacao)+'</span>'+esc(teste)+'</p>'}
  async function passos(){var L=[];try{L=await DB.passos(EMP)}catch(e){$('passos').innerHTML='<p class="sub">'+esc(traduzErroPj(e,'ler'))+'</p>';return}
