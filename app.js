@@ -509,6 +509,9 @@ function admTela(){
           :`<input data-fone-in="${p.id}" inputmode="tel" placeholder="WhatsApp com DDD" style="width:auto;max-width:170px;padding:6px 8px"><button class="small" data-fone="${p.id}" type="button">Salvar WhatsApp</button>`}
         ${p.drive_contas&&/^https:\/\/drive\.google\.com\//.test(p.drive_contas)?`<a class="btn" target="_blank" rel="noopener" href="${esc(p.drive_contas)}" title="Pasta do Drive dela com as contas fixas (item 31)">Contas no Drive</a>`:''}
         ${p.situacao==='pausada'?`<button class="small" data-retomar="${p.id}" type="button" title="Retoma a conta e fecha o pedido; a cobrança no Asaas é retomada por você">Retomar plano (assistido)</button>`:p.situacao==='ativa'&&p.plano?`<button class="small" data-pausar="${p.id}" type="button" title="Pausa a conta por 60 dias; pause também a cobrança no Asaas">Pausar plano (60 dias)</button>`:''}
+        ${p.asaas_assinatura?`<button class="small" data-cobcancela="${p.id}" type="button" title="Encerra a assinatura no Asaas e cancela as cobranças em aberto. Não muda a situação da conta.">Cancelar assinatura (Asaas)</button>`:''}
+        <button class="small" data-cobestorna="${p.id}" type="button" title="Estorna no Asaas a última cobrança PAGA (valor total). Estorno parcial: faça no Asaas.">Estornar última cobrança paga</button>
+        <input data-excl-motivo="${p.id}" placeholder="Motivo da exclusão (10 letras ou mais)" style="width:auto;max-width:230px;padding:6px 8px" aria-label="Motivo da exclusão da conta"><button class="small" data-excluir="${p.id}" type="button" title="Exclusão formal LGPD: encerra a conta e anonimiza contato e perfil. Os lançamentos ficam pela guarda fiscal.">Excluir conta (LGPD)</button>
         <button class="small" data-conselho="${p.id}" type="button">${p.conselho_ok?'Desfazer conferência':'Conselho conferido'}</button>
         <select data-sit="${p.id}" style="width:auto;padding:6px 8px" aria-label="Situação">${op(Object.fromEntries(Object.entries(SIT).filter(([k])=>k!=='pausada'||p.situacao==='pausada')),p.situacao||'ativa')}</select>
         <select data-plano="${p.id}" style="width:auto;padding:6px 8px" aria-label="Plano">${op(PLANO,p.plano||'')}</select>
@@ -526,7 +529,7 @@ $('adm-filtro').onchange=admTela;
 // Pedidos (supabase/016): quero conversar sobre CNPJ e aviso de procuração feita
 const PROC={pendente:'procuração pendente',enviada:'procuração a conferir',conferida:'procuração conferida'};
 const SERVNOME={ir:'Imposto de Renda',cnpj_avulso:'Abertura de CNPJ (avulsa)',cnpj_plano12:'Abertura de CNPJ com o plano Empresa de 12 meses',redes:'Presença nas redes',redes_base:'Presença nas redes: Base',redes_completa:'Presença nas redes: Completa',apoio:'Consultoria de apoio',apoio_diag:'Consultoria: Diagnóstico',apoio_plano:'Consultoria: Plano de ação',apoio_pacote:'Consultoria: Pacote Diagnóstico + Plano',apoio_acomp:'Consultoria: Acompanhamento mensal'};
-const PSIT={novo:'novo',conversando:'conversando',emitindo:'emitindo',feito:'feito (entregue)',nao_consegui:'não consegui (motivo)',desistiu:'desistiu'},PTIPO={servico:'SERVIÇO À PARTE',recibo:'PEDIDO DE RECIBO (prazo 24 h)',nota:'PEDIDO DE NOTA FISCAL (prazo 24 h)',cnpj:'Quero conversar: CNPJ',procuracao:'Fiz a procuração',suporte:'Suporte (responder em 1 dia útil)'};
+const PSIT={novo:'novo',conversando:'conversando',emitindo:'emitindo',feito:'feito (entregue)',nao_consegui:'não consegui (motivo)',desistiu:'desistiu'},PTIPO={servico:'SERVIÇO À PARTE',recibo:'PEDIDO DE RECIBO (prazo 1 dia útil)',nota:'PEDIDO DE NOTA FISCAL (prazo 1 dia útil)',cnpj:'Quero conversar: CNPJ',procuracao:'Fiz a procuração',suporte:'Suporte (responder em 1 dia útil)'};
 // Andamento da declaração do IR (SQL 066): a equipe escolhe o estado e guarda o número do recibo. Só a equipe escreve (RLS).
 async function irEqTela(){const c=$('ir-card');if(!c||!EQUIPE)return;const sel=$('ir-ano-eq');if(!sel.options.length){const a=new Date().getFullYear();sel.innerHTML=[a,a-1,a-2].map(x=>`<option${x===a-1?' selected':''}>${x}</option>`).join('')}
   const ano=+sel.value,r=await sb.from('ir_declaracao').select('*').eq('ano',ano);if(r.error){c.hidden=true;return}c.hidden=false;
@@ -628,6 +631,22 @@ document.addEventListener('click',async e=>{const t=e.target.dataset||{};
     const r=await sb.rpc(pausa?'equipe_pausar_plano':'equipe_retomar_plano',{p_prof:id});
     if(r.error){avisa('Não consegui: '+r.error.message,true);return}
     Object.assign(p,pausa?{situacao:'pausada'}:{situacao:'ativa',pausa_desde:null,pausa_ate:null});admTela();avisa(pausa?'Plano pausado. Lembre de pausar a cobrança no Asaas.':'Plano retomado. Confira se a cobrança no Asaas voltou.')}
+  // 14/12/2026 (Lote 16): cancelar assinatura, estornar e excluir conta, todos com confirmacao e so com a sessao da equipe (2o fator)
+  if(t.cobcancela||t.cobestorna){const id=t.cobcancela||t.cobestorna,p=PROFS.find(x=>x.id===id),cancela=!!t.cobcancela;let corpo;
+    if(cancela){if(!confirm(`Cancelar a ASSINATURA de ${p.nome} no Asaas? As cobranças em aberto serão canceladas. A situação da conta não muda.`))return;corpo={acao:'cancelar',prof:id}}
+    else{const q=await sb.from('cobrancas').select('asaas_id,valor,vencimento').eq('profissional_id',id).eq('status','paga').order('vencimento',{ascending:false}).limit(1);
+      const c=q.data&&q.data[0];if(q.error||!c||!c.asaas_id){avisa('Não achei cobrança paga para estornar.',true);return}
+      if(!confirm(`Estornar ${brl(+c.valor)} (vencimento ${dBR(c.vencimento)}) de ${p.nome} no Asaas? O valor total volta ao cartão ou à conta dela.`))return;corpo={acao:'estornar',asaas_id:c.asaas_id,valor:+c.valor,motivo:'Estorno pedido pela equipe no painel'}}
+    const ses=await sb.auth.getSession(),tk=ses&&ses.data&&ses.data.session&&ses.data.session.access_token;
+    try{const r=await fetch(CONFIG.url+'/functions/v1/cobranca',{method:'POST',headers:{'Content-Type':'application/json',apikey:CONFIG.chave,Authorization:'Bearer '+tk},body:JSON.stringify(corpo)});const j=await r.json().catch(()=>({}));
+      if(!r.ok){avisa('Não consegui: '+(j.erro||r.status),true);return}
+      if(cancela)p.asaas_assinatura=null;admTela();avisa(cancela?'Assinatura cancelada no Asaas.':'Estorno enviado ao Asaas.')}catch(err){avisa('Sem conexão com o Asaas agora. Tente de novo.',true)}}
+  if(t.excluir){const id=t.excluir,p=PROFS.find(x=>x.id===id),m=document.querySelector(`[data-excl-motivo="${id}"]`),motivo=m?m.value.trim():'';
+    if(motivo.length<10){avisa('Escreva o motivo da exclusão (10 letras ou mais).',true);return}
+    if(!confirm(`EXCLUIR a conta de ${p.nome}? Contato e perfil são anonimizados e os acessos caem. Os lançamentos ficam pela guarda fiscal. NÃO dá para desfazer. Antes, cancele a assinatura no Asaas.`))return;
+    const r=await sb.rpc('equipe_executar_exclusao_profissional',{p_prof:id,p_motivo:motivo});
+    if(r.error){avisa('Não consegui: '+r.error.message,true);return}
+    Object.assign(p,{situacao:'cancelada',email:null,telefone:null});admTela();avisa('Conta encerrada. Storage na fila: '+((r.data&&r.data.storage_enfileirado)||0)+'. Guarda fiscal até '+((r.data&&r.data.guarda_fiscal_ate)||'sem lançamentos')+'.')}
   if(t.fundadora){const p=PROFS.find(x=>x.id===t.fundadora);admMuda(p.id,{fundadora:!p.fundadora},p.fundadora?'Desconto de fundadora retirado.':'Fundadora: 30% de desconto na próxima assinatura.')}
   if(t.proc){const p=PROFS.find(x=>x.id===t.proc),conf=p.procuracao!=='conferida';
     admMuda(p.id,{procuracao:conf?'conferida':'pendente'},conf?'Procuração conferida: já dá para emitir por ela.':'Procuração voltou para pendente.');

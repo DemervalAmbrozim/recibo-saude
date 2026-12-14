@@ -82,7 +82,8 @@ details p{margin:8px 0 0;color:var(--muted)}
 .dia{font-family:var(--mono);font-weight:600;min-width:52px}
 /* Conta só leitura: vê tudo, não grava */
 body.leitura form{opacity:.5;pointer-events:none}
-body.leitura [data-rec],body.leitura [data-del],body.leitura [data-ddesp],body.leitura [data-dfixa],body.leitura [data-lfixa]{display:none}
+body.leitura [data-rec],body.leitura [data-del],body.leitura [data-ddesp],body.leitura [data-dfixa],body.leitura [data-lfixa],body.leitura [data-cor],body.leitura #b-zap{display:none}
+.so-leitura{display:none;margin:8px 0;padding:10px 12px;border-radius:10px;background:#fff4d6;color:#4a3500;font-weight:600}body.leitura .so-leitura{display:block}
 @media (max-width:400px){.grid3{grid-template-columns:1fr 1fr}.grid3>.kpi:last-child{grid-column:1/-1}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 .marca{display:flex;align-items:center;gap:8px}.marca i{width:24px;height:24px;border-radius:7px;background:var(--accent);flex:none}
@@ -281,7 +282,9 @@ details>summary{min-height:44px;display:flex;align-items:center;cursor:pointer}<
       <h2>Aguardando recibo</h2>
       <div class="list" id="pend"></div>
       <button class="pri" id="b-zap" type="button">Transmitir para a Lado a Lado Saúde emitir os recibos</button>
-      <div class="sub">Abre o WhatsApp com o resumo pronto. A Lado a Lado Saúde emite no Receita Saúde e devolve os PDFs para você encaminhar. O paciente também vê o recibo no app Receita Saúde (gov.br), com o CPF dele. Lançou errado? Toque em <b>Corrigir</b> ou Apagar <b>antes</b> de transmitir: depois de emitido, o cancelamento na Receita só pode ser feito em até 10 dias após a emissão.</div>
+      <p><a id="b-zap-wa" class="cta sec" hidden rel="noopener">Se o WhatsApp não abriu, toque aqui</a></p>
+      <p class="so-leitura" id="b-zap-leitura">Conta só para consulta: para pedir recibos, regularize o plano em <a href="#" data-ir-plano>Ajuda &gt; Seu plano</a>.</p>
+      <div class="sub">O pedido fica registrado aqui no app e o WhatsApp abre com a mensagem <b>status</b> pronta (toque em Enviar para ver o andamento). A Lado a Lado Saúde emite no Receita Saúde e devolve os PDFs para você encaminhar. O paciente também vê o recibo no app Receita Saúde (gov.br), com o CPF dele. Lançou errado? Toque em <b>Corrigir</b> ou Apagar <b>antes</b> de transmitir: depois de emitido, o cancelamento na Receita só pode ser feito em até 10 dias após a emissão.</div>
     </div>
   </section>
 
@@ -383,7 +386,7 @@ details>summary{min-height:44px;display:flex;align-items:center;cursor:pointer}<
     <div class="card" id="rec-st" hidden><b id="rec-t"></b><div class="sub" id="rec-d"></div></div>
     <div class="card" id="pos" hidden style="border:2px solid var(--ok,#2e7d32)">
       <h2>✅ Atendimento salvo. E agora?</h2>
-      <div class="sub">O recibo só sai quando você pede. Toque no botão abaixo: abre o WhatsApp com o resumo pronto para a Lado a Lado Saúde emitir no Receita Saúde.</div>
+      <div class="sub">O recibo só sai quando você pede. Toque no botão abaixo: o pedido é registrado no app e o WhatsApp abre com a mensagem <b>status</b> pronta, para você acompanhar a emissão no Receita Saúde.</div>
       <button class="pri" id="pos-pedir" type="button">Pedir o recibo agora</button>
       <div class="row"><button class="small" id="pos-ver" type="button">Ver, corrigir ou apagar</button> <button class="small" id="pos-fecha" type="button">Depois</button></div>
     </div>
@@ -530,7 +533,7 @@ details>summary{min-height:44px;display:flex;align-items:center;cursor:pointer}<
       </div>
     </details>
     <details class="card" id="aj-emp">
-      <summary><b>Tenho CNPJ</b> (modo Empresa)</summary>
+      <summary><b>Tenho CNPJ</b>: informar o meu CNPJ para o resumo do Início</summary>
       <div style="display:grid;gap:12px;margin-top:12px">
         <div class="sub">Com o CNPJ, o Início mostra o DAS estimado do mês, o pró-labore que mantém o Fator R e as planilhas da nota fiscal e da DMED. Os atendimentos a partir da abertura contam como da empresa.</div>
         <div class="row"><label>CNPJ <input id="emp-c" inputmode="numeric" placeholder="00.000.000/0001-00"></label>
@@ -581,8 +584,8 @@ details>summary{min-height:44px;display:flex;align-items:center;cursor:pointer}<
       <button type="button" class="small" id="b-pe-dar">Dar acesso</button>
     </div>
     <div class="card" id="aj-empresa" hidden>
-      <h2>Minha empresa (CNPJ)</h2>
-      <div class="sub">Relatório do mês e pedidos da sua empresa; abertura do CNPJ e contabilidade em lista de espera até o contador parceiro com CRC. Se ainda não tem empresa, você pode cadastrar por lá.</div>
+      <h2>Área da empresa (contabilidade PJ)</h2>
+      <div class="sub">Relatório do mês e pedidos da sua empresa; abertura do CNPJ e contabilidade em lista de espera até o contador parceiro com CRC. Se ainda não tem empresa, você pode cadastrar por lá. Não é o mesmo que "Tenho CNPJ" acima, que só informa o seu CNPJ para o resumo do Início.</div>
       <button type="button" class="small" id="b-empresa">Abrir a área da empresa</button>
     </div>
     <div class="card" id="aj-dados">
@@ -610,7 +613,7 @@ details>summary{min-height:44px;display:flex;align-items:center;cursor:pointer}<
         <div class="list" id="rm-cl-l"></div>
       </div>
       <div id="ir-prev" hidden style="display:grid;gap:10px;margin-top:6px">
-        <div class="sub">Confira cada número com o que está no seu gov.br (Receita Saúde e Carnê-Leão Web, menu Pagamentos). Digite o número de lá: eu mostro a diferença. Depois marque o que já está no gov.br e entra na declaração, e envie à Lado a Lado Saúde. A declaração só é fechada depois da sua validação.</div>
+        <div class="sub">Confira cada número com o que está no seu gov.br (Receita Saúde e Carnê-Leão Web, menu Pagamentos). Digite o número de lá: eu mostro a diferença. Depois marque o que já está no gov.br e entra na declaração, e guarde isto como relatório de apoio. Este relatório não é a declaração: o serviço de declaração do IR está em lista de espera até o contador parceiro com CRC estar ativo.</div>
         <div class="list" id="ir-prev-l"></div>
         <label style="display:flex;gap:8px;font-weight:400"><input type="checkbox" class="ir-ck" style="width:auto"> Baixei os recibos em que eu sou a paciente (consultas, dentista, terapia): despesa médica da declaração</label>
         <label style="display:flex;gap:8px;font-weight:400"><input type="checkbox" class="ir-ck" style="width:auto"> Baixei o informe de rendimentos do banco e da previdência privada, se tiver</label>
@@ -647,7 +650,7 @@ details>summary{min-height:44px;display:flex;align-items:center;cursor:pointer}<
 <script src="plano.js?v=1"></script>
 <script src="importar.js?v=53"></script>
 <script src="convenio.js?v=52"></script>
-<script src="csv-seguro.js"></script><script src="shared/dinheiro.js"></script><script src="colar-pedido.js?v=2"></script><script src="lancar.js?v=87"></script>
+<script src="csv-seguro.js"></script><script src="shared/dinheiro.js"></script><script src="colar-pedido.js?v=3"></script><script src="lancar.js?v=90"></script>
 <script src="instalar.js?v=63"></script>
 </body>
 </html>

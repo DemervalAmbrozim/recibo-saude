@@ -77,6 +77,8 @@ const sessaoExpirou=(e,st)=>{const t=[e&&e.message,e&&e.code,e&&e.details,typeof
 // 08/12: ignora as cópias da própria fila (fila:true) que filaAplica põe na tela; sem isso o lançamento 'tentado' casava com a sua própria cópia e era APAGADO da fila sem ser enviado.
 const naFila=(x,D)=>ehAtend(x)?D.atendimentos.some(a=>!a.fila&&a.paciente===x.nome&&a.data===x.args.p_data&&+a.valor===x.args.p_valor)
   :D.despesas.some(d=>!d.fila&&d.codigo===x.args.p_codigo&&d.data===x.args.p_data&&+d.valor===x.args.p_valor);
+// 14/12/2026 (Lote 17): o erro 4xx de um lancamento guardado aparece legivel (nunca a mensagem crua do banco)
+const motivoFila=e=>{const m=String(e&&e.message||'');return /conta so para consulta/i.test(m)?' (conta só para consulta)':/data invalida/i.test(m)?' (data inválida)':/valor invalido/i.test(m)?' (valor inválido)':/ja emitido/i.test(m)?' (já emitido)':''};
 async function envia(){if(envia.rodando||!navigator.onLine||!fila.get().length)return;envia.rodando=true;let ok=0,sessao=false,espera=false,transit=0;const ruim=[];
   try{for(const x of fila.get()){
       if(x.tentou&&!x.args.p_chave&&naFila(x,D)){fila.set(fila.get().filter(y=>y.id!==x.id));ok++;continue} // caiu a rede no meio do envio, mas chegou
@@ -86,10 +88,10 @@ async function envia(){if(envia.rodando||!navigator.onLine||!fila.get().length)r
       if(r.error&&semRede(r.error))break;
       if(r.error&&sessaoExpirou(r.error,r.status)){sessao=true;fila.set(fila.get().map(y=>y.id===x.id?{...y,tentou:false}:y));break} // rejeição explícita: não chegou, então 'tentou' volta a falso // 08/12 (agy): sessão vencida NÃO descarta o lançamento: continua guardado
       if(r.error&&transitorio(r.error,r.status)){transit++;fila.set(fila.get().map(y=>y.id===x.id?{...y,tentou:false,tent:(y.tent||0)+1,ate:Date.now()+esperaFila(y.tent||0)}:y));continue}   // fica na fila; tenta de novo depois da espera
-      fila.set(fila.get().filter(y=>y.id!==x.id));r.error?ruim.push(`${x.nome||nomeCod(x.args.p_codigo)} ${dBR(x.args.p_data)}`):ok++}}
+      fila.set(fila.get().filter(y=>y.id!==x.id));r.error?ruim.push(`${x.nome||nomeCod(x.args.p_codigo)} ${dBR(x.args.p_data)}${motivoFila(r.error)}`):ok++}}
   finally{envia.rodando=false}
   filaSessao=sessao;
-  if(transit||espera){const prox=Math.min(...fila.get().map(y=>y.ate||0).filter(a=>a>Date.now()),Date.now()+esperaFila(1));setTimeout(()=>{try{envia()}catch(e){console.warn('[rs] lancar.js:fila',e)}},Math.max(2000,prox-Date.now()))}
+  if(transit||espera){const prox=Math.min(...fila.get().map(y=>y.ate||0).filter(a=>a>Date.now()),Date.now()+esperaFila(1));setTimeout(()=>{envia().catch(e=>console.warn('[rs] lancar.js:fila',e))},Math.max(2000,prox-Date.now()))}
   if(ok||ruim.length||sessao||transit){const n=fila.get().length;await carrega();avisa((ok?`${ok} lançamento${ok>1?'s':''} feito${ok>1?'s':''} sem internet ${ok>1?'foram enviados':'foi enviado'}.`:'')
     +(ruim.length?` Não entrou: ${ruim.join(', ')}. Confira e lance de novo.`:'')
     +(transit?` ${transit} lançamento${transit>1?'s':''} continua${transit>1?'m':''} na fila: o servidor está instável e o app tenta de novo sozinho.`:'')
@@ -102,7 +104,8 @@ let filaSessao=false; // true quando a fila parou por sessão vencida: o banner 
 function redeTela(off,em){const n=fila.get().length,el=$('semrede');el.hidden=!off&&!n;
   el.textContent=off?`Sem internet. Dados de ${new Date(em).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}. Pode lançar: fica guardado no celular e vai sozinho quando a internet voltar.${n?` Aguardando envio: ${n}.`:''}`
     :filaSessao?`${n} lançamento${n>1?'s':''} guardado${n>1?'s':''} no celular: sua sessão venceu ou o link mudou. Abra o seu link de novo para enviar.`:`Enviando ${n} lançamento${n>1?'s':''} feito${n>1?'s':''} sem internet...`}
-addEventListener('online',()=>{if(D)carrega()});addEventListener('offline',()=>{if(D)redeTela(true,D.em||new Date())});
+addEventListener('online',()=>{filaSessao=false;if(D)carrega()});   // 14/12/2026 (Lote 17): voltou a rede = tenta de novo mesmo que a fila tenha parado por sessao vencida
+addEventListener('offline',()=>{if(D)redeTela(true,D.em||new Date())});
 
 async function carrega(){
   let r=await sb.rpc('link_dados',{tok:TOK}),off=false;
@@ -206,8 +209,8 @@ document.addEventListener('click',async e=>{const k=e.target.dataset&&e.target.d
   e.target.disabled=false});
 
 // ---------- Procuração, pacote Vire CNPJ e preferências (supabase/016; revisão de 28/10/2026) ----------
-let EX=null,CONTA=null;const guardaLocal={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
-async function extrasTela(plano){const r=await sb.rpc('meus_extras',{tok:TOK});if(r.error||!r.data)return;EX=r.data;if(EX.drive_contas)$('drive-url').value=EX.drive_contas;empTela();try{proximaAcao();trilhaTela()}catch(e){console.warn('[rs] lancar.js:165',e)}
+let EX=null,CONTA=null,PROC_CORR=false;const guardaLocal={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+async function extrasTela(plano){const r=await sb.rpc('meus_extras',{tok:TOK});if(r.error||!r.data)return;EX=r.data;if(EX.drive_contas)$('drive-url').value=EX.drive_contas;empTela();
   // Procuração: todo plano precisa (nós emitimos); conferida some
   // 13/12/2026 (Lote 12): a conferência da Assessoria (167) pode PEDIR CORREÇÃO ou marcar como VENCIDA: o Início mostra o motivo e a orientação (antes só a tela procuracao.html mostrava)
   let ps=null;try{const q=await sb.rpc('link_status_procuracao',{tok:TOK});if(!q.error)ps=q.data}catch(e){console.warn('[rs] lancar.js:proc',e)}
@@ -217,7 +220,8 @@ async function extrasTela(plano){const r=await sb.rpc('meus_extras',{tok:TOK});i
   $('proc-sit').textContent=corr?(ps.status==='vencida'?'A sua procuração venceu. Cadastre uma nova no e-CAC e toque em "Já fiz a procuração".':'Precisamos de um ajuste na sua procuração'+(ps.motivo?': '+ps.motivo+'.':'.')+(ps.orientacao?' '+ps.orientacao:'')+' Depois de corrigir, toque em "Já fiz a procuração".'):env?`Recebemos o seu aviso${EX.procuracao_em?' em '+new Date(EX.procuracao_em).toLocaleDateString('pt-BR'):''}. A Lado a Lado Saúde confere no e-CAC em até 1 dia útil.`
     :'Com ela a Lado a Lado Saúde emite os seus recibos no Receita Saúde. Leva 5 minutos.';
   $('i-proc').querySelector('h2').textContent=corr?(ps.status==='vencida'?'Sua procuração venceu':'Ajuste na sua procuração'):env?'Procuração em conferência':'Falta a sua procuração no e-CAC';
-  $('pf-novidades').checked=!!EX.aceita_novidades;$('pf-recpac').checked=!!EX.recibo_paciente;if(D)cnpjTela($('i-mes').value)}
+  $('pf-novidades').checked=!!EX.aceita_novidades;$('pf-recpac').checked=!!EX.recibo_paciente;if(D)cnpjTela($('i-mes').value);
+  PROC_CORR=corr;try{proximaAcao();trilhaTela()}catch(e){console.warn('[rs] lancar.js:165',e)}}   // 14/12/2026 (Lote 16): so DEPOIS de resolver link_status_procuracao (antes rodava com o Início ainda desatualizado)
 $('proc-passos').ontoggle=()=>$('proc-passos').dataset.visto=1;
 $('b-proc').onclick=async()=>{if(!confirm('Você cadastrou a procuração no e-CAC para o CPF do responsável pela Lado a Lado Saúde, com o serviço IRPF - Carnê Leão Web?'))return;
   const r=await sb.rpc('link_pedido',{tok:TOK,p_tipo:'procuracao',p_media:null,p_economia:null,p_origem:'app'});
@@ -245,7 +249,7 @@ $('b-meu-zap').onclick=async()=>{const r=await sb.rpc('meu_whatsapp',{p_fone:$('
   $('meu-zap').value='';avisa('Número salvo: o zap já reconhece. A Lado a Lado Saúde confere a troca por segurança.')};
 // Próxima ação (18/11/2026): um único recado no topo do Início, na ordem de importância
 function proximaAcao(){const t=$('px-t'),sub=$('px-s'),b=$('px-b');if(!t)return;
-  const pend=(typeof pagos==='function'?pagos().filter(x=>!x.emitido&&!x.em_pedido):[]),proc=$('i-proc')&&!$('i-proc').hidden&&EX&&EX.procuracao!=='enviada'&&EX.procuracao!=='conferida';
+  const pend=(typeof pagos==='function'?pagos().filter(x=>!x.emitido&&!x.em_pedido):[]),proc=$('i-proc')&&!$('i-proc').hidden&&EX&&(PROC_CORR||(EX.procuracao!=='enviada'&&EX.procuracao!=='conferida'));   // procuracao conferida mas com correcao pedida/vencida TAMBEM e a proxima acao
   const mes=new Date().toISOString().slice(0,7),dosMes=(typeof pagos==='function'?pagos():[]).filter(x=>String(x.data||'').startsWith(mes));
   const vai=(titulo,texto,rot,fn)=>{t.textContent=titulo;sub.textContent=texto;b.hidden=!rot;if(rot){b.textContent=rot;b.onclick=fn}};
   if(proc)return vai('Falta a sua procuração na Receita','É o que permite à Lado a Lado Saúde emitir os recibos em seu nome. Leva poucos minutos e você cancela quando quiser.','Ver o passo a passo',()=>{$('i-proc').scrollIntoView({behavior:'smooth',block:'start'});const d=$('proc-passos');if(d)d.open=true});
@@ -578,6 +582,8 @@ const zN=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f
 function corEditor(id){const a=D.atendimentos.find(x=>x.id===id),it=document.querySelector(`[data-cor="${id}"]`).closest('.item');if(it.nextElementSibling&&it.nextElementSibling.dataset.cored)return;
   it.insertAdjacentHTML('afterend',`<div class="item" data-cored="${id}" style="flex-wrap:wrap;gap:6px"><input type="date" data-cord="${id}" value="${a.data}" style="width:auto"><input inputmode="decimal" data-corv="${id}" value="${String(a.valor).replace('.',',')}" style="width:7em">
     <select data-corf="${id}" style="width:auto">${['Pix','Dinheiro','Cartão','Transferência'].map(f=>`<option${f===a.forma?' selected':''}>${f}</option>`).join('')}</select><button class="small pri" type="button" data-corsalva="${id}">Salvar</button></div>`)}
+function recEditor(id){const a=D.atendimentos.find(x=>x.id===id),it=document.querySelector(`[data-rec="${id}"]`).closest('.item');if(it.nextElementSibling&&it.nextElementSibling.dataset.reced)return;
+  it.insertAdjacentHTML('afterend',`<div class="item" data-reced="${id}" style="flex-wrap:wrap;gap:6px;align-items:center"><span class="sub">Quanto ${esc(a.paciente)} pagou (total ${brl(a.valor)})?</span><input inputmode="decimal" data-recv="${id}" value="${String(a.valor).replace('.',',')}" style="width:7em" aria-label="Valor recebido"><input type="date" data-recd="${id}" value="${hojeISO()}" min="${a.data}" max="${hojeISO()}" style="width:auto" aria-label="Data do recebimento"><button class="small pri" type="button" data-recsalva="${id}">Registrar</button><button class="small" type="button" data-reccancela="${id}">Cancelar</button></div>`)}
 $('i-mes').onchange=telaIni;
 
 // ---------- Lançar ----------
@@ -618,7 +624,7 @@ function textoDias(lista,base){
   const e=l=>l.length>1?l.slice(0,-1).join(', ')+' e '+l.at(-1):l[0],g=[];
   lista.forEach(d=>{const k=d.slice(0,7),u=g.at(-1);u&&u.k===k?u.dias.push(d.slice(8)):g.push({k,dias:[d.slice(8)]})});
   const partes=g.map((x,i)=>{const [a,m]=x.k.split('-'),nm=MESES_L[+m-1];return `${e(x.dias)} de ${nm[0].toUpperCase()+nm.slice(1)}${i===g.length-1||g[i+1].k.slice(0,4)!==a?` de ${a}`:''}`});
-  return `${base||'Servicos de Fisioterapia'} ${lista.length>1?'nos dias':'no dia'} ${e(partes)}.`}
+  return `${base||'Atendimento'} ${lista.length>1?'nos dias':'no dia'} ${e(partes)}.`}
 // 28/11: o campo de dia(s) já vem com o dia e o mês do pagamento (dia/mês; o app sempre usou a data do pagamento quando o campo ficava vazio). Se ela não mexeu, acompanha a data; se escreveu outros dias, não sobrescreve.
 let diasAuto='';
 function diasAutoValor(){const d=$('data').value,novo=d?`${+d.slice(8,10)}/${+d.slice(5,7)}`:'',at=$('dias-s').value.trim();if(!at||at===diasAuto){$('dias-s').value=novo;diasAuto=novo}}
@@ -626,7 +632,7 @@ function diasAutoTela(){diasAutoValor();if($('data').value&&!$('dia-add').value)
 function diasPrevTela(){diasChips();const r=diasSessoes($('dias-s').value,$('data').value),b=$('dias-prev');
   if(!$('data').value){b.hidden=true;return}b.hidden=false;
   if(!r.ok){b.innerHTML='<b>Confira os dias:</b> '+esc(r.msg);return}
-  const pn=+so($('pac-n').value),v=num($('valor').value),base=(D.prof&&D.prof.descricao)||'Servicos de Fisioterapia';
+  const pn=+so($('pac-n').value),v=num($('valor').value),base=(D.prof&&D.prof.descricao)||'';
   let t=textoDias(r.lista.length?r.lista:[$('data').value],base);if(pn>=2&&v>0)t+=` Pacote de ${pn} sessoes, ${brl(v/pn).replace(/\u00a0/g,' ')} cada.`;
   const dp=$('data').value,hoje=dp===hojeISO(),antes=r.lista.length&&r.lista.some(x=>x<dp.slice(0,7)+'-01');
   b.innerHTML='<b>Assim vai sair no recibo. Confira antes de salvar:</b><div style="margin-top:6px">'+esc(t)+'</div><div style="margin-top:8px"><b>Data do pagamento: '+dBR(dp)+'</b>'+(hoje?' (hoje)':'')+'</div>'+(hoje&&antes?'<div style="margin-top:6px;color:#b3261e"><b>Atenção:</b> as sessões foram em mês anterior e a data do pagamento está como hoje. Se o paciente pagou antes, troque a data acima para o dia do pagamento.</div>':'')}
@@ -686,7 +692,7 @@ $('f-at').onsubmit=async e=>{e.preventDefault();
     :await grava(ds.lista.length?'link_atendimento_dias':'link_atendimento',{tok:TOK,p_paciente:pac,p_data:$('data').value,p_valor:v,p_forma:$('forma').value,p_local:$('a-local').value||null,p_pago:$('pago').checked,...(ds.lista.length?{p_dias:ds.lista}:{})},{nome:(D.pacientes.find(x=>x.id===pac)||{}).nome});
   if(pn&&!r.error&&ds.lista.length&&r.data&&r.data.atendimento){const q=await sb.rpc('link_dias_atendimento',{tok:TOK,p_atendimento:r.data.atendimento,p_dias:ds.lista});if(q.error)avisa('Pacote salvo, mas não consegui gravar os dias. Avise a Lado a Lado Saúde.',true)}
   if(r.error){avisa(pn&&semRede(r.error)?'Pacote precisa de internet. Sem internet, lance a sessão como atendimento comum.':/Sem espaço no aparelho/.test(r.error.message||'')?r.error.message:'Não consegui salvar. Confira a data e tente de novo.',true);return}
-  if(r.fila){$('valor').value='';$('pago').checked=true;pagoTela();await carrega();$('pac').value=pac;contatoTela();avisa('Sem internet: guardado no celular. Vai sozinho quando a internet voltar.');return}
+  if(r.fila){$('valor').value='';$('dias-s').value='';diasAuto='';diasAutoTela();$('pago').checked=true;pagoTela();await carrega();$('pac').value=pac;contatoTela();avisa('Sem internet: guardado no celular. Vai sozinho quando a internet voltar.');return}
   if(pn){$('pac-n').value='';$('valor').value='';await carrega();posSalvo();avisa(`Pacote de ${pn} sessões salvo. Um recibo só, na data do pagamento.`);return}
   posSalvo();const pg=$('pago').checked;$('dias-s').value='';diasAuto='';diasAutoTela();$('valor').value='';$('pago').checked=true;pagoTela();await carrega();$('pac').value=pac;contatoTela();const cv=pg&&carneVencido(dt0);avisa(pg?(cv?`Atendimento salvo. Atenção: o Carnê-Leão deste mês venceu em ${cv.toLocaleDateString('pt-BR')}; se houver imposto, vai com multa e juros. Veja com o contador.`:'Atendimento salvo.'):'Salvo em "A receber". Marque quando o paciente pagar.');
 };
@@ -790,10 +796,13 @@ $('b-contador').onclick=()=>location.href=`https://wa.me/${ZAP}?text=${encodeURI
 // ---------- Ações nas listas ----------
 document.addEventListener('click',async e=>{const t=e.target.dataset||{};
   if(Object.values(t).some(v=>/^fila-/.test(v))&&!t.del&&!t.ddesp){avisa('Este lançamento ainda está no celular. Espere a internet voltar.',true);return}
-  if(t.rec){const a=D.atendimentos.find(x=>x.id===t.rec);
-    const v=num(prompt(`Quanto ${a.paciente} pagou hoje? (total ${brl(a.valor)}; se foi uma parcela, escreva só o valor dela)`,String(a.valor).replace('.',','))||'');
-    if(!(v>0)||v>+a.valor){if(v)avisa('Valor inválido.',true);return}
-    const r=await sb.rpc('link_receber',{tok:TOK,p_atendimento:t.rec,p_valor:v,p_data:hojeISO()});if(r.error){avisa('Não consegui registrar o pagamento.',true);return}
+  // 14/12/2026 (Lote 17): sem window.prompt (o iPhone bloqueia e a data era sempre "hoje"): formulario na propria lista, com valor e DATA REAL do recebimento
+  if(t.rec){recEditor(t.rec);return}
+  if(t.reccancela){const ed=document.querySelector(`[data-reced="${t.reccancela}"]`);if(ed)ed.remove();return}
+  if(t.recsalva){const id=t.recsalva,a=D.atendimentos.find(x=>x.id===id),v=num(document.querySelector(`[data-recv="${id}"]`).value),d=document.querySelector(`[data-recd="${id}"]`).value;
+    if(!(v>0)||v>+a.valor){avisa(`Valor inválido: informe até o total de ${brl(a.valor)}.`,true);return}
+    if(!d||d>hojeISO()||d<a.data){avisa('Escolha a data em que recebeu: não pode ser no futuro nem antes do atendimento.',true);return}
+    const b=e.target;b.disabled=true;const r=await sb.rpc('link_receber',{tok:TOK,p_atendimento:id,p_valor:v,p_data:d});b.disabled=false;if(r.error){avisa(/conta so para consulta|somente leitura/i.test(String(r.error.message))?'Conta só para consulta: regularize o plano em Ajuda > Seu plano.':'Não consegui registrar o pagamento.',true);return}
     await carrega();avisa(v<+a.valor?`Parcela de ${brl(v)} registrada. Faltam ${brl(a.valor-v)}.`:'Pagamento registrado. Já está em Aguardando recibo.');return}
   if(t.exdesp){mostra('t-desp');$('d-valor').value=String(t.exdesp).replace('.',',');$('d-data').value=t.exdd;$('d-obs').value=t.exdo;prevDesp();$('d-cod').focus();
     avisa('Escolha o tipo de despesa e o local, confira e toque em Salvar.');return}
@@ -821,7 +830,10 @@ document.addEventListener('click',async e=>{const t=e.target.dataset||{};
 // 08/12 (auditoria do agy): o botão registra o PEDIDO no banco ANTES de abrir o WhatsApp e espera a resposta (abrir primeiro derrubava a requisição no iPhone e o pedido ficava só no texto).
 // 09/12 (agy, #b-zap): se o banco recusa por REGRA (procuração, pagamento antigo, duplicidade, já emitido/pedido), mostra o motivo exato e NÃO abre o WhatsApp;
 // no sucesso, atualiza a tela e manda ao bot uma mensagem curta que ele entende ("status"), não a lista inteira (o bot a leria como cadastro de paciente).
+// 14/12/2026 (Lote 16): link "Ajuda > Seu plano" dos avisos de conta so para consulta
+document.addEventListener('click',e=>{const l=e.target.closest&&e.target.closest('[data-ir-plano]');if(!l)return;e.preventDefault();const b=document.querySelector('nav button[data-t=t-aj]');if(b)b.click();setTimeout(()=>{const x=$('aj-plano');if(x)x.scrollIntoView({behavior:'smooth'})},200)});
 function erroRegraPedido(m){m=String(m||'');
+  if(/conta so para consulta/i.test(m))return 'O pedido não foi aberto: a sua conta está só para consulta. Regularize o plano em Ajuda > Seu plano para voltar a pedir recibos.';
   if(/procuracao nao homologada/i.test(m))return 'O pedido não foi aberto: a procuração desta conta ainda não foi confirmada pela Lado a Lado Saúde. Fale com a equipe pelo WhatsApp para concluir.';
   if(/retroativo/i.test(m))return 'O pedido não foi aberto: há pagamento antigo. Confirme abaixo, em "Antes de pedir o recibo", se ele já teve recibo emitido.';
   if(/possivel duplicidade/i.test(m))return 'O pedido não foi aberto: parece que um desses pagamentos já teve recibo emitido fora do sistema. Confirme abaixo, em "Antes de pedir o recibo".';
@@ -830,14 +842,15 @@ function erroRegraPedido(m){m=String(m||'');
 let pedindoRecibo=false;
 $('b-zap').onclick=async()=>{
   if(pedindoRecibo)return;pedindoRecibo=true;
-  let espera=0,ref='',txt='status';
+  let ref='',txt='status';
   try{const r=await sb.rpc('link_pedir_recibo',{tok:TOK,p_obs:'Pedido pelo app: pedir o recibo agora',p_origem:'app'});
-    if(!r.error){ref=r.data&&r.data.referencia||'';avisa('Pedido registrado'+(ref?' (ref. '+ref+')':'')+'. Você recebe o recibo, ou o motivo de não termos conseguido, em até 1 dia útil. Abrindo o WhatsApp.');espera=900;try{carrega()}catch(e){console.warn("[rs] carrega apos pedido",e)}}
+    if(!r.error){ref=r.data&&r.data.referencia||'';avisa('Pedido registrado'+(ref?' (ref. '+ref+')':'')+'. Você recebe o recibo, ou o motivo de não termos conseguido, em até 1 dia útil. Abrindo o WhatsApp.');try{carrega()}catch(e){console.warn("[rs] carrega apos pedido",e)}}
     else{const regra=erroRegraPedido(r.error.message);
       if(regra){console.warn('[rs] pedir recibo recusado',r.error);avisa(regra,true,15000);pedindoRecibo=false;retroDepoisDoErro(r.error.message);return}
-      console.warn('[rs] pedir recibo',r.error);avisa('Não consegui registrar o pedido no app agora. Vou abrir o WhatsApp: mande a mensagem lá para garantir.',true);espera=1500;txt='pedir recibo'}
-  }catch(e){console.warn('[rs] pedir recibo',e);avisa('Sem conexão para registrar o pedido no app. Vou abrir o WhatsApp: mande a mensagem lá para garantir.',true);espera=1500;txt='pedir recibo'}
-  setTimeout(()=>{location.href=`https://wa.me/${ZAP}?text=${encodeURIComponent(txt)}`},espera);
+      console.warn('[rs] pedir recibo',r.error);avisa('Não consegui registrar o pedido no app agora. Vou abrir o WhatsApp: mande a mensagem lá para garantir.',true);txt='pedir recibo'}
+  }catch(e){console.warn('[rs] pedir recibo',e);avisa('Sem conexão para registrar o pedido no app. Vou abrir o WhatsApp: mande a mensagem lá para garantir.',true);txt='pedir recibo'}
+  // 14/12/2026 (Lote 17): navegacao IMEDIATA depois do await (sem setTimeout: no iPhone a espera fazia o Safari tratar como abertura sem toque). O link visivel abaixo e a reserva se o Safari barrar.
+  {const url=`https://wa.me/${ZAP}?text=${encodeURIComponent(txt)}`,a=$('b-zap-wa');if(a){a.href=url;a.hidden=false}location.href=url}
   setTimeout(()=>{pedindoRecibo=false},6000); // só libera o botão depois de a página já ter saído para o WhatsApp (e se a pessoa voltar com o botão do navegador)
 };
 
@@ -925,7 +938,7 @@ $('imp-txt').oninput=e=>impPrevia(e.target.value);
 let AGE=[];const AG_CHAVE='rs-agenda-ics';
 $('ag-url').value=sessionStorage.getItem(AG_CHAVE)||'';   // 13/12/2026 (Lote 10B): o endereço do calendário (URL privada) fica só na sessão do navegador, não persiste no aparelho; o logout limpa tudo
 function agPrevia(txt,csv){const ate=hojeISO(),d=new Date();d.setDate(d.getDate()-(csv?62:14));
-  AGE=(csv?impAgendaCsv:impIcs)(txt,D.pacientes,D.atendimentos,dISO(d),ate);
+  AGE=(csv?impAgendaCsv:impIcs)(txt,D.pacientes,D.atendimentos,dISO(d),ate);AGE.forEach(x=>{x.chave=novaChave()});
   $('ag-prev').innerHTML=AGE.length?AGE.map((x,i)=>`<label class="item" style="grid-template-columns:auto 1fr auto;align-items:center"><input type="checkbox" data-ag="${i}" ${x.valor?'checked':''} style="width:auto">
     <span>${dBR(x.data)} · ${esc(x.nome)}</span><input data-agv="${i}" inputmode="decimal" value="${x.valor?String(x.valor).replace('.',','):''}" placeholder="valor" style="width:90px"></label>`).join('')
     :`<div class="sub">Nenhuma consulta nova com o nome de uma paciente cadastrada nos últimos ${csv?'2 meses':'14 dias'}.</div>`;
@@ -1029,10 +1042,13 @@ $('cv-imp').onclick=async e=>{const id=e.target.id;
 $('b-ag-salvar').onclick=async()=>{const b=$('b-ag-salvar');b.disabled=true;let feitos=0,erro=0;
   for(const ck of document.querySelectorAll('[data-ag]:checked')){const i=+ck.dataset.ag,x=AGE[i],v=+String(document.querySelector(`[data-agv="${i}"]`).value).replace(/\./g,'').replace(',','.');
     if(!(v>0)){erro++;continue}
-    const r=await sb.rpc('link_atendimento',{tok:TOK,p_paciente:x.paciente_id,p_data:x.data,p_valor:v,p_forma:x.forma||'pix',p_local:null,p_pago:true});r.error?erro++:feitos++}
-  b.disabled=false;$('ag-arq').value='';$('ag-prev').innerHTML='';b.hidden=true;AGE=[];
-  avisa(`${feitos} atendimento${feitos===1?'':'s'} salvo${feitos===1?'':'s'}`+(erro?`; ${erro} sem valor ou com erro, confira.`:'.'),!!erro);await carrega()};
-if(window.ColarPedido)ColarPedido.ligar({$,esc,avisa,D:()=>D,sb,getTok:()=>TOK||'',recarrega:()=>carrega()}); // Lote 3: Colar pedido do WhatsApp (app/colar-pedido.js)
+    // 14/12/2026 (Lote 16): chave de idempotencia por linha (reenviar nao duplica) e a linha que deu erro FICA na tela para tentar de novo
+    let r;try{r=await sb.rpc('link_atendimento',{tok:TOK,p_paciente:x.paciente_id,p_data:x.data,p_valor:v,p_forma:x.forma||'pix',p_local:null,p_pago:true,p_chave:x.chave||novaChave()})}catch(e){r={error:e}}
+    if(r.error){erro++;console.warn('[rs] agenda',r.error)}else{feitos++;x.feito=true;ck.checked=false;ck.disabled=true;const li=ck.closest('label');if(li)li.hidden=true}}
+  b.disabled=false;
+  if(!erro){$('ag-arq').value='';$('ag-prev').innerHTML='';b.hidden=true;AGE=[]}
+  avisa(`${feitos} atendimento${feitos===1?'':'s'} salvo${feitos===1?'':'s'}`+(erro?`; ${erro} sem valor ou com erro: ficaram na lista, confira e toque de novo (o que já entrou não duplica).`:'.'),!!erro);await carrega()};
+if(window.ColarPedido)ColarPedido.ligar({$,esc,avisa,D:()=>D,sb,grava,getTok:()=>TOK||'',recarrega:()=>carrega()}); // Lote 3: Colar pedido do WhatsApp (app/colar-pedido.js)
 $('imp-arq').onchange=async e=>{const f=e.target.files[0];if(!f)return;const t=await f.text();$('imp-txt').value=t;impPrevia(t)};
 $('b-imp').onclick=async()=>{if(!IMP||!IMP.ok.length)return;const b=$('b-imp');b.disabled=true;let feitos=0,erro=0;
   for(const p of IMP.ok){b.textContent=`Importando ${feitos+erro+1} de ${IMP.ok.length}...`;
@@ -1079,12 +1095,12 @@ $('b-emp-acesso').onclick=async()=>{const h=$('emp-hist').value.trim()?empHist($
 $('emp-mes').onchange=empTela;
 $('b-emp').onclick=async()=>{const r=await sb.rpc('link_empresa',{tok:TOK,p_cnpj:$('emp-c').value,p_desde:$('emp-d').value||null});
   if(r.error){avisa(/cnpj/.test(r.error.message)?'CNPJ inválido. Confira os números.':'Confira a data de abertura.',true);return}
-  EX.cnpj=r.data.cnpj;EX.cnpj_desde=r.data.cnpj_desde||null;empTela();avisa(EX.cnpj?'CNPJ salvo. O Início mostra o modo Empresa.':'CNPJ retirado.')};
+  EX.cnpj=r.data.cnpj;EX.cnpj_desde=r.data.cnpj_desde||null;empTela();avisa(EX.cnpj?'CNPJ salvo. O Início passa a mostrar o resumo com CNPJ.':'CNPJ retirado.')};
 function baixaCsv(nome,dados){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([dados],{type:'text/csv'}));a.download=nome;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
 // Pedido de nota fiscal (supabase/060, mesmo molde do recibo): prazo de 24 h; o andamento aparece aqui, com os números das notas quando confirmadas
 $('b-emp-pedir-nota').onclick=async()=>{const b=$('b-emp-pedir-nota');b.disabled=true;
   const r=await sb.rpc('link_pedir_nota',{tok:TOK,p_obs:'Pedido pelo app: pedir a nota fiscal do mês '+($('emp-mes').value||''),p_origem:'app'});b.disabled=false;
-  if(r.error){avisa(/cnpj/.test(r.error.message)?'Informe o CNPJ da empresa antes de pedir a nota.':'Não consegui registrar o pedido. Tente de novo.',true);return}
+  if(r.error){const m=String(r.error.message||'');avisa(/cnpj/.test(m)?'Informe o CNPJ da empresa antes de pedir a nota.':/conta so para consulta|somente leitura/i.test(m)?'A sua conta está só para consulta. Regularize o plano em Ajuda > Seu plano para pedir a nota.':/procuracao/i.test(m)?'A procuração desta conta ainda não foi confirmada pela Lado a Lado Saúde. Fale com a equipe para concluir.':'Não consegui registrar o pedido. Tente de novo.',true);return}
   avisa('Pedido registrado. Você recebe a nota, ou o motivo de não termos conseguido, em até 1 dia útil.');nfStatus()};
 async function nfStatus(){const el=$('nf-st');if(!el)return;try{const r=await sb.rpc('link_status_nota',{tok:TOK}),x=r.error?null:r.data;if(!x){el.hidden=true;return}
   const f=d=>new Date(d).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
@@ -1127,7 +1143,7 @@ async function recStatus(){try{const r=await sb.rpc('link_status_recibo',{tok:TO
   $('rec-st').hidden=false}catch(e){console.warn('[rs] lancar.js:1004',e)}}
 
 // ===== 15/11 (supabase/041): serviços à parte e questionário do profissional =====
-const SERVICOS=[['ir','Imposto de Renda (lista de espera)','Em lista de espera até assinarmos o contador parceiro com CRC. R$ 197 por declaração, uma vez por ano. Fazemos a declaração completa; casos com várias fontes de renda ou CNPJ têm valor combinado após a análise.'],
+const SERVICOS=[['ir','Imposto de Renda (lista de espera)','Em lista de espera até assinarmos o contador parceiro com CRC. R$ 197 por declaração, uma vez por ano. A declaração completa é feita pelo contador parceiro com CRC; casos com várias fontes de renda ou CNPJ têm valor combinado após a análise.'],
   ['cnpj_avulso','Abertura de CNPJ (avulsa) (lista de espera)','Em lista de espera até assinarmos o contador parceiro com CRC. R$ 297, mais as taxas públicas. Enquadramento no Simples, Junta Comercial e Receita, prefeitura, conselho e orientação do certificado. Termina com o CNPJ aberto e os documentos entregues.'],
   ['cnpj_plano12','Abertura de CNPJ com o plano Empresa de 12 meses (lista de espera)','Em lista de espera até assinarmos o contador parceiro com CRC. Sem custo de serviço (só as taxas públicas) para quem contrata a rotina mensal da empresa por 12 meses.'],
   ['redes_base','Presença nas redes: Base','R$ 197 por mês. Instagram, 8 carrosséis por mês da sua especialidade, ajuste do perfil, calendário e revisão mensal. Sem fidelidade, sem promessa de seguidores, pacientes ou faturamento.'],

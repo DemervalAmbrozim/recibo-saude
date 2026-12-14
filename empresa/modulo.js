@@ -48,7 +48,7 @@ function aviso(t){$('nota').textContent=t||'';$('nota').hidden=!t}
 function desenha(){
   $('etapas').innerHTML=ETAPAS.map(e=>'<button type="button" role="tab" data-etapa="'+e.id+'" aria-selected="'+(e.id===atual.etapa)+'">'+e.nome+'</button>').join('');
   const its=ETAPAS.find(e=>e.id===atual.etapa).itens,b=i=>'<button type="button" data-item="'+i.id+'" aria-current="'+(i===atual?'true':'false')+'">'+i.nome+'</button>',nb=its.filter(i=>i.banco);
-  $('itens').innerHTML='<div class="chips">'+its.filter(i=>!i.banco).map(b).join('')+'</div>'+(nb.length?'<p class="sub grupo">No banco da empresa (pede entrada com o 2º fator'+(nb.length<its.length&&M===MODULOS.folha?'; ainda separado da folha acima':'')+'):</p><div class="chips">'+nb.map(b).join('')+'</div>':'')}
+  $('itens').innerHTML=(nb.length?'<p class="sub grupo"><b>Ensaio no seu navegador</b> (simulação: nada daqui vai para o banco oficial):</p>':'')+'<div class="chips">'+its.filter(i=>!i.banco).map(b).join('')+'</div>'+(nb.length?'<p class="sub grupo"><b>Banco oficial da empresa</b> (grava de verdade; pede entrada com o 2º fator'+(nb.length<its.length&&M===MODULOS.folha?'; ainda separado da folha acima':'')+'):</p><div class="chips">'+nb.map(b).join('')+'</div>':'')}
 
 // espera a tela de dentro montar o que precisa (algumas montam depois de consultar o banco)
 function espera(fn,ms,n){return new Promise(res=>{const fim=Date.now()+ms;(function olha(){if(n!==vez)return res(null);let r=null;try{r=fn()}catch(e){r=null}

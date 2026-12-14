@@ -130,7 +130,8 @@ function zReceber(D){const ab=D.atendimentos.filter(x=>x.pago===false);
   return ab.length?'*A receber*\n'+ab.map(x=>`• ${x.paciente}: ${zBrl(x.valor)} (${zDBR(x.data)})`).join('\n')+`\nTotal: ${zBrl(soma(ab))}\nQuando pagar: *nome recebi valor*`
     :'Ninguém devendo. 👏'}
 
-const zErro=e=>/somente leitura/.test(e)?'Sua conta está só para consulta e não aceita lançamentos. Fale com a Lado a Lado Saúde para continuar.'
+const zErro=e=>/conta so para consulta/i.test(e)?'Sua conta está só para consulta e não aceita lançamentos nem pedidos. Para voltar a lançar, regularize o plano no app, em Ajuda > Seu plano.'
+  :/somente leitura/.test(e)?'Sua conta está só para consulta e não aceita lançamentos. Fale com a Lado a Lado Saúde para continuar.'
   :/data invalida/.test(e)?'Essa data não dá: lance até um ano para trás e nunca no futuro.'
   // pedido de recibo com lista (supabase/113)
   :/ja esta no pedido (R-\d{4}-\d{6})/.test(e)?'Esse pagamento já está no pedido '+e.match(/R-\d{4}-\d{6}/)[0]+'. Mande *status* para acompanhar.'
@@ -437,7 +438,7 @@ async function zLinha(linha,D,api,est,hoje){const t=zNorm(linha);
   if(est.confirma){const r=await zConfirma(t,D,api,est,hoje);if(r!==undefined)return r}
   if(est.guia){const r=await gResponde(t,linha,D,api,est,hoje);if(r!==undefined)return r}
   if(est.fluxo){const r=await fResponde(t,linha,D,api,est,hoje);if(r!==undefined)return r}
-  if(G_SAIR.test(t))return 'Nada em andamento. Mande *ajuda* para ver as opções.';
+  if(G_SAIR.test(t))return 'Nada em andamento. Mande *ajuda* para ver as opções. Para não receber avisos comerciais, mande *parar mensagens*.';
   if(/^(lancar|lanca|lancamento|novo atendimento|atendimento)$/.test(t))return gInicio(D,est,hoje);
   if(/^(recebi|recebimento|recebeu|pagou|receber pagamento)$/.test(t))return fInicio('rec',D,api,est,hoje);
   if(/^(despesa|nova despesa|conta|lancar despesa)$/.test(t))return fInicio('desp',D,api,est,hoje);
