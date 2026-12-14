@@ -25,16 +25,13 @@ function desenha(s){
 async function carrega(){
   erro('');
   const r=await sb.rpc('link_status_procuracao',{tok:TOK});
-  if(r.error){erro(/link invalido/.test(r.error.message)?'Abra esta página pelo seu link da Lado a Lado Saúde ou entre na sua conta.':'Não consegui carregar agora. Tente de novo em instantes.');$('p-instr').hidden=true;$('p-acao').hidden=true;return}
+  if(r.error){   // 13/12/2026 (Lote 15, micro-adendo): sem sessão (link inválido) as INSTRUÇÕES do e-CAC continuam visíveis (não têm dado privado); só o botão de avisar exige a conta
+    if(/link invalido/.test(r.error.message)){$('p-status').innerHTML='<div class="aviso">Para avisar a Lado a Lado Saúde que você já fez a procuração, entre na sua conta. As instruções abaixo valem para todo mundo.<br><a class="cta" href="entrar.html">Entrar na minha conta para avisar que já fiz</a></div>';$('p-acao').hidden=true}
+    else{erro('Não consegui carregar agora. Tente de novo em instantes.');$('p-acao').hidden=true}
+    return}
   desenha(r.data);
 }
-/* 09/12: sem botão de copiar (o procurador é o CPF do responsável, que o bot manda; não fica no código público) */
-const bc=$('b-copiar');if(bc)bc.onclick=async()=>{
-  const cnpj=(S&&S.cnpj_formatado)||$('p-cnpj').textContent;let ok=false;
-  try{await navigator.clipboard.writeText(cnpj);ok=true}catch(e){
-    try{const t=document.createElement('textarea');t.value=cnpj;t.setAttribute('readonly','');t.style.position='fixed';t.style.opacity='0';document.body.appendChild(t);t.select();ok=document.execCommand('copy');t.remove()}catch(x){console.warn('[rs] copiar cnpj',x)}}
-  const c=$('p-copiado');c.textContent=ok?'CNPJ copiado. Cole no campo "outorgado" do e-CAC.':'Não consegui copiar sozinho: toque e segure no número para copiar.';c.hidden=false;
-};
+/* sem botão de copiar: o procurador é o CPF do responsável, que o bot manda (não fica no código público) */
 $('b-informar').onclick=async()=>{
   if(!confirm('Você cadastrou a procuração no e-CAC para o CPF do responsável pela Assessoria, com o serviço IRPF – Carnê Leão Web?'))return;
   const b=$('b-informar');b.disabled=true;

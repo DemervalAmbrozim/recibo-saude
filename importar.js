@@ -155,7 +155,7 @@ function impExtPeloMolde(tab,m){const out=[],n=i=>i===undefined?null:i;
     if(v===null||v===0)continue;out.push({data:dt,valor:v,desc:n(m.desc)!==null?String(c[m.desc]||'').trim():c.filter((x,i)=>i!==m.data&&/[a-zà-ú]{3}/i.test(x)).join(' ')})}
   return out}
 const impExtChave=cab=>'rs-extrato-molde:'+cab.map(impNorm).join('|');
-const IMP_CONTA=/aluguel|condominio|energia|\bedp\b|enel|cemig|light|cesan|sabesp|saneamento|agua|vivo|claro|\btim\b|\boi\b|internet|telefon|crefito|crp|cref|conselho|anuidade|iptu/;
+const IMP_CONTA=/aluguel|condominio|energia|\bedp\b|enel|cemig|light|cesan|sabesp|saneamento|agua|vivo|claro|\btim\b|\boi\b|internet|telefon|crefito|crp|cref|cro|crm|crefono|crn|coren|crf|conselho|anuidade|iptu/;
 function impConcilia(movs,ats,ds){const dif=(a,b)=>Math.abs((new Date(a+'T12:00')-new Date(b+'T12:00'))/864e5),usados=new Set(),r={confere:[],receber:[],semLanc:[],despOk:[],despFalta:[],semExtrato:[]};
   if(!movs.length)return r;const ini=movs.reduce((m,x)=>x.data<m?x.data:m,movs[0].data),fim=movs.reduce((m,x)=>x.data>m?x.data:m,movs[0].data);
   const pagos=ats.filter(a=>a.pago!==false&&a.data>=ini&&a.data<=fim&&!/dinheiro/i.test(a.forma||'')),abertos=ats.filter(a=>a.pago===false);

@@ -3,7 +3,7 @@
 // Roda em cada página que fala com o servidor (dentro de moldura o aviso cobre só a moldura). Não escreve texto jurídico novo: só aponta para os Termos e a Política que já existem. Não bloqueia por falha técnica: se o servidor não responder, a tela segue.
 (function(){
 'use strict';
-var VERSAO='empresa-r2-2026-12-09';
+var VERSAO='v1.8-2026-12-13';   // 13/12/2026 (Lote 15): a mesma versão do cadastro da empresa (entrar.js); equipe e contadores aceitam de novo o texto novo
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function carrega(src,ok,sri){return new Promise(function(res){if(ok())return res();var s=document.createElement('script');if(sri){s.integrity=sri;s.crossOrigin='anonymous'}s.src=src;s.onload=res;s.onerror=res;document.head.appendChild(s)})}
 async function cliente(){

@@ -2,7 +2,7 @@
 // Mesma conta da frente Autônoma (um login só). Não publicado: o SQL 048 só existe no PC até o "pode publicar".
 const sb = supabase.createClient(CONFIG.url, CONFIG.chave);
 const ZAP = '5527995253255';
-const TERMOS = 'empresa-r2-2026-12-09'; // versão do texto aceito, gravada no consentimento (texto de 09/12/2026; sem revisão de advogado, por decisão do Demerval em 09/12)
+const TERMOS = 'v1.8-2026-12-13'; // versão do texto aceito, gravada no consentimento (texto de 13/12/2026, Lote 15; sem revisão de advogado, por decisão do Demerval)
 const $=id=>document.getElementById(id);
 const so=s=>String(s||'').replace(/\D/g,'');
 const telLimpo=t=>so(t).replace(/^55(?=\d{10,11}$)/,'');
@@ -79,10 +79,10 @@ $('e-emp').onsubmit=async e=>{e.preventDefault();atualizaEmpresa();
     if(!$('x-aceite').checked){avisa(ERROS['precisa aceitar os termos'],true);return}
   const r=await sb.rpc('pj_cadastrar_empresa',{p_cnpj:ponte?'':cnpj,p_razao:ponte?'':$('x-razao').value.trim(),p_cnae:ponte?'':$('x-cnae').value.trim(),p_abertura:ponte?null:($('x-abre').value||null),p_regime:$('x-reg').value,
     p_municipio:$('x-mun').value,p_empregados:+$('x-emp').value,p_ciclo:$('x-ciclo').value,p_entrada:entrada(),p_contador_anterior:$('x-ant').checked,p_origem:ORIGEM,p_aceite:TERMOS});
-  if(r.error){avisa(traduz(r.error.message),true);return}
-  $('ok-titulo').textContent=ponte?'Pedido de abertura recebido.':'Empresa cadastrada.';
-  $('ok-texto').textContent=ponte?'A equipe fala com você no WhatsApp para a conversa de 20 minutos e para assinar o contrato. Nada é enviado à Receita antes do contrato. O primeiro passo é a viabilidade do nome, do endereço e da atividade.'
-    :'A equipe fala com você no WhatsApp para olhar a situação fiscal da empresa, assinar o contrato e pedir os acessos. Nada é enviado à Receita antes do contrato.';
+  if(r.error){const m=String(r.error.message||'');avisa(/fora do escopo/.test(m)&&+$('x-emp').value>3?'Com 4 funcionários ou mais, as condições e o valor da folha são combinados com a equipe antes. Fale com a gente pelo WhatsApp.':traduz(m),true);return}   // Lote 15: o bloqueio por nº de funcionários não diz mais "só Simples Nacional"
+  $('ok-titulo').textContent='Você entrou na lista de espera.';
+  // 13/12/2026 (Lote 15): captação PJ = LISTA DE ESPERA clara, sem cobrança agora e sem prometer etapas enquanto não houver contador parceiro com CRC
+  $('ok-texto').textContent='Sem cobrança agora. A gente avisa no WhatsApp quando o contador parceiro com CRC estiver ativo, e aí combinamos os próximos passos com você.';
   mostra('e-ok')};
 $('b-oi').onclick=()=>{location.href=`https://wa.me/${ZAP}?text=${encodeURIComponent('Olá! Acabei de cadastrar minha empresa na Lado a Lado Saúde.')}`};
 $('b-sair').onclick=async()=>{await sb.auth.signOut();location.reload()};

@@ -122,7 +122,7 @@ function zDarf(D,hoje){const h=new Date(hoje+'T12:00'),p=new Date(h.getFullYear(
   const r=apura(D.atendimentos.filter(x=>x.pago!==false),D.despesas,mes),venc=ultimoDiaUtil(h.getFullYear(),h.getMonth());
   const nome=`${ZAP_MESES[p.getMonth()]}/${p.getFullYear()}`;
   const pg=(D.darfs||[]).find(x=>x.mes===mes);if(pg)return `Carnê-Leão de ${nome}: ${zBrl(+pg.valor)}, pago em ${new Date(pg.pago_em+'T12:00').toLocaleDateString('pt-BR')} ✅`;
-  return r.darf.pagar?`Carnê-Leão de ${nome}: *${zBrl(r.darf.pagar)}*, vence em ${venc.toLocaleDateString('pt-BR')}. A Lado a Lado Saúde gera o DARF e manda aqui.`
+  return r.darf.pagar?`Carnê-Leão de ${nome} (estimado): *${zBrl(r.darf.pagar)}*, vence em ${venc.toLocaleDateString('pt-BR')}. A Lado a Lado Saúde gera o DARF e manda aqui.`
     :r.darf.adia?`Carnê-Leão de ${nome}: ${zBrl(r.darf.total)}. Abaixo de R$ 10 a Receita não gera DARF: soma ao mês seguinte.`
     :`Carnê-Leão de ${nome}: nada a pagar (recebido ${zBrl(r.rec)}).`}
 
@@ -149,7 +149,7 @@ const zErro=e=>/somente leitura/.test(e)?'Sua conta está só para consulta e n�
 
 // Procuração no e-CAC (revisão item 5): o mesmo passo a passo do app (lancar.html, proc-passos). Ressalva 4 (29/10): o manual Receita Saúde 2.1,
 // pergunta 10, pede o CPF do representante; procurador CNPJ exige e-CNPJ. O CPF não fica no código público: vem do segredo PROCURADOR_CPF (api.procurador).
-const PROCURACAO=`Procuração no e-CAC (5 minutos, no computador ou no celular):
+const PROCURACAO=`Procuração no e-CAC (5 minutos). Faça no computador (no celular o assinador da Receita costuma falhar). Passo a passo com telas: ${SITE}/procuracao.html
 1. Entre no e-CAC (cav.receita.fazenda.gov.br) com o seu gov.br (nível prata ou ouro).
 2. Menu *Senhas e Procurações* → *Cadastro, Consulta e Cancelamento - Procuração para e-CAC* → *Cadastrar Procuração*.
 3. Procurador: escolha *CPF* e digite {CPF} (responsável pela Assessoria Lado a Lado Ltda). É CPF, não CNPJ: assim o Receita Saúde abre o perfil Representante.
@@ -160,7 +160,7 @@ Pronto? Responda *fiz a procuração* que a Lado a Lado Saúde confere.`;
 // Perguntas livres (revisão item 15, 28/10): "posso deduzir o curso?". Regra do livro-caixa: RIR/2018 (Decreto 9.580/2018) art. 68,
 // conferido no Planalto em 28/10/2026: abate salário com carteira e encargos (I), emolumentos (II) e custeio necessário à atividade (III);
 // não abate depreciação de equipamento e arrendamento (§ ún. I) nem locomoção e transporte (§ ún. II). O que é parecer vai ao contador.
-const ART68='(Regulamento do IR, art. 68)',CONTADOR_Q=' Isso é parecer: mande *suporte* que a Lado a Lado Saúde leva ao contador.';
+const ART68='(Regulamento do IR, art. 68)',CONTADOR_Q=' Isso é parecer (contador parceiro em lista de espera; ou confirme com um contador de sua confiança): mande *suporte* que a Lado a Lado Saúde registra o seu pedido.';
 const PERGUNTAS=[
   [/carro|combustivel|gasolina|estacionamento|uber|onibus|transporte|locomocao|pedagio|moto\b/,`Não abate. Carro, combustível, estacionamento e transporte ficam de fora para quem é da saúde ${ART68}.`],
   [/congresso|seminario|simposio|jornada|encontro cientifico|workshop|livro/,`Abate, se for da sua área e necessário ao trabalho: inscrição, livros e material, hospedagem e transporte da viagem, sem reembolso (Receita, Perguntas e Respostas IRPF 2026, nº 444 e 438). Guarde a nota e o certificado de presença. Lance em despesas.`],
@@ -177,12 +177,12 @@ const PERGUNTAS=[
 const BIB=[
   [/baixar|exportar|backup|meus dados|levar (os |meus )?dados|portabilidade|se eu (sair|cancelar)/,'*Seus dados são seus.* No app: Ajuda > Seus dados > *Baixar todos os meus dados*. Vem um arquivo com as planilhas (pacientes, atendimentos, despesas, livro-caixa de cada mês) e os PDFs dos recibos. Se sair, você leva tudo, sem custo.'],
   [/relatorio|declaracao|imposto de renda|\birp?f?\b|informe|ajuste anual/,'*Relatório do ano para o IR:* no app, Ajuda > Seus dados > Relatório do ano para o IR. Escolha o ano e toque em *PDF* ou *Planilha*. A *Prévia para validar* compara cada número com o gov.br antes de você levar a quem faz a sua declaração.'],
-  [/vence|vencimento|prazo do (darf|carne)|ate quando|dia de pagar|quando (eu )?pago/,'O Carnê-Leão de cada mês vence no *último dia útil do mês seguinte* (ex.: o de outubro vence em 30/11). Mande *darf* para ver o valor e *paguei* depois de pagar.'],
+  [/vence|vencimento|prazo do (darf|carne)|ate quando|dia de pagar|quando (eu )?pago/,'O Carnê-Leão de cada mês vence no *último dia útil do mês seguinte*. Mande *darf* para ver o valor e *paguei* depois de pagar.'],
   [/multa|atrasad|em atraso|esqueci de pagar|esqueci de emitir/,'DARF pago depois do vencimento: multa de 0,33% por dia, até 20%, mais juros Selic (Lei 9.430/1996, art. 61); gere o DARF atualizado no Carnê-Leão Web. Recibo do Receita Saúde: pode ser emitido até o último dia de fevereiro do ano seguinte; quem não emite fica sujeito a multa. Mande *suporte* se precisar de ajuda com um caso.'],
   [/split|pagamento dividido|imposto (separado|retido) no (pix|cartao|pagamento)/,'*Split payment* (o banco separa a parte da CBS e do IBS na hora do pagamento; LC 214/2025, arts. 31 a 36): a Receita disse em set/2026 que a obrigatoriedade fica para *2028*; em 2027 a adesão pode ser voluntária, começando por Pix e boleto, e o cartão depois. Só alcança quem é contribuinte da CBS/IBS: a pessoa física que passa da linha de receita do ano (mande *reforma*). Em 2026 nada muda. A regulamentação ainda não saiu: o seu contador confirma quando sair.'],
   [/celular ou computador|computador ou celular|no computador|no notebook|tem app|baixar o app|instalar/,'Os dois. O dia a dia é aqui pelo zap. O app abre no navegador do celular ou do computador; no celular, você pode adicionar o app à tela inicial pelo botão no alto da tela. Painel e relatórios ficam melhores no computador.'],
-  [/recibo errado|emiti errado|errei o recibo|cancelar (o |um )?recibo|corrigir (o |um )?recibo/,'Recibo já emitido com erro: a Lado a Lado Saúde cancela e emite de novo pelo gov.br, sem custo. A Lado a Lado Saúde te avisa quando o recibo novo sair. Ainda não emitido? Mande *desfazer* (o último) ou corrija na tela Lançar.'],
-  [/esqueci (o |meu )?pin|nao (consigo )?entr|link (nao abre|parou|expirou)|perdi o celular|troquei de (celular|numero)/,`Sem acesso: se acha que outra pessoa usou, mande *bloquear*. Esqueceu o PIN, trocou de celular ou de número: entre em ${SITE}/entrar com o seu e-mail e toque em Ajuda > Segurança > *Gerar link e PIN novos*. Sem e-mail na conta? Mande *suporte acesso*.`]];
+  [/recibo errado|emiti errado|errei o recibo|cancelar (o |um )?recibo|corrigir (o |um )?recibo/,'Recibo já emitido com erro: a Lado a Lado Saúde cancela e emite de novo pelo gov.br, sem custo, dentro do prazo de até 10 dias após a emissão, conforme a regra da Receita. A Lado a Lado Saúde te avisa quando o recibo novo sair. Ainda não emitido? Mande *desfazer* (o último) ou corrija na tela Lançar.'],
+  [/esqueci (o |meu )?pin|nao (consigo )?entr|link (nao abre|parou|expirou)|perdi o celular|troquei de (celular|numero)/,`Sem acesso: se acha que outra pessoa usou, mande *bloquear*. Esqueceu o PIN, trocou de celular ou de número: entre em ${SITE}/entrar.html com o seu e-mail e toque em Ajuda > Segurança > *Gerar link e PIN novos*. Sem e-mail na conta? Mande *suporte acesso*.`]];
 // Acha a resposta: primeiro as aprovadas (mais específicas, mais palavras-chave batendo), depois as fixas e as do "posso deduzir"
 function zBib(t,D){let m=null,k=0;for(const b of (D&&D.biblioteca)||[]){const n=(b.chaves||[]).filter(c=>c&&t.includes(zNorm(c))).length;if(n>k){k=n;m=b}}
   if(m)return m.resposta+(m.fonte?`\n(${m.fonte})`:'');const r=BIB.find(([re])=>re.test(t));if(r)return r[1];
@@ -227,7 +227,7 @@ function zFixas12(D,hoje){const h=new Date(hoje+'T12:00'),ms=[];for(let k=12;k>=
     const falta=ms.filter(m=>m>=ini&&!(D.despesas||[]).some(d=>(d.fixa_id===f.id||d.codigo===f.codigo&&d.local_id===f.local_id)&&zComp(d)===m));
     return {f,falta,total:ms.filter(m=>m>=ini).length}}).filter(x=>x.falta.length)}
 function zFixasTexto(D,hoje){const r=zFixas12(D,hoje);
-  if(!(D.fixas||[]).length)return 'Você ainda não cadastrou contas fixas (aluguel, luz, internet...). Cadastre no app, em Despesas fixas, e eu confiro todo mês se alguma ficou sem lançamento.';
+  if(!(D.fixas||[]).length)return 'Você ainda não cadastrou contas fixas (aluguel, luz, internet...). Cadastre no app, em Despesas > Contas fixas, e eu confiro todo mês se alguma ficou sem lançamento.';
   if(!r.length)return 'Conferi os últimos 12 meses: todas as suas contas fixas têm lançamento em todos os meses. 👏';
   return '*Contas fixas sem lançamento nos últimos 12 meses:*\n'+r.map(x=>`• ${nomeCod(x.f.codigo)}: ${x.falta.map(m=>ZAP_MESES[+m.slice(5)-1]+'/'+m.slice(2,4)).join(', ')}`).join('\n')+'\nPagou? Mande a foto da conta ou o valor que eu lanço. Se a conta não existiu naquele mês, mande *suporte* que a Lado a Lado Saúde ajusta.'}
 function zTrimestre(D,hoje){const h=new Date(hoje+'T12:00'),q=Math.floor(h.getMonth()/3),a=q?h.getFullYear():h.getFullYear()-1,qi=q?(q-1)*3:9;
@@ -257,7 +257,7 @@ const G_FORMAS=[['Pix',true],['Dinheiro',true],['Cartão',true],['Transferência
 const G_SAIR=/^(sair|cancela|cancelar|parar|desisto)$/,G_FORA=/^(oi|ola|ajuda|menu|resumo|plano|darf|a receber|desfazer)$/;
 // Reunião o contador consultor 31/10 (item 16): o lançamento é preso ao CPF; na lista vai nome + CPF mascarado (LGPD), que separa as homônimas
 const zCpfM=c=>(c=String(c||'').replace(/\D/g,'')).length===11?`***.${c.slice(3,6)}.${c.slice(6,9)}-**`:'';
-const gNome=(D,id)=>{if(id===G_NOVA)return '+ Incluir nova paciente';const p=D.pacientes.find(x=>x.id===id),m=zCpfM(p.cpf);return p.nome+(m?` · CPF ${m}`:'')};
+const gNome=(D,id)=>{if(id===G_NOVA)return '+ Nova paciente';const p=D.pacientes.find(x=>x.id===id),m=zCpfM(p.cpf);return p.nome+(m?` · CPF ${m}`:'')};
 // Atendimento da paciente: pelo id (CPF) quando o banco manda; nome só nos dados antigos
 const zDaPac=(x,pac)=>x.paciente_id?x.paciente_id===pac.id:zNorm(x.paciente)===zNorm(pac.nome);
 function gPergunta(g,D,hoje,est){const pac=D.pacientes.find(x=>x.id===g.pac),L=it=>{if(est)zLista(est,it)};
@@ -338,7 +338,7 @@ async function gResponde(t,linha,D,api,est,hoje){const g=est.guia,n=/^\d{1,2}$/.
 // A frase escrita só preenche; cada um termina em "Confere? 1. Sim, gravar". est.fluxo guarda só ids e números (LGPD).
 const F_PASSOS={rec:['pac','item','valor','resto','data','conf'],desp:['cod','valor','data','conf'],pac:['pac','n','valor','forma','data','conf'],ses:['pac','data','conf']};
 const F_CAT=[['Aluguel','aluguel'],['Condomínio','condominio'],['Água','agua'],['Luz','luz'],['Telefone','telefone'],['Internet','internet'],['Anuidade do conselho','anuidade'],['Limpeza','limpeza'],['Funcionário','funcionario'],['INSS','inss']];
-const F_FORA=/^(oi|ola|ajuda|menu|resumo|plano|darf|a receber|desfazer|lancar|recebi|despesa|pacote|sessao|pacotes|posts?|cnpj|reforma|procuracao|comprovantes|recibos|conferir|indicar|status|quero( conversar)?)$|^dias\b/;
+const F_FORA=/^(oi|ola|ajuda|menu|resumo|plano|darf|a receber|desfazer|lancar|recebi|despesa|pacote|sessao|pacotes|posts?|cnpj|reforma|procuracao|comprovantes|recibos|conferir|indicar|status|quero cnpj|quero abrir( o)? cnpj)$|^dias\b/;
 const F_TIT={rec:'Recebimento',desp:'Despesa',pac:'Pacote',ses:'Sessão do pacote'};
 const fAbertos=(D,pac)=>D.atendimentos.filter(x=>x.pago===false&&!x.emitido&&(!pac||zDaPac(x,pac))).sort((a,b)=>a.data<b.data?-1:1);
 const fItens=(D,f)=>(f.itens||[]).map(id=>D.atendimentos.find(x=>x.id===id)).filter(Boolean);
@@ -429,9 +429,9 @@ async function zLinha(linha,D,api,est,hoje){const t=zNorm(linha);
   if(est.receber&&!/^\d{1,2}$/.test(t))est.receber=null;
   // Bloquear (obs. 32): aviso de aparelho novo que não foi ela; confirma antes porque desliga também o celular dela
   if(est.bloq){est.bloq=false;if(/^(1|sim|sim, bloquear|bloquear)$/.test(t)){if(!api.bloquear)return 'Anotado.';try{await api.bloquear()}catch(e){return zErro(String(e.message||e))}
-      return `🔒 Bloqueado. Todos os aparelhos e o link foram desligados, e o PIN foi zerado.\nPara voltar sozinha, sem esperar ninguém: entre em ${SITE}/entrar com o seu e-mail (chega um código de 6 números) e toque em Ajuda > Segurança > *Gerar link e PIN novos*. Sem e-mail na conta? A Lado a Lado Saúde manda o link novo aqui. Não repasse o PIN a ninguém.`}
+      return `🔒 Bloqueado. Todos os aparelhos e o link foram desligados, e o PIN foi zerado.\nPara voltar sozinha, sem esperar ninguém: entre em ${SITE}/entrar.html com o seu e-mail (chega um código de 6 números) e toque em Ajuda > Segurança > *Gerar link e PIN novos*. Sem e-mail na conta? A Lado a Lado Saúde manda o link novo aqui. Não repasse o PIN a ninguém.`}
     if(/^(2|nao|não)$/.test(t))return 'Certo, nada foi bloqueado.'}
-  if(/^(desbloquear|desbloqueio|novo link|link novo|esqueci (o )?pin|troquei de celular)$/.test(t))return `Para um link e PIN novos, sem esperar ninguém: entre em ${SITE}/entrar com o seu e-mail (chega um código de 6 números) e toque em Ajuda > Segurança > *Gerar link e PIN novos*. Trocou de número? Lá mesmo você salva o WhatsApp novo. Sem e-mail na conta? Mande *suporte acesso*.`;
+  if(/^(desbloquear|desbloqueio|novo link|link novo|esqueci (o )?pin|troquei de celular)$/.test(t))return `Para um link e PIN novos, sem esperar ninguém: entre em ${SITE}/entrar.html com o seu e-mail (chega um código de 6 números) e toque em Ajuda > Segurança > *Gerar link e PIN novos*. Trocou de número? Lá mesmo você salva o WhatsApp novo. Sem e-mail na conta? Mande *suporte acesso*.`;
   if(/^(bloquear|bloqueia|bloqueio|nao fui eu|não fui eu)$/.test(t)){est.bloq=true;zLista(est,['Sim, bloquear','Não']);
     return 'Bloquear desliga *todos* os aparelhos, inclusive o seu, e o link. Você recebe um link novo da Lado a Lado Saúde e cria outro PIN. Bloquear agora?\n1. Sim, bloquear\n2. Não'}
   if(est.confirma){const r=await zConfirma(t,D,api,est,hoje);if(r!==undefined)return r}
@@ -444,7 +444,9 @@ async function zLinha(linha,D,api,est,hoje){const t=zNorm(linha);
   if(/^(pacote|novo pacote)$/.test(t))return fInicio('pac',D,api,est,hoje);
   if(/^(sessao|sessao do pacote|abater sessao)$/.test(t))return fInicio('ses',D,api,est,hoje);
   if(/^(novo|nova|paciente nova|novo paciente|nova paciente|cadastrar|cadastrar paciente)$/.test(t)){est.fluxo=null;est.guia={passo:'novo',so:true,ops:[]};return gPergunta(est.guia,D,hoje,est)}
-  if(/^(oi|ola|bom dia|boa tarde|boa noite|ajuda|menu|\?)\b/.test(t)&&t.split(' ').length<=3)return `Olá, ${(D.nome||'').split(' ')[0]}! `+AJUDA;
+  // 13/12/2026 (Lote 15, adendo do robô): saudação simples ou "acabei de criar minha conta" (cliente recém-cadastrada, sem fluxo ativo) recebe BOAS-VINDAS com 3 atalhos, sem cair no parser de paciente; "ajuda"/"menu" seguem com o menu completo
+  if((/^(oi|ola|bom dia|boa tarde|boa noite)\b/.test(t)&&t.split(' ').length<=3)||/acabei de (criar|fazer) (a |o )?(minha |meu )?(conta|cadastro)/.test(t))return `Olá, ${(D.nome||'').split(' ')[0]}! 💚 Que bom ter você aqui na Lado a Lado Saúde. Para começar, mande:\n• *lançar*: registrar um atendimento\n• *procuração*: o passo a passo do e-CAC\n• *ajuda*: tudo o que eu faço`;
+  if(/^(ajuda|menu|\?)\b/.test(t)&&t.split(' ').length<=3)return `Olá, ${(D.nome||'').split(' ')[0]}! `+AJUDA;
   {const q=zPergunta(t);if(q)return q}
   if(zEhPergunta(t,linha)&&!zAcha(D.pacientes,t.split(/\s+/).slice(0,2)).length){const b=zBib(t,D);if(b)return b+'\nNão era isso? Mande *suporte* e a sua dúvida.'}
   if(/^(resumo|mes|extrato|quanto)$/.test(t))return zResumo(D,hoje);
@@ -463,10 +465,10 @@ Você em ${ano}: ${zBrl(rec)} recebidos (${Math.round(r.p*100)}% da linha). ${r.
     const r=!c?'Para comparar pessoa física e CNPJ preciso de 3 meses completos com atendimentos lançados.':c.mostra?c.txt:`Pela média de ${zBrl(c.R)} por mês, o CNPJ ainda não compensa: ${c.eco>0?`a economia seria de só ${zBrl(c.eco)} por mês`:`ele custaria ${zBrl(-c.eco)} a mais por mês`}. Eu aviso se isso mudar.`;
     return c?r+(p20?'\nConta com o INSS do plano de 20%.':'\nConta com o INSS do plano simplificado (11% do salário mínimo). Mande *cnpj 20* para ver com o plano de 20%.'):r}
   // Pacote Vire CNPJ: "quero" (resposta ao aviso) ou "quero conversar" vira pedido no Admin
-  if(/^(quero|quero conversar|quero cnpj|quero abrir( o)? cnpj|conversar)$/.test(t)){if(!api.pedido)return 'Anotado. A Lado a Lado Saúde vai chamar você aqui.';
+  if(/^(quero cnpj|quero abrir( o)? cnpj)$/.test(t)){if(!api.pedido)return 'Anotado. A Lado a Lado Saúde vai chamar você aqui.';
     const c=cnpjAviso(D.atendimentos.filter(x=>x.pago!==false),D.despesas,hoje.slice(0,7));
     try{await api.pedido('cnpj',c?Math.round(c.R):null,c?c.eco:null)}catch(e){return zErro(String(e.message||e))}
-    return 'Pedido anotado ✅ A Lado a Lado Saúde vai chamar você aqui para marcar 20 minutos com o contador, com a sua conta na tela. É uma conversa: a decisão é sua.'}
+    return 'Anotado ✅ Você entrou na *lista de espera* para abrir o CNPJ: ainda estamos fechando a parceria com o contador registrado no CRC. A gente avisa aqui quando abrir. Sem cobrança agora e sem compromisso.'}
   if(/^(procuracao|como faco a procuracao|procuracao e-?cac)$/.test(t))return PROCURACAO.replace('{CPF}',/^\d{3}\.?\d{3}\.?\d{3}-?\d{2}$/.test(api.procurador||'')&&!/^0+$/.test(String(api.procurador).replace(/\D/g,''))?'*'+api.procurador+'*':'o CPF que a Lado a Lado Saúde te manda aqui em seguida');
   if(/^(fiz|feita|pronto|ja fiz)( a)? procuracao$|^procuracao (feita|pronta|ok)$/.test(t)){if(!api.pedido)return 'Recebido! A Lado a Lado Saúde confere no e-CAC.';
     try{await api.pedido('procuracao',null,null)}catch(e){return zErro(String(e.message||e))}
@@ -498,7 +500,7 @@ Você em ${ano}: ${zBrl(rec)} recebidos (${Math.round(r.p*100)}% da linha). ${r.
   // Pedido de NOTA FISCAL pelo zap (supabase/060, mesmo molde do recibo; só empresa com CNPJ): abre o pedido com relógio de 24 h
   if(/^(pedir|quero|preciso( d[oe])?|solicito|solicitar|emitir|emite|gerar|manda|mandar)( o| um| meu| os| uma| a)? ?(nota fiscal|notas fiscais|nota|notas|nfse|nfs-e)\b/.test(t)){
     if(!api.pedirNota)return 'Para pedir a nota fiscal, abra o app e toque em *Pedir a nota fiscal* na área da sua empresa. Se preferir, mande *suporte*.';
-    let r;try{r=await api.pedirNota('Pedido pelo zap: '+String(linha||'').slice(0,200))}catch(e){return /sem cnpj/.test(String(e.message||e))?'A nota fiscal é para empresa com CNPJ. Informe o CNPJ no app (Ajustes > Sua empresa) e peça de novo.':zErro(String(e.message||e))}
+    let r;try{r=await api.pedirNota('Pedido pelo zap: '+String(linha||'').slice(0,200))}catch(e){return /sem cnpj/.test(String(e.message||e))?'A nota fiscal é para empresa com CNPJ. Informe o CNPJ no app (Ajuda > Tenho CNPJ) e peça de novo.':zErro(String(e.message||e))}
     const quando=r&&r.prazo_ate?new Date(r.prazo_ate).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
     return `Pedido de nota fiscal recebido ✅ Você recebe a nota, ou o motivo de não termos conseguido, em até 1 dia útil${quando?' (até '+quando+')':''}. Para acompanhar, mande *status nota*.`}
   if(/^(status nota( fiscal)?|cade( a)? (minha )?nota( fiscal)?|como esta( a)?( minha)? nota( fiscal)?)$/.test(t)){
@@ -572,7 +574,7 @@ Você em ${ano}: ${zBrl(rec)} recebidos (${Math.round(r.p*100)}% da linha). ${r.
   if(/^(novo|nova|cadastrar|cadastra)\b/.test(t))return 'Para cadastrar, escreva *paciente nova* e eu peço o nome e o CPF.';
   // Indicação (revisão item 19): código e link para mandar à colega
   if(/^(indicar|indicacao|indique|codigo)$/.test(t)){if(!api.indicacao)return 'Em breve.';let x;try{x=await api.indicacao()}catch(e){return zErro(String(e.message||e))}
-    return `Seu código: *${x.codigo}*. A colega ganha mais 30 dias de teste, além dos 7 grátis, e você ganha 1 mês quando ela assinar.\nEncaminhe este link para ela: ${SITE}/venda?ind=${x.codigo}`
+    return `Seu código: *${x.codigo}*. A colega ganha mais 30 dias de teste, além dos 7 grátis, e você ganha 1 mês quando ela assinar.\nEncaminhe este link para ela: ${SITE}/venda.html?ind=${x.codigo}`
       +(x.indicadas?`\n${x.indicadas} já usaram seu código, ${x.pagaram} assinaram.`:'')}
   // Foto do comprovante lida (revisão item 14): "sim" lança o que foi lido
   if(/^(sim|s|ok|isso|pode|confirmo)$/.test(t)&&est.foto&&est.foto.lido){const l=est.foto.lido;
@@ -654,7 +656,7 @@ function zFotoPergunta(l){return l?`📎 Comprovante guardado. Li: *${nomeCod(DE
   :'📎 Comprovante guardado. Agora escreva *despesa* e eu pergunto a conta, o valor e o dia; a foto vai junto.'}
 
 // Suporte (revisão item 26, projeto/manual-suporte.md): "suporte ..." vira pedido no Admin, com o texto inteiro
-const SUPORTE=/^(suporte|atendente|atendimento|falar com (alguem|uma pessoa|a assessoria|voces)|ajuda humana|reclamacao|problema)\b/;
+const SUPORTE=/^(suporte|conversar|quero conversar|atendente|atendimento|falar com (alguem|uma pessoa|a assessoria|voces)|ajuda humana|reclamacao|problema)\b/;
 const SUPORTE_OK='Recebido. Uma pessoa da Lado a Lado Saúde responde aqui em até 1 dia útil (segunda a sexta, 8h às 18h). Se for erro num recibo já emitido, a correção é sem custo.';
 // Mensagem inteira (pode ter várias linhas). Devolve o texto da resposta; est é alterado no lugar.
 // Triagem antes da pessoa (ensaio 29/10, obs. 42): o assunto vem primeiro; emissão e imposto são prioridade (prazo e multa)
@@ -662,7 +664,7 @@ const S_TEMAS=[['Recibo ou emissão',true],['Imposto, DARF ou apuração',true],
 const S_AJUDA={2:'Antes, veja se resolve: *lançar* faz passo a passo, *desfazer* apaga o último, *ajuda* mostra tudo.',3:'Antes, veja se resolve: no app, Ajuda > Seu plano mostra o plano e a cobrança em aberto.'};
 const zTema=t=>/recibo|emiss|emitir|receita saude|pdf/.test(t)?0:/darf|imposto|carne|leao|apura|multa|declara/.test(t)?1:/plano|pagamento|cobranca|boleto|cartao|assinatura/.test(t)?3:/lanc|app|senha|pin|link|entrar/.test(t)?2:4;
 // Reunião o contador consultor 31/10 (item 20): o simples o sistema resolve; só vai a uma pessoa o que precisa. Achou na biblioteca: responde e pergunta se resolveu.
-function zTriagem(tema,texto,D,est){const b=zBib(zNorm(texto),D);if(!b)return null;est.suporte={passo:'resolveu',tema,texto};zLista(est,['Sim, resolveu','Não, falar com alguém']);
+function zTriagem(tema,texto,D,est){const b=zBib(zNorm(texto),D);if(!b)return null;est.suporte={passo:'resolveu',tema,texto};zLista(est,['Sim, resolveu','Falar com a equipe']);
   return `${b}\n\nResolveu?\n1. Sim\n2. Não, quero falar com uma pessoa`}
 async function zSuporte(tema,texto,api,D,novo){const [nome,pri]=S_TEMAS[tema];if(!api.suporte)return SUPORTE_OK;
   try{await api.suporte(`[${nome}${pri?' · PRIORIDADE':''}${novo?' · Biblioteca nova':''}] ${texto}`)}catch(e){return zErro(String(e.message||e))}

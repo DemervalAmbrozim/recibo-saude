@@ -1,6 +1,15 @@
 try{void window.top.location.href}catch(e){if(window.top){document.documentElement.innerHTML='';throw new Error('emoldurada por outro site')}}  // 04/12 (due diligence): sem frame-ancestors no GitHub Pages, bloqueia moldura de OUTRO site (a do mesmo domínio segue valendo)
 // Painel da Lado a Lado Saúde (equipe e contadores): os dados ficam no Supabase, protegidos por RLS (ver supabase/001_esquema.sql).
-const sb = supabase.createClient(CONFIG.url, CONFIG.chave);
+// 13/12/2026 (Lote 15, adendo do dono): a sessão do PAINEL DA EQUIPE morre ao fechar o navegador (sessionStorage; não herda token antigo de localStorage) e expira sozinha após 30 minutos sem uso.
+const sb = supabase.createClient(CONFIG.url, CONFIG.chave, { auth: { storage: window.sessionStorage } });
+const INATIVIDADE_MS = 30*60*1000;
+(function(){let ult=Date.now();const marca=()=>{ult=Date.now()};['click','keydown','pointerdown'].forEach(ev=>addEventListener(ev,marca,{passive:true,capture:true}));
+  const confere=async()=>{if(Date.now()-ult<INATIVIDADE_MS)return;let tem=false;try{const {data}=await sb.auth.getSession();tem=!!(data&&data.session)}catch(e){console.warn('[rs] app.js:inatividade',e)}
+    if(!tem){ult=Date.now();return}
+    try{sessionStorage.setItem('rs_painel_expirou','1')}catch(e){console.warn('[rs] app.js:aviso',e)}
+    try{await sb.auth.signOut({scope:'local'})}catch(e){console.warn('[rs] app.js:signOut',e)}
+    location.reload()};
+  setInterval(confere,30000);window.__rsInatividade={confere,zera:()=>{ult=0},limite:INATIVIDADE_MS}})();   // gancho só para o teste
 const $=id=>document.getElementById(id);
 const so=s=>String(s||'').replace(/\D/g,'');
 const brl=n=>n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
@@ -698,7 +707,8 @@ $('b-link-zap').onclick=()=>{if(!$('lk-url').value)return;
 
 // ---------- Início ----------
 const h=hojeISO();$('a-data').value=h;$('a-mes').value=h.slice(0,7);$('f-mes').value=h.slice(0,7);$('d-data').value=h;$('d-mes').value=h.slice(0,7);{const d=new Date(h+'T12:00');d.setMonth(d.getMonth()-1);$('d-comp').value=d.toISOString().slice(0,7)}
-sb.auth.getSession().then(({data})=>{if(data.session)entrar();else $('t-login').hidden=false;});
+sb.auth.getSession().then(({data})=>{if(data.session)entrar();else{$('t-login').hidden=false;
+  try{if(sessionStorage.getItem('rs_painel_expirou')){sessionStorage.removeItem('rs_painel_expirou');$('l-msg').textContent='Sua sessão expirou por inatividade (30 minutos sem uso). Entre de novo para continuar.'}}catch(e){console.warn('[rs] app.js:aviso',e)}}});
 sb.auth.onAuthStateChange((ev)=>{if(ev==='SIGNED_IN'&&!S.prof)entrar();});
 
 // ---------- PDFs pelo WhatsApp (supabase/012 + função zap): sobe na pasta privada recibos/<profissional>/<mês>/ e pede o envio ----------

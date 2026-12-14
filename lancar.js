@@ -153,7 +153,7 @@ async function cliTela(){const r=await sb.rpc('minha_clinica',{tok:TOK}),l=r.err
       <button type="button" class="small" data-sair-cli="${esc(c.id)}">Sair desta clínica</button>`}).join('<hr>')}
 $('aj-cli').onclick=async e=>{const id=e.target.dataset.sairCli;if(!id)return;
   if(!confirm('Sair desta clínica? A secretária deixa de ver e lançar seus atendimentos. O que já foi lançado continua seu.'))return;
-  const r=await sb.rpc('sair_clinica',{tok:TOK,p_clinica:id});if(r.error){avisa('Não foi possível sair: '+r.error.message,true);return}
+  const r=await sb.rpc('sair_clinica',{tok:TOK,p_clinica:id});if(r.error){console.warn('[rs] lancar.js:sair_clinica',r.error);avisa('Não foi possível sair agora. Tente de novo ou escreva *suporte* no WhatsApp.',true);return}
   avisa('Você saiu da clínica.');cliTela()};
 
 // Quem tem acesso à conta (supabase/058): secretária ou assistente do consultório. Só o dono, com a conta de e-mail.
@@ -227,9 +227,9 @@ $('b-proc').onclick=async()=>{if(!confirm('Você cadastrou a procuração no e-C
 let CJ=null;
 function cnpjTela(m){CJ=cnpjAviso(pagos(),D.despesas,m,guardaLocal.get('rs_inss20')==='1');const ate=+guardaLocal.get('rs_cnpj_nao')||0,pedido=EX&&EX.pedido_cnpj;
   $('i-cnpj').hidden=!(CJ?.mostra||pedido)||(!pedido&&Date.now()<ate);if($('i-cnpj').hidden)return;
-  $('cj-txt').textContent=pedido?'Pedido recebido: a Lado a Lado Saúde vai chamar você no WhatsApp para marcar 20 minutos com o contador.'
-    :`Talvez compense virar empresa em 2027. Pela sua média dos últimos 3 meses (${brl(CJ.R)}), como CNPJ no Simples você pagaria cerca de ${brl(CJ.eco)} a menos por mês, já contando o contador. É uma estimativa: quem decide é você com o contador.`;
-  $('cj-btns').hidden=!!pedido;$('cj-conta').textContent=CJ?CJ.txt+' Quem abre o CNPJ até 31/12/2026 escolhe o Simples na abertura e já começa 2027 como empresa.':''}
+  $('cj-txt').textContent=pedido?'Você está na lista de espera para abrir o CNPJ: a gente avisa no WhatsApp quando o contador parceiro com CRC estiver ativo. Sem cobrança agora.'
+    :`Talvez compense virar empresa em 2027. Pela sua média dos últimos 3 meses (${brl(CJ.R)}), como CNPJ no Simples você pagaria cerca de ${brl(CJ.eco)} a menos por mês, já contando o contador. É uma estimativa: quem decide é você, com um contador. A abertura do CNPJ está em lista de espera até o contador parceiro com CRC estar ativo.`;
+  $('cj-btns').hidden=!!pedido;$('cj-conta').textContent=CJ?CJ.txt+' Quando a abertura estiver disponível, quem abre o CNPJ antes da virada do ano pode escolher o Simples já na abertura (a equipe confirma o prazo na época).':''}
 $('b-cj-conta').onclick=()=>$('cj-conta').hidden=!$('cj-conta').hidden;
 $('b-cj-nao').onclick=()=>{guardaLocal.set('rs_cnpj_nao',String(Date.now()+30*864e5));$('i-cnpj').hidden=true};
 $('b-cj-quero').onclick=async()=>{$('b-cj-quero').disabled=true;
@@ -765,22 +765,22 @@ const AJUDA=[
   ['Se eu sair, levo meus dados?','Sim, os dados são seus. Em Ajuda > Seus dados, "Baixar todos os meus dados" traz pacientes, atendimentos, despesas, livro-caixa de cada mês e os PDFs dos recibos. Sem custo e a qualquer hora.'],
   ['Uso no celular ou no computador?','Nos dois. O dia a dia é pelo WhatsApp. O app abre no navegador do celular ou do computador (no celular, você pode adicionar o app à tela inicial pelo botão no alto da tela); relatórios e conferências ficam melhores no computador.'],
   ['Até quanto não pago Carnê-Leão?','Em 2026, quem recebe até R$ 5.000 no mês não paga. De R$ 5.000 a R$ 7.350 o imposto tem desconto parcial. A barra no Início mostra onde você está.'],
-  ['Quais despesas abatem?','Aluguel, condomínio, energia, água, gás, telefone, internet e IPTU do local onde você atende, anuidade do CREFITO, ISS, material de limpeza e de escritório e salário de funcionário.'],
+  ['Quais despesas abatem?','Aluguel, condomínio, energia, água, gás, telefone, internet e IPTU do local onde você atende, anuidade do seu conselho profissional (CREFITO, CRP, CRN, CRM, CRO, CREFONO etc.), ISS, material de limpeza e de escritório e salário de funcionário.'],
   ['Atendo na minha casa. Posso abater?','Sim, mas só 1/5 (20%) das contas da casa, porque ela também é moradia. Cadastre a casa como local "Minha casa, que também é consultório" e o app faz a conta.'],
   ['Atendo na casa dos pacientes. Combustível abate?','Não. Combustível, estacionamento e manutenção do carro não abatem no Carnê-Leão de quem é da saúde.'],
   ['Maca, aparelhos e computador abatem?','Não. Equipamento que dura anos não entra no livro-caixa. Material que se gasta no dia a dia entra se estiver no plano da Receita.'],
   ['Quanto tempo guardo os comprovantes?','5 anos, no seu nome e CPF. Foto legível também serve para você, mas guarde o papel ou o PDF original.'],
   ['O paciente é criança. Como lanço?','Lance no nome da criança e preencha o CPF de quem paga (mãe ou pai). O recibo sai certo para os dois.'],
   ['Quando vence o Carnê-Leão?','No último dia útil do mês seguinte. Se der imposto, a Lado a Lado Saúde manda o DARF com o valor.'],
-  ['Preciso me cadastrar na prefeitura?','Sim. Quem atende como autônoma precisa de inscrição municipal, antes de começar a atender, tanto como pessoa física quanto como empresa. Na Serra: formulário no site da prefeitura, com documento, comprovante de residência e carnê do IPTU; a prefeitura gera a inscrição, o ISS fixo e, se você atende em consultório fixo, a Taxa de Poder de Polícia. A Lado a Lado Saúde confere a sua situação.'],
+  ['Preciso me cadastrar na prefeitura?','Sim. Quem atende como autônoma precisa de inscrição municipal, antes de começar a atender, tanto como pessoa física quanto como empresa. Os procedimentos variam por cidade: confira no site da prefeitura onde você atende (por exemplo, na Serra: formulário no site da prefeitura, com documento, comprovante de residência e carnê do IPTU; a prefeitura gera a inscrição, o ISS fixo e, se você atende em consultório fixo, a Taxa de Poder de Polícia). A Lado a Lado Saúde confere a sua situação.'],
   ['Meu registro no conselho vence. A Lado a Lado Saúde acompanha?','Conferir se o registro está ativo é responsabilidade sua (ou do responsável técnico do local onde você atende, se houver). Se quiser que a Lado a Lado Saúde lembre você, cadastre a anuidade ou a renovação do registro como despesa fixa, com a data: no dia certo o lembrete chega no WhatsApp.'],
   ['Recibo de mês anterior ou de ano anterior?','Recibo do mês anterior pode ser emitido, mas o Carnê-Leão daquele mês precisa ser retificado ou gerar guia complementar do imposto. Recibo de ano anterior: só a equipe da Lado a Lado Saúde libera, por causa do imposto daquele ano (fale com a equipe). Por isso, sempre que der, peça o recibo no mês do pagamento.'],
-  ['Pago ISS para a prefeitura?','Quem atende como autônoma com inscrição na prefeitura paga um ISS fixo por ano, que depende da cidade e da escolaridade da profissão, não de quanto você recebe. Em Vitória, em 2026, venceu em 22/04, com 5% de desconto na cota única. Em Vila Velha, o fixo de nível superior é R$ 204,17 (Lei 5.398/2012); na Serra, o valor é atualizado todo ano e vem no carnê da prefeitura (em 2019 foi R$ 901,92). A inscrição municipal é obrigatória e se faz antes de começar a atender. O ISS pago abate no Carnê-Leão: lance em Despesas, tipo ISS. A Lado a Lado Saúde confere a sua situação.'],
+  ['Pago ISS para a prefeitura?','Quem atende como autônoma com inscrição na prefeitura paga um ISS fixo por ano, que depende da cidade e da escolaridade da profissão, não de quanto você recebe. Os valores e prazos abaixo são EXEMPLOS da Grande Vitória (ES): consulte a prefeitura da sua cidade. Em Vitória, em 2026, venceu em 22/04, com 5% de desconto na cota única. Em Vila Velha, o fixo de nível superior é R$ 204,17 (Lei 5.398/2012); na Serra, o valor é atualizado todo ano e vem no carnê da prefeitura (em 2019 foi R$ 901,92). A inscrição municipal é obrigatória e se faz antes de começar a atender. O ISS pago abate no Carnê-Leão: lance em Despesas, tipo ISS. A Lado a Lado Saúde confere a sua situação.'],
   ['Meu INSS abate?','Sim. O INSS que você paga como autônoma (carnê ou GPS) abate do Carnê-Leão no mês em que foi pago. Lance em Despesas, tipo "Seu INSS", com o mês a que se refere.'],
   ['Gastei mais do que recebi no mês. Perco a despesa?','Não. O que passar do recebido fica guardado e abate nos meses seguintes, até dezembro. O app faz essa conta sozinho e mostra no Início.'],
   ['Quando sai o recibo? E se o paciente parcelar?','O recibo vale pela data em que o dinheiro entrou, não pela data do atendimento. Se ainda não recebeu, desmarque "Já recebi" ao lançar: fica em A receber. Parcelado ou cartão: a cada parcela que cair, toque em Recebi e informe o valor; cada parcela vira um recibo.'],
   ['Como o paciente recebe o recibo?','A Lado a Lado Saúde emite no Receita Saúde e manda o PDF para você encaminhar. O paciente também vê todos os recibos dele no app Receita Saúde (gov.br), com o CPF.'],
-  ['Vou ter que emitir nota fiscal?','Pela reforma tributária, a partir de 2027 quem recebe mais de cerca de R$ 55 mil no ano (R$ 70 mil em 2028, pela lei nova do MEI, a confirmar) passa a pagar os novos impostos (CBS e IBS, com 60% de desconto para fisioterapia) e a emitir nota fiscal. Atenção: a nota fiscal não dispensa o recibo do Receita Saúde; quem emite nota continua emitindo o recibo de cada pagamento. O Início mostra onde você está. Algumas regras ainda dependem de regulamentação; a Lado a Lado Saúde acompanha.'],
+  ['Vou ter que emitir nota fiscal?','Pela reforma tributária, a partir de 2027 quem recebe mais de cerca de R$ 55 mil no ano (R$ 70 mil em 2028, pela lei nova do MEI, a confirmar) passa a pagar os novos impostos (CBS e IBS, com 60% de desconto para a saúde) e a emitir nota fiscal. Atenção: a nota fiscal não dispensa o recibo do Receita Saúde; quem emite nota continua emitindo o recibo de cada pagamento. O Início mostra onde você está. Algumas regras ainda dependem de regulamentação; a Lado a Lado Saúde acompanha.'],
   ['Tenho mais de um local. Como faço?','Cadastre cada um em Despesas → Meus locais e escolha o local em cada atendimento e conta. O Início mostra quanto rende cada um.']];
 $('aj-lista').innerHTML='<h2>Perguntas frequentes</h2>'+AJUDA.map(([p,r])=>`<details><summary>${esc(p)}</summary><p>${esc(r)}</p></details>`).join('');
 // 13/12/2026 (Lote 12): a mensagem começa com "suporte" para o bot abrir um PEDIDO HUMANO (antes caía no parser de lançamentos)
@@ -1150,7 +1150,7 @@ function servTela(){const L=$('serv-lista');if(!L||L.dataset.ok)return;L.dataset
 document.addEventListener('click',async e=>{const c=e.target.dataset&&e.target.dataset.serv;if(!c)return;
   if(!$('serv-aceite').checked){$('serv-msg').textContent='Marque a caixa de aceite antes de contratar.';return}
   const r=await sb.rpc('link_contratar_servico',{tok:TOK,p_servico:c,p_obs:'Pedido pelo app',p_aceite:true});
-  if(r.error){$('serv-msg').textContent='Não consegui registrar agora: '+r.error.message;return}
+  if(r.error){console.warn('[rs] lancar.js:servico',r.error);$('serv-msg').textContent='Não consegui registrar agora. Tente de novo em instantes ou escreva *suporte* no WhatsApp.';return}
   const st=document.querySelector(`[data-sv-st="${c}"]`);if(st)st.textContent='Pedido registrado ✅ A Lado a Lado Saúde chama você no WhatsApp para combinar os próximos passos.';
   $('serv-msg').textContent='Pedido registrado. Você não paga nada agora: se o serviço depender do contador parceiro, você fica na lista de espera e avisamos quando abrir; combinamos escopo e valor por escrito antes de começar.'});
 async function questTela(){const box=$('q-campos');if(!box||box.dataset.ok)return;box.dataset.ok='1';
@@ -1160,7 +1160,7 @@ async function questTela(){const box=$('q-campos');if(!box||box.dataset.ok)retur
 async function questSalva(concluir){const o={};QUEST.forEach(([,qs])=>qs.forEach(([id])=>{const v=($(id)||{}).value||'';if(v.trim())o[id]=v.trim()}));
   if(concluir&&Object.keys(o).length<8){$('q-msg').textContent='Responda pelo menos 8 perguntas para enviar (as outras podem ficar em branco).';return}
   const r=await sb.rpc('link_questionario_salvar',{tok:TOK,p_respostas:o,p_concluir:concluir});
-  $('q-msg').textContent=r.error?'Não consegui salvar agora: '+r.error.message:(concluir?'Enviado ✅ Montamos o seu Raio-X a partir das suas respostas e chamamos você para a conversa. Obrigado pelo retorno.':'Salvo. Você continua de onde parou.')}
+  $('q-msg').textContent=r.error?(console.warn('[rs] lancar.js:questionario',r.error),'Não consegui salvar agora. Tente de novo em instantes.'):(concluir?'Enviado ✅ Montamos o seu Raio-X a partir das suas respostas e chamamos você para a conversa. Obrigado pelo retorno.':'Salvo. Você continua de onde parou.')}
 document.addEventListener('input',e=>{if(!(e.target.closest&&e.target.closest('#q-campos')))return;const n=QUEST.reduce((s,[,qs])=>s+qs.filter(([id])=>(($(id)||{}).value||'').trim()).length,0);$('q-prog').textContent='Respondidas: '+n+' de 25. Para enviar, responda pelo menos 8.'});
 $('aj-serv')&&$('aj-serv').addEventListener('toggle',servTela);$('aj-q')&&$('aj-q').addEventListener('toggle',questTela);
 $('q-salva')&&($('q-salva').onclick=()=>questSalva(false));$('q-envia')&&($('q-envia').onclick=()=>questSalva(true));
@@ -1179,7 +1179,7 @@ const brlF=v=>(+v).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 $('aj-canc')&&$('aj-canc').addEventListener('toggle',cancTela);
 $('canc-pede')&&($('canc-pede').onclick=async()=>{const m=($('canc-motivo').value||'').trim();
   const r=await sb.rpc('link_suporte',{tok:TOK,p_texto:'[Cancelamento do plano] '+(m||'sem motivo informado')+' | '+($('canc-prev').textContent||'')});
-  $('canc-msg').textContent=r.error?'Não consegui enviar agora: '+r.error.message:'Pedido recebido ✅ A equipe confirma o cancelamento e o valor a devolver por escrito, em até 1 dia útil.'});
+  $('canc-msg').textContent=r.error?(console.warn('[rs] lancar.js:cancelamento',r.error),'Não consegui enviar agora. Tente de novo ou escreva *suporte* no WhatsApp.'):'Pedido recebido ✅ A equipe confirma o cancelamento e o valor a devolver por escrito, em até 1 dia útil.'});
 
 // ===== Cadastro em 2 passos (auditoria 16/11): "como você atua" vira cartão no Início, depois da conta criada =====
 async function atuaTela(){const c=$('i-atua');if(!c)return;let dispensa=false;try{dispensa=localStorage.getItem('rs-atua-depois')==='1'}catch(e){}
@@ -1193,7 +1193,7 @@ $('a-salva')&&($('a-salva').onclick=async()=>{const f=[...document.querySelector
   if(!f.length){$('a-msg').textContent='Marque pelo menos uma forma ou toque em Depois.';return}
   const args={p_formas:f,p_vinculo:$('a-vinculo').value===''?null:$('a-vinculo').value==='sim',p_cnpj:$('a-cnpj').value||null,p_origem:null};
   const r=TOK?await sb.rpc('link_salvar_perfil_atuacao',{tok:TOK,...args}):await sb.rpc('salvar_perfil_atuacao',args);   // 13/12/2026 (Lote 12): no modo link+PIN (sem login por e-mail) a função de login recusava
-  if(r.error){$('a-msg').textContent='Não consegui salvar agora: '+r.error.message;return}
+  if(r.error){console.warn('[rs] lancar.js:perfil',r.error);$('a-msg').textContent='Não consegui salvar agora. Tente de novo em instantes.';return}
   $('a-msg').textContent='Salvo ✅ Obrigado.';setTimeout(()=>{$('i-atua').hidden=true},900)});
 setTimeout(atuaTela,1200);
 
@@ -1206,10 +1206,10 @@ $('aj-pausa')&&$('aj-pausa').addEventListener('toggle',pausaTela);
 // 12/12/2026 (Sublote 6B, decisão provisória do agy): a pausa NÃO é mais automática. O banco pausava a conta, mas a cobrança no Asaas continuava correndo (cliente pausado seria cobrado). Até a pausa real na API do Asaas existir, o pedido vai para o SUPORTE, que pausa a conta e a cobrança juntas.
 $('pausa-pede')&&($('pausa-pede').onclick=async()=>{if(!confirm('Pedir a pausa do plano ao suporte? Ele pausa a sua conta e a cobrança juntas e responde no WhatsApp. Nada é apagado.'))return;
   const r=await sb.rpc('link_suporte',{tok:TOK||'',p_texto:'[Pausa do plano] Pedido de pausa assistida (até 60 dias). Pausar a conta E a cobrança no Asaas juntas.'});
-  $('pausa-msg').textContent=r.error?'Não consegui enviar o pedido agora. Fale com a gente pelo WhatsApp (27) 99525-3255.':'Pedido enviado ✅ O suporte pausa a conta e a cobrança juntas e te responde no WhatsApp.'});
+  $('pausa-msg').textContent=r.error?'Não consegui enviar o pedido agora. Mande *suporte* no WhatsApp (27) 99525-3255 e peça a pausa do plano.':'Pedido enviado ✅ O suporte pausa a conta e a cobrança juntas e te responde no WhatsApp.'});
 // 13/12/2026 (Lote 10A/10B): a retomada também é ASSISTIDA (o banco recusa autoatendimento, 220): o pedido vai ao suporte, que retoma a conta e a cobrança do Asaas juntas.
 $('pausa-volta')&&($('pausa-volta').onclick=async()=>{const r=await sb.rpc('link_suporte',{tok:TOK||'',p_texto:'[Retomada do plano] Pedido de retomada assistida. Retomar a conta E a cobrança no Asaas juntas.'});
-  $('pausa-msg').textContent=r.error?'Não consegui enviar o pedido agora. Fale com a gente pelo WhatsApp (27) 99525-3255.':'Pedido enviado ✅ O suporte retoma a conta e a cobrança juntas e te responde no WhatsApp.'});
+  $('pausa-msg').textContent=r.error?'Não consegui enviar o pedido agora. Mande *suporte* no WhatsApp (27) 99525-3255 e peça a retomada do plano.':'Pedido enviado ✅ O suporte retoma a conta e a cobrança juntas e te responde no WhatsApp.'});
 
 // 06/12 (Fernanda, iPhone, pedido real de recibo): dinheiro sem vírgula/centavos e impossibilidade de somar mais de um dia de sessão.
 // Dinheiro: ao digitar só entram dígitos e UMA vírgula (2 casas); ao sair do campo completa "920" -> "920,00" (milhar com ponto). Leitura continua por Dinheiro.centavosDeDigitado. Cola "R$ 1.250,50" ou "920.5" também entra certo.

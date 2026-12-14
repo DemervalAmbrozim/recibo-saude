@@ -24,15 +24,15 @@ function interpretar(o){const texto=String(o.texto||'').replace(/\r/g,''),pac=o.
   for(const bruto of texto.split('\n')){const l=bruto.trim();if(!l)continue;
     let m=l.match(/^total\s*:?\s*(.+)$/i);if(m){const c=centavos(m[1]);if(c===null)totalLinhaOk=false;else totalDecl=c;continue}
     m=l.match(/^(.+?)\s*:\s*(\d{1,2})\/(\d{1,2})\/(\d{4})\s*[-–—]\s*(.+)$/);
-    if(!m){if(/^lado a lado|^pagamentos? recebidos?/i.test(l))continue;linhas.push({texto:l,status:'ilegivel',motivo:'[PENDENTE DE CONFIRMAÇÃO] não entendi esta linha; formato: Nome: dd/mm/aaaa - R$ valor'});continue}
+    if(!m){if(/^lado a lado|^pagamentos? recebidos?/i.test(l))continue;linhas.push({texto:l,status:'ilegivel',motivo:'não entendi esta linha; formato: Nome: dd/mm/aaaa - R$ valor'});continue}
     const nome=m[1].trim(),iso=dataIso(m[2],m[3],m[4]),c=centavos(m[5]);
     const base={texto:l,nome,data:iso,centavos:c};
-    if(!iso){linhas.push({...base,status:'ilegivel',motivo:'[PENDENTE DE CONFIRMAÇÃO] data inválida'});continue}
-    if(c===null||c<=0){linhas.push({...base,status:'ilegivel',motivo:'[PENDENTE DE CONFIRMAÇÃO] valor ilegível'});continue}
-    if(iso>hoje){linhas.push({...base,status:'ilegivel',motivo:'[PENDENTE DE CONFIRMAÇÃO] pagamento com data futura'});continue}
+    if(!iso){linhas.push({...base,status:'ilegivel',motivo:'data inválida'});continue}
+    if(c===null||c<=0){linhas.push({...base,status:'ilegivel',motivo:'valor ilegível'});continue}
+    if(iso>hoje){linhas.push({...base,status:'ilegivel',motivo:'pagamento com data futura'});continue}
     const ach=pac.filter(p=>sem(p.nome)===sem(nome));
-    if(ach.length>1){linhas.push({...base,status:'ambigua',motivo:'[PENDENTE DE CONFIRMAÇÃO] há '+ach.length+' pacientes com esse nome; escolha no Lançar'});continue}
-    if(!ach.length){linhas.push({...base,status:'novo',motivo:'[PENDENTE DE CONFIRMAÇÃO] paciente fora do cadastro; cadastre com o CPF no passo 1 e cole de novo'});continue}
+    if(ach.length>1){linhas.push({...base,status:'ambigua',motivo:'há '+ach.length+' pacientes com esse nome; escolha no Lançar'});continue}
+    if(!ach.length){linhas.push({...base,status:'novo',motivo:'paciente fora do cadastro; cadastre com o CPF no passo 1 e cole de novo'});continue}
     const chave=ach[0].id+'|'+iso+'|'+c;
     if(jaTem.has(chave)){linhas.push({...base,paciente_id:ach[0].id,status:'duplicado',motivo:'já existe um atendimento igual (mesmo paciente, data e valor): não será lançado de novo'});continue}
     if(vistos.has(chave)){linhas.push({...base,paciente_id:ach[0].id,status:'duplicado',motivo:'linha repetida no próprio pedido: não será lançada duas vezes'});continue}
@@ -40,7 +40,7 @@ function interpretar(o){const texto=String(o.texto||'').replace(/\r/g,''),pac=o.
   const lidas=linhas.filter(x=>x.centavos>0),soma=lidas.reduce((s,x)=>s+x.centavos,0),ok=linhas.filter(x=>x.status==='ok');
   const somaOk=ok.reduce((s,x)=>s+x.centavos,0);
   let totalAviso=null;if(totalDecl!==null&&totalDecl!==soma)totalAviso='O total da mensagem ('+brl(totalDecl)+') não bate com a soma das linhas ('+brl(soma)+'). Confira antes de lançar.';
-  if(!totalLinhaOk)totalAviso='[PENDENTE DE CONFIRMAÇÃO] não consegui ler a linha de Total da mensagem.';
+  if(!totalLinhaOk)totalAviso='não consegui ler a linha de Total da mensagem.';
   return {linhas,ok,total_declarado:totalDecl,total_somado:soma,total_conferidos:somaOk,total_aviso:totalAviso,pode_lancar:ok.length>0&&!totalAviso}}
 // ---- tela: só liga se a página tiver o cartão #cp-card (lancar.html); ctx = {$, esc, avisa, D:()=>dados, sb, getTok:()=>link atual, recarrega}; o link é lido NA HORA de lançar (depois do PIN), nunca copiado na carga da página
 function ligar(ctx){const $=ctx.$,esc=ctx.esc;if(!$('cp-card'))return;let R=null,LOTE=null,LTXT=null;const novoLote=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);   // 13/12/2026 (Lote 10B): a chave inclui o identificador da COLAGEM: repetir o toque na mesma colagem não duplica, mas relançar depois de excluir o atendimento (nova colagem) gera outra chave
