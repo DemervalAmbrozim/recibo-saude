@@ -928,7 +928,7 @@ $('pin').onsubmit=async e=>{e.preventDefault();const p=$('pin-1').value;
   if(PIN!=='criar')fetchTL(CONFIG.url+'/functions/v1/zap',{method:'POST',headers:{'Content-Type':'application/json',apikey:CONFIG.chave},body:JSON.stringify({acao:'aparelho_novo',tok:TOK})}).catch(()=>{});};
 (async()=>{if(TOK.length>=20){if(typeof registraAcesso==='function')registraAcesso('link',TOK);return partida()}
   const {data}=await sb.auth.getSession();if(data.session){if(typeof registraAcesso==='function')registraAcesso('login',null,data.session.access_token);TOK='';return carrega()}
-  $('ruim').hidden=false})();
+  location.replace('entrar.html')})();   // 14/12/2026: ícone aberto sem sessão (ex.: criado antes do cadastro) vai direto para entrar (e-mail e código); antes mostrava o cartão 'Vamos abrir a sua conta' com mais um toque
 $('b-sair').onclick=async()=>{const n=fila.get().length;if(n&&!confirm(`Há ${n} lançamento(s) feito(s) sem internet que ainda não foram enviados. Sair apaga esses lançamentos. Sair mesmo assim?`))return;
   if(TOK){if(!confirm('Sair deste aparelho? Para voltar, abra o link e digite o PIN.'))return;let ok=false;try{const r=await sb.rpc('link_sair',{tok:TOK});ok=!(r&&r.error)}catch(e){ok=false}
     // 05/12 (auditoria agy, ALTA; LGPD saúde): os dados do aparelho saem SEMPRE, mesmo sem internet ou com o link já revogado; se o servidor não confirmou, só avisa (não bloqueia)
