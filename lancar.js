@@ -307,7 +307,7 @@ $('b-lgpd-excluir').onclick=async()=>{const b=$('b-lgpd-excluir');
   $('lgpd-st').textContent='Pedido registrado. A equipe responde até '+new Date(r.data.prazo_ate).toLocaleDateString('pt-BR')+'. '+r.data.aviso};
 $('pf-recpac').onchange=async e=>{const r=await sb.rpc('link_recibo_paciente',{tok:TOK,p_ok:e.target.checked});  // reunião o contador consultor 31/10, item 50
   if(r.error){e.target.checked=!e.target.checked;avisa('Não consegui salvar.',true);return}EX.recibo_paciente=e.target.checked;   // marcar = declaração de consentimento (223): o banco grava a data; desmarcar revoga
-  avisa(e.target.checked?'Declaração registrada: o recibo vai direto ao paciente (com PARAR permanente). Cadastre o WhatsApp de cada um na ficha.':'Desligado: os recibos voltam a vir só para você.')};
+  avisa(e.target.checked?'Declaração registrada: o recibo vai aos números que você cadastrar na ficha de cada paciente (com PARAR permanente). Confira os números: o que for digitado errado chega a outra pessoa.':'Desligado: os recibos voltam a vir só para você.')};
 $('pf-inss20').checked=guardaLocal.get('rs_inss20')==='1';$('pf-inss20').onchange=e=>{guardaLocal.set('rs_inss20',e.target.checked?'1':'0');if(D)cnpjTela($('i-mes').value)};
 $('pf-novidades').onchange=async e=>{const r=await sb.rpc('link_preferencias',{tok:TOK,p_cnpj:null,p_novidades:e.target.checked});
   if(r.error){e.target.checked=!e.target.checked;avisa('Não consegui salvar a preferência.',true);return}avisa(e.target.checked?'Combinado: avisamos as novidades no WhatsApp.':'Pronto: sem avisos de novidades.')};

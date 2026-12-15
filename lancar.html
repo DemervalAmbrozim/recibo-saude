@@ -300,7 +300,7 @@ details>summary{min-height:44px;display:flex;align-items:center;cursor:pointer}<
         <label>Nome de quem paga (obrigatório se o CPF acima for de outra pessoa) <input id="n-pag-nome" autocomplete="off"></label>
       </div>
       <div id="contato" hidden class="row">
-        <label>WhatsApp do paciente (opcional) <input id="n-tel" inputmode="tel" maxlength="15" placeholder="(00) 99999-9999"></label>
+        <label>WhatsApp do paciente (opcional): coloque só o número de quem vai receber o recibo <input id="n-tel" inputmode="tel" maxlength="15" placeholder="(00) 99999-9999"></label>
         <label>2º WhatsApp (opcional): o recibo vai para os dois, ex. o do pagador <input id="n-tel2" inputmode="tel" maxlength="15" placeholder="(00) 99999-9999"></label>
         <label style="grid-column:1/-1">E-mail do paciente (opcional) <input id="n-email" type="email" autocomplete="off"></label>
       </div>
@@ -621,7 +621,7 @@ details>summary{min-height:44px;display:flex;align-items:center;cursor:pointer}<
         <textarea id="ir-obs" rows="2" placeholder="Algo que não bate ou que a Lado a Lado Saúde precisa saber"></textarea>
         <button id="b-ir-ok" type="button" class="pri">Validar e enviar à Lado a Lado Saúde</button>
       </div>
-      <label style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" id="pf-recpac" style="width:auto"> Declaro, como controladora dos dados (LGPD), que o paciente autorizou o recebimento do recibo neste WhatsApp (com bloqueio permanente por PARAR). Só assim a Lado a Lado Saúde manda o PDF direto ao paciente; quem não tiver WhatsApp na ficha, eu encaminho</label>
+      <label style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" id="pf-recpac" style="width:auto"> Declaro, como controladora dos dados (LGPD), que os números que eu cadastrar na ficha (WhatsApp e 2º WhatsApp) são de quem autorizou receber o recibo, e que respondo por eles. A Lado a Lado Saúde envia o PDF aos números cadastrados, com o meu nome e o bloqueio permanente por PARAR. Ficha sem número: o PDF vem só para mim</label>
       <label style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" id="pf-inss20" style="width:auto"> Contribuo ao INSS pelo plano de 20% (aposentadoria por tempo de contribuição). Sem marcar, a conta usa o plano simplificado de 11% do salário mínimo.</label>
       <label style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" id="pf-novidades" style="width:auto"> Quero receber pelo WhatsApp avisos de novidades, como a conta para virar CNPJ</label>
     </div>
