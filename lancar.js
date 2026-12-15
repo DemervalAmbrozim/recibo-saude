@@ -221,7 +221,7 @@ async function extrasTela(plano){const r=await sb.rpc('meus_extras',{tok:TOK});i
     :'Com ela a Lado a Lado Saúde emite os seus recibos no Receita Saúde. Leva 5 minutos.';
   $('i-proc').querySelector('h2').textContent=corr?(ps.status==='vencida'?'Sua procuração venceu':'Ajuste na sua procuração'):env?'Procuração em conferência':'Falta a sua procuração no e-CAC';
   $('pf-novidades').checked=!!EX.aceita_novidades;$('pf-recpac').checked=!!EX.recibo_paciente;if(D)cnpjTela($('i-mes').value);
-  PROC_CORR=corr;try{proximaAcao();trilhaTela()}catch(e){console.warn('[rs] lancar.js:165',e)}}   // 14/12/2026 (Lote 16): so DEPOIS de resolver link_status_procuracao (antes rodava com o Início ainda desatualizado)
+  PROC_CORR=corr;try{trilhaTela();proximaAcao()}catch(e){console.warn('[rs] lancar.js:165',e)}}   // 14/12/2026 (Lote 16): so DEPOIS de resolver link_status_procuracao (antes rodava com o Início ainda desatualizado)
 $('proc-passos').ontoggle=()=>$('proc-passos').dataset.visto=1;
 $('b-proc').onclick=async()=>{if(!confirm('Você cadastrou a procuração no e-CAC para o CPF do responsável pela Lado a Lado Saúde, com o serviço IRPF - Carnê Leão Web?'))return;
   const r=await sb.rpc('link_pedido',{tok:TOK,p_tipo:'procuracao',p_media:null,p_economia:null,p_origem:'app'});
@@ -252,9 +252,13 @@ function proximaAcao(){const t=$('px-t'),sub=$('px-s'),b=$('px-b');if(!t)return;
   const pend=(typeof pagos==='function'?pagos().filter(x=>!x.emitido&&!x.em_pedido):[]),proc=$('i-proc')&&!$('i-proc').hidden&&EX&&(PROC_CORR||(EX.procuracao!=='enviada'&&EX.procuracao!=='conferida'));   // procuracao conferida mas com correcao pedida/vencida TAMBEM e a proxima acao
   const mes=new Date().toISOString().slice(0,7),dosMes=(typeof pagos==='function'?pagos():[]).filter(x=>String(x.data||'').startsWith(mes));
   const vai=(titulo,texto,rot,fn)=>{t.textContent=titulo;sub.textContent=texto;b.hidden=!rot;if(rot){b.textContent=rot;b.onclick=fn}};
-  if(proc)return vai('Falta a sua procuração na Receita','É o que permite à Lado a Lado Saúde emitir os recibos em seu nome. Leva poucos minutos e você cancela quando quiser.','Ver o passo a passo',()=>{$('i-proc').scrollIntoView({behavior:'smooth',block:'start'});const d=$('proc-passos');if(d)d.open=true});
+  // 14/12/2026 (re-APROVO do agy): com a trilha visivel, o cartao mostra o MESMO passo que ela (lancar, zap, procuracao): uma fonte so de ordem. Correcao de procuracao pedida passa na frente de tudo.
+  if(!PROC_CORR){const tr=$('i-trilha');if(tr&&!tr.hidden&&typeof trilhaPassos==='function'){const x=trilhaPassos().find(y=>!y.ok&&!y.opc);if(x&&['lancar','proc'].includes(x.id))return vai(x.t,x.d,x.rot,x.fn)}}
+  // 14/12/2026 (alinhado com o agy): a ordem e a da trilha. Conta sem nenhum atendimento lancado: LANCAR vem antes da procuracao (resultado em 1 minuto); a procuracao sobe antes so quando ha atendimento ou correcao pedida
+  const totalPag=(typeof pagos==='function'?pagos().length:0);
+  if(proc&&(PROC_CORR||totalPag>0))return vai(PROC_CORR&&$('i-proc').querySelector('h2')?$('i-proc').querySelector('h2').textContent:'Falta a sua procuração na Receita','É o que permite à Lado a Lado Saúde emitir os recibos em seu nome. Leva poucos minutos e você cancela quando quiser.','Ver o passo a passo',()=>{$('i-proc').scrollIntoView({behavior:'smooth',block:'start'});const d=$('proc-passos');if(d)d.open=true});
   if(pend.length)return vai(`${pend.length} atendimento${pend.length>1?'s':''} aguardando recibo`,`Total de ${brl(pend.reduce((s,x)=>s+ +x.valor,0))}. Peça o recibo e você recebe em até 1 dia útil.`,'Pedir o recibo agora',()=>$('i-pendcard').scrollIntoView({behavior:'smooth',block:'start'}));
-  if(!dosMes.length)return vai('Lance o primeiro atendimento do mês','É rápido: paciente, valor e forma de pagamento. O resto a gente organiza.','Lançar agora',()=>document.querySelector('nav button[data-t=t-lan]').click());
+  if(!dosMes.length)return vai(totalPag===0?'Lance o seu primeiro atendimento':'Lance o primeiro atendimento do mês','É rápido: paciente, valor e forma de pagamento. O resto a gente organiza.','Lançar agora',()=>document.querySelector('nav button[data-t=t-lan]').click());
   vai('Tudo em dia por aqui ✅','Seus atendimentos do mês estão lançados e sem recibo pendente. Veja abaixo o seu mês.','',null)}
 // Meus recibos (18/11/2026): lista os PDFs já emitidos, por mês, com os links de 1 hora que a função zap devolve (os mesmos do "baixar tudo")
 $('b-meus-rec').onclick=async()=>{const box=$('meus-rec'),b=$('b-meus-rec');b.disabled=true;
@@ -481,11 +485,12 @@ $('pl-limpa').onclick=()=>{const ano=String(new Date().getFullYear());orcGrava(a
 // Aparece no Início para conta nova (até 30 dias) e some quando tudo está feito ou quando ela esconde.
 function trilhaPassos(){
   const pg=pagos(),ano=String(new Date().getFullYear()),emite=true; // 29/11: em todos os planos nós emitimos
-  const temRecibo=D.atendimentos.some(x=>x.emitido),procOk=EX&&(EX.procuracao==='enviada'||EX.procuracao==='conferida');
+  const temRecibo=D.atendimentos.some(x=>x.emitido||x.em_pedido),   // 14/12 (auditor frio): recibo ja PEDIDO conta como passo feito (o cartao ja exclui em_pedido)
+   procOk=!PROC_CORR&&EX&&(EX.procuracao==='enviada'||EX.procuracao==='conferida');   // 14/12/2026: correcao pedida ou procuracao vencida NAO conta como feita
   const teste=CONTA&&CONTA.situacao==='teste';
   const L=[
    {id:'lancar',t:'Lance o seu primeiro atendimento',d:'Paciente, valor e forma de pagamento. Leva 1 minuto e você já vê o seu mês.',ok:pg.length>0,rot:'Lançar agora',fn:()=>document.querySelector('nav button[data-t=t-lan]').click()},
-   {id:'zap',t:'Salve o nosso número no WhatsApp',d:'Leva 10 segundos. É por ele que você lança, pede o recibo e recebe os avisos.',ok:guardaLocal.get('rs_trilha_zap')==='1',rot:'Mandar oi',fn:()=>{guardaLocal.set('rs_trilha_zap','1');window.open('https://wa.me/5527995253255?text='+encodeURIComponent('Oi! Acabei de criar a minha conta.'),'_blank','noopener');setTimeout(trilhaTela,300)}}];
+   {id:'zap',t:'Salve o nosso número no WhatsApp',d:'Leva 10 segundos. É por ele que você lança, pede o recibo e recebe os avisos.',ok:guardaLocal.get('rs_trilha_zap')==='1',opc:true,rot:'Mandar oi',fn:()=>{guardaLocal.set('rs_trilha_zap','1');window.open('https://wa.me/5527995253255?text='+encodeURIComponent('Oi! Acabei de criar a minha conta.'),'_blank','noopener');setTimeout(()=>{trilhaTela();proximaAcao()},300)}}];
   if(emite)L.push({id:'proc',t:'Dê a procuração para a gente emitir os seus recibos',d:'Leva 5 minutos e você cancela quando quiser.',ok:!!procOk,rot:'Ver o passo a passo',fn:()=>{const e=$('i-proc');if(e){e.hidden=false;e.scrollIntoView({behavior:'smooth',block:'start'});const d=$('proc-passos');if(d)d.open=true}}});
   L.push({id:'recibo',t:emite?'Peça o seu primeiro recibo':'Veja o arquivo dos seus recibos para importar',d:emite?'Você recebe o recibo, ou o motivo de não termos conseguido, em até 1 dia útil.':'O seu plano inclui o arquivo pronto para importar no Receita Saúde.',ok:temRecibo,rot:emite?'Pedir o recibo':'Ver',fn:()=>{const e=$('i-pendcard');if(e)e.scrollIntoView({behavior:'smooth',block:'start'})}});
   L.push({id:'ano',t:'Defina o seu plano do ano',d:'Quanto você pretende receber por mês. Você acompanha o orçado e o realizado.',ok:orcTem(orcLer(ano)),rot:'Definir',fn:()=>{const e=$('i-plano');if(e){e.scrollIntoView({behavior:'smooth',block:'start'});const d=$('pl-ajuste');if(d)d.open=true}}});
@@ -502,13 +507,13 @@ function trilhaTela(){
   $('tr-t').textContent=feitos===0?'Comece por aqui':feitos===L.length-1?'Falta só um passo':'Seus primeiros passos';
   $('tr-s').textContent=(teste?`Teste grátis: ${dias>1?`faltam ${dias} dias`:dias===1?'termina amanhã':'termina hoje'}. `:'')+`${feitos} de ${L.length} passos feitos. Em poucos minutos o app já trabalha para você.`;
   const m=$('tr-m');m.className='meter';m.firstElementChild.style.width=(feitos/L.length*100)+'%';
-  const prox=L.findIndex(x=>!x.ok);
+  const prox=L.findIndex(x=>!x.ok&&!x.opc);   // 14/12 (decisao do Hexa, delegada pelo Demerval): o passo do WhatsApp e opcional, fica na lista mas NAO trava o destaque nem o cartao (marca so neste aparelho)
   $('tr-l').innerHTML=L.map((x,i)=>x.ok?`<li class="feito"><span class="bola" aria-hidden="true">✓</span><div><b>${esc(x.t)}</b></div><span class="sub">Feito</span></li>`
     :i===prox?`<li class="agora"><span class="bola" aria-hidden="true">${i+1}</span><div><b>${esc(x.t)}</b><small>${esc(x.d)}</small></div><button type="button" class="pri" data-tr="${x.id}">${esc(x.rot)}</button></li>`
     :`<li class="curta"><span class="bola" aria-hidden="true">${i+1}</span><button type="button" class="linha" data-tr="${x.id}">${esc(x.t)}</button></li>`).join('');
   $('tr-l').querySelectorAll('button[data-tr]').forEach(b=>b.onclick=()=>L.find(x=>x.id===b.dataset.tr).fn());
 }
-$('tr-fecha')&&($('tr-fecha').onclick=()=>{guardaLocal.set('rs_trilha_fim','1');$('i-trilha').hidden=true});
+$('tr-fecha')&&($('tr-fecha').onclick=()=>{guardaLocal.set('rs_trilha_fim','1');$('i-trilha').hidden=true;proximaAcao()});   // 14/12/2026: o cartao 'proxima acao' deixa de seguir a trilha escondida
 let ABA_ATUAL='t-ini';
 addEventListener('popstate',e=>{mostra((e.state&&e.state.aba)||'t-ini',false)});
 function mostra(t,hist){document.querySelectorAll('main>section').forEach(s=>s.hidden=s.id!==t);
