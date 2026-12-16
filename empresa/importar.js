@@ -6,7 +6,9 @@ const soD=s=>String(s==null?'':s).replace(/\D/g,'');
 const norm0=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().trim();
 function cnpjOk(c){c=soD(c);if(c.length!==14||/^(\d)\1+$/.test(c))return false;const d=(n)=>{let s=0,p=n-7;for(let i=0;i<n;i++){s+=+c[i]*p--;if(p<2)p=9}const r=s%11;return r<2?0:11-r};return d(12)===+c[12]&&d(13)===+c[13]}
 function cpfOk(c){c=soD(c);if(c.length!==11||/^(\d)\1+$/.test(c))return false;for(let t=9;t<11;t++){let s=0;for(let i=0;i<t;i++)s+=+c[i]*(t+1-i);if(((s*10)%11)%10!==+c[t])return false}return true}
-const SM_IMP={2026:1621};   // salário mínimo de referência; se o ano não estiver aqui, não valida piso
+// S-51 (15/12/2026, decisão do Demerval): o salário mínimo NÃO mora mais aqui. Vem da tabela da folha do ano (folha.js), que no sistema com login é registrada com os parâmetros legais do banco (pj_parametro_legal);
+// sem tabela do ano (ou fora da folha), não valida o piso, como antes. Nenhum valor é inventado.
+function salarioMinimoDoAno(ano){try{if(typeof tabelaFolha==='function'){const t=tabelaFolha(ano);return t&&t.sm>0?t.sm:null}}catch(e){console.warn('salario minimo indisponivel',e&&e.message)}return null}
 function dataIso(s){s=String(s||'').trim();let m=s.match(/^(\d{4})-(\d{2})-(\d{2})$/)||(s.match(/^(\d{2})\/(\d{2})\/(\d{4})$/)&&[0].concat(s.match(/^(\d{2})\/(\d{2})\/(\d{4})$/).slice(1).reverse()));if(!m)return null;const [a,b,c]=[+m[1],+m[2],+m[3]],d=new Date(Date.UTC(a,b-1,c));return d.getUTCFullYear()===a&&d.getUTCMonth()===b-1&&d.getUTCDate()===c?`${m[1]}-${m[2]}-${m[3]}`:null}
 function numBR(s){s=String(s==null?'':s).trim().replace(/[R$\s]/g,'');if(!s)return NaN;if(/,/.test(s))s=s.replace(/\./g,'').replace(',','.');return +s}
 function lerCarteiraCSV(txt,hoje){
@@ -26,7 +28,7 @@ function lerCarteiraCSV(txt,hoje){
     const emp={nome,cpf,cargo:g(I.cargo),salario:numBR(g(I.sal)),admissao:dataIso(g(I.adm)),dependentes:parseInt(g(I.dep)||'0',10)||0,linha:ln},m=[];
     if(!nome)m.push('nome vazio');if(!cpfOk(cpf))m.push('CPF inválido');if(!(emp.salario>0))m.push('salário inválido');if(!emp.admissao)m.push('admissão inválida (use AAAA-MM-DD ou DD/MM/AAAA)');
     else if(emp.admissao>hoje)m.push('admissão no futuro');
-    if(!m.length){const sm=SM_IMP[+hoje.slice(0,4)];if(sm&&emp.salario<sm)avisos.push({linha:ln,motivo:`salário de ${nome} abaixo do mínimo (${sm}): confirme se é jornada parcial`});
+    if(!m.length){const sm=salarioMinimoDoAno(+hoje.slice(0,4));if(sm&&emp.salario<sm)avisos.push({linha:ln,motivo:`salário de ${nome} abaixo do mínimo (${sm}): confirme se é jornada parcial`});
       if(cl.empregados.some(x=>x.cpf===cpf))m.push('CPF repetido na mesma empresa')}
     if(m.length)erros.push({linha:ln,motivo:`${nome||'empregado'}: ${m.join('; ')}`});else cl.empregados.push(emp)}
   return {clientes:[...mapa.values()],erros,avisos}}

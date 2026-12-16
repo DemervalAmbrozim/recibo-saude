@@ -2,6 +2,23 @@
 // Regra: nada de dado clínico de paciente. Erros do banco viram frases em português. RLS e permissões moram no banco; aqui só chamamos.
 // Rascunho: o SQL 048 só existe no PC até o "pode publicar" da frente Empresa; sem ele, o banco real responde "função não existe" e a tela mostra o aviso certo.
 const ERROS_PJ_EXTRA={
+ // 228/230 (15/12/2026): guia de etapas e teto de IA.
+ 'a etapa ainda tem pendencia':'Esta etapa ainda tem pendência no sistema. Resolva a pendência antes de concluir.',
+ 'a etapa ja esta cumprida: nao ha o que pular':'Esta etapa já está cumprida: não há o que pular.',
+ 'etapa inexistente':'Etapa não encontrada.',
+ 'etapa ja concluida':'Esta etapa já foi concluída.',
+ 'fonte desconhecida':'Origem do alerta desconhecida.',
+ 'informe a referencia do alerta':'Informe qual alerta está sendo ignorado.',
+ 'modulo invalido':'Módulo inválido.',
+ 'nada a retomar nesta etapa':'Não há nada a retomar nesta etapa.',
+ 'origem do alerta invalida':'Origem do alerta inválida.',
+ 'sem acesso de operacao a esta empresa':'Você não tem permissão de operação nesta empresa. Peça ao administrador.',
+ 'so o administrador dispensa obrigacao legal':'Só o administrador (titular ou reserva) dispensa uma obrigação legal, com motivo.',
+ 'so o administrador pula etapa critica':'Só o administrador (titular ou reserva) pula uma etapa crítica, com motivo.',
+ 'so o administrador retoma etapa critica pulada':'Só o administrador (titular ou reserva) retoma uma etapa crítica pulada.',
+ 'so o administrador define o teto de IA':'Só o administrador (titular ou reserva) define o teto de IA.',
+ 'so o administrador ve o consumo de IA':'Só o administrador (titular ou reserva) vê o consumo de IA.',
+ 'teto invalido':'Teto inválido: use de 0 a 100000 chamadas por mês (0 desliga a IA).',
  'Valor monetario deve ter exatamente 2 casas decimais':'Valor com mais de 2 casas decimais. Use centavos exatos, por exemplo 10,50.',
  'codigo invalido':'Código de indicação inválido.','conta nao cadastrada':'Conta não cadastrada.',   // vêm de usar_indicacao (149), recriada na 157; o catálogo de erros varre a 157 inteira
  'Valor monetario invalido':'Valor em reais inválido (precisa ser um número com até 2 casas).',

@@ -11,7 +11,7 @@ const A3_2027=A3.slice(0,5).concat([[4.8e6,.329,648000]]),A5_2027=A5.slice(0,5).
 const tabelaAnexo=(anexo,ano)=>{const a=ano&&ano>=2027&&ano<=2028;return anexo==='III'?(a?A3_2027:A3):(a?A5_2027:A5)};
 const LIM_ME=360e3, LIM_EPP=4.8e6;
 // INSS do empregado 2026 (progressivo; teto = TETO de regras.js): faixas sobre o salário mínimo e o teto da Portaria MPS/MF 13/2026
-const INSS_EMP=[[1621,.075],[2902.84,.09],[4354.27,.12],[8475.55,.14]];
+const INSS_EMP=[[SM,.075],[2902.84,.09],[4354.27,.12],[8475.55,.14]];
 const DEP_IR=189.59;           // dedução por dependente, IRRF mensal
 const HONORARIO={0:299,1:349,2:399,3:449}; // faixa SUGERIDA (pesquisa 16/11, projeto/contabilidade-pj-pesquisa-precos-folha): é estimativa, não preço fechado
 const r2c=x=>Math.round(x*100)/100;

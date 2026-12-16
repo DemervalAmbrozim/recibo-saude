@@ -114,8 +114,10 @@ function reformaRitmo(ats,ano,meses){if(meses<1)return null;const rec=soma(ats.f
 // ao teto) + Carnê-Leão. CNPJ: Simples Anexo III com pró-labore de 28% (Fator R, LC 123 art. 18 §§ 5º-J, 5º-M e 24), INSS de 11%
 // e IR do pró-labore, mais o contador. Fica de fora o ISS (a PF paga à parte; no Simples vem no DAS), então a conta favorece a PF.
 // Só sugere conversar com o contador quando a economia passa de R$ 300 por mês.
-const ANO_TABELA=2026; // S-51: ano a que valem SM e TETO abaixo; os resultados que usam SM/TETO levam `anoTabela` e, em outro ano, `avisoAnoTabela` (atualizar no dia do decreto, junto com folha.js)
-const SM=1621, TETO=8475.55, CONTADOR=400; // salário mínimo e teto do INSS 2026 (Decreto 12.797/2025, Portaria MPS/MF 13/2026)
+// S-51 (15/12/2026, decisão do Demerval): o app do autônomo funciona OFFLINE, então o salário mínimo e o teto moram numa TABELA POR ANO neste arquivo único (nunca soltos em outros arquivos).
+// Janeiro = um item novo aqui, com a fonte, no dia em que o decreto sair (junto com folha.js) + teste. Os resultados que usam SM/TETO levam `anoTabela` e, em outro ano, `avisoAnoTabela`.
+const TABELA_ANO={2026:{SM:1621,TETO:8475.55,fonte:'Decreto 12.797/2025 (salário mínimo); Portaria Interministerial MPS/MF 13/2026 (teto do INSS)'}};
+const ANO_TABELA=Math.max(...Object.keys(TABELA_ANO).map(Number)), SM=TABELA_ANO[ANO_TABELA].SM, TETO=TABELA_ANO[ANO_TABELA].TETO, CONTADOR=400;
 const A3=[[180e3,.06,0],[360e3,.112,9360],[720e3,.135,17640],[1.8e6,.16,35640],[3.6e6,.21,125640],[4.8e6,.33,648000]]; // Anexo III, LC 155/2016, conferido no Planalto em 28/10
 // INSS da PF: padrão = plano simplificado, 11% do salário mínimo (o contador consultor, 09/11/2026); p20=true usa 20% da receita (do mínimo ao teto), com aposentadoria por tempo de contribuição.
 function cnpjAviso(ats,ds,mes,p20){
