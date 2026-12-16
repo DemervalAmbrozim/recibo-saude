@@ -18,6 +18,8 @@ const ERROS_PJ_EXTRA={
  'so o administrador retoma etapa critica pulada':'Só o administrador (titular ou reserva) retoma uma etapa crítica pulada.',
  'so o administrador define o teto de IA':'Só o administrador (titular ou reserva) define o teto de IA.',
  'so o administrador ve o consumo de IA':'Só o administrador (titular ou reserva) vê o consumo de IA.',
+ 'sem acesso a carteira':'Entre com o segundo fator para ver a carteira de empresas.',
+ 'paginacao invalida':'Paginação inválida. Recarregue a tela.',
  'teto invalido':'Teto inválido: use de 0 a 100000 chamadas por mês (0 desliga a IA).',
  'Valor monetario deve ter exatamente 2 casas decimais':'Valor com mais de 2 casas decimais. Use centavos exatos, por exemplo 10,50.',
  'codigo invalido':'Código de indicação inválido.','conta nao cadastrada':'Conta não cadastrada.',   // vêm de usar_indicacao (149), recriada na 157; o catálogo de erros varre a 157 inteira
@@ -514,6 +516,7 @@ function criaDados(sb){
     try{return await fn()}finally{if(pegou){try{await sb.rpc('pj_trava_soltar',{emp,p_tabela:tabela,p_registro:String(registro)})}catch(x){console.warn('trava não solta (expira sozinha em 5 min):',x&&x.message)}}}};
   return comRegistroDeRecusa(sb,{
     async empresas(){return ck(await sb.rpc('pj_minhas_empresas'))||[]},
+    async gpsCarteira(comp,limite,inicio){return ck(await sb.rpc('pj_gps_carteira',{p_comp:comp,p_limite:limite||50,p_inicio:inicio||0}))||[]},   // 232 (GPS Multi-Empresa)
     async passos(emp){return ck(await sb.from('pj_passo').select('passo,status,dono,prova,prazo').eq('empresa_id',emp).order('passo'))||[]},
     async empregados(emp){return ck(await sb.from('pj_empregado').select('id,nome').eq('empresa_id',emp).order('nome'))||[]},
     // Mensagens e documentos com o contador, e acesso de sócio (supabase/058)
