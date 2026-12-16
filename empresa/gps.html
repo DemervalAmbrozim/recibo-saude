@@ -32,6 +32,7 @@ a.ir{background:var(--accent);color:var(--accent-fg);border-color:var(--accent);
     <label>Mês de trabalho<input type="month" id="mes"></label>
     <button type="button" id="atualiza">Atualizar</button>
   </div>
+  <section class="card" id="copiloto" aria-live="polite" hidden></section>
   <p class="msg" id="msg" role="status" hidden></p>
   <div id="lista" aria-live="polite"></div>
   <button type="button" id="mais" hidden>Ver mais empresas</button>
@@ -39,6 +40,7 @@ a.ir{background:var(--accent);color:var(--accent-fg);border-color:var(--accent);
 <script src="../config.js"></script>
 <script src="pj-dados.js"></script>
 <script src="gps-logica.js"></script>
+<script src="copiloto-logica.js"></script>
 <script src="gps.js"></script>
 </body>
 </html>

@@ -19,6 +19,9 @@ const ERROS_PJ_EXTRA={
  'so o administrador define o teto de IA':'Só o administrador (titular ou reserva) define o teto de IA.',
  'so o administrador ve o consumo de IA':'Só o administrador (titular ou reserva) vê o consumo de IA.',
  'sem acesso a carteira':'Entre com o segundo fator para ver a carteira de empresas.',
+ 'so o administrador ve o painel de auditoria':'Só o administrador (titular ou reserva) vê o painel de auditoria.',
+ 'periodo invalido':'Período inválido: escolha no máximo 366 dias.',
+ 'acao de auditoria invalida':'Ação de auditoria inválida.',
  'paginacao invalida':'Paginação inválida. Recarregue a tela.',
  'teto invalido':'Teto inválido: use de 0 a 100000 chamadas por mês (0 desliga a IA).',
  'Valor monetario deve ter exatamente 2 casas decimais':'Valor com mais de 2 casas decimais. Use centavos exatos, por exemplo 10,50.',
@@ -517,6 +520,12 @@ function criaDados(sb){
   return comRegistroDeRecusa(sb,{
     async empresas(){return ck(await sb.rpc('pj_minhas_empresas'))||[]},
     async gpsCarteira(comp,limite,inicio){return ck(await sb.rpc('pj_gps_carteira',{p_comp:comp,p_limite:limite||50,p_inicio:inicio||0}))||[]},   // 232 (GPS Multi-Empresa)
+    async gpsEmpresa(emp,comp){const r=ck(await sb.rpc('pj_gps_empresa',{p_emp:emp,p_comp:comp}));return Array.isArray(r)?r[0]||null:r||null},   // 233 (Copiloto do livro)
+    async meuNome(){try{const r=await sb.rpc('pj_meu_nome');return r&&!r.error&&typeof r.data==='string'?r.data:null}catch(x){console.warn('[nome]',x&&x.message);return null}},   // 233 (Copiloto)
+    async painelAuditoria(de,ate,acao,limite,inicio,emp){return ck(await sb.rpc('pj_painel_auditoria',{p_de:de,p_ate:ate,p_empresa:emp||null,p_acao:acao||null,p_limite:limite||100,p_inicio:inicio||0}))||[]},   // 233 (só administrador)
+    async painelResumo(de,ate){return ck(await sb.rpc('pj_painel_auditoria_resumo',{p_de:de,p_ate:ate}))||[]},
+    async iaEstado(){const r=ck(await sb.rpc('pj_ia_estado'));return Array.isArray(r)?r[0]||null:r||null},   // 230
+    async iaTetoDefinir(max){ck(await sb.rpc('pj_ia_teto_definir',{p_max:max}))},
     async passos(emp){return ck(await sb.from('pj_passo').select('passo,status,dono,prova,prazo').eq('empresa_id',emp).order('passo'))||[]},
     async empregados(emp){return ck(await sb.from('pj_empregado').select('id,nome').eq('empresa_id',emp).order('nome'))||[]},
     // Mensagens e documentos com o contador, e acesso de sócio (supabase/058)
