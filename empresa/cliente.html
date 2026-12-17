@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-U4Sz5AJwgoHXHGvlgbg8oGGF+B1v0xAvcC0pyNHtUNE=' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://yfcogdqahsmaynyggqnk.supabase.co; connect-src 'self' https://yfcogdqahsmaynyggqnk.supabase.co wss://yfcogdqahsmaynyggqnk.supabase.co; font-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-zfOijY/qYK28OAB/OTlrwojSPJTgT4nolf6xoUIVdS0=' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://yfcogdqahsmaynyggqnk.supabase.co; connect-src 'self' https://yfcogdqahsmaynyggqnk.supabase.co wss://yfcogdqahsmaynyggqnk.supabase.co; font-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Minha empresa · Lado a Lado Saúde</title>
 <meta name="robots" content="noindex">
@@ -146,7 +146,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
  $('p-ok').onclick=async function(){var b=this;b.disabled=true;try{await DB.concluirPasso(EMP,+$('p-sel').value,$('p-prova').value);msg('p-out','Passo concluído. Obrigado!');$('p-prova').value='';await passos()}catch(e){msg('p-out',traduzErroPj(e),true)}b.disabled=false};
  $('e-abrir').onclick=async function(){var b=this,t=$('e-tipo').value;b.disabled=true;try{var p=planoEvento(t,{socios:Math.max(1,Math.floor(+$('e-soc').value||1))});await DB.abrirEvento(EMP,t,{socios:+$('e-soc').value||0},p.total);msg('e-out','Pedido aberto: '+p.nome+'. O contador cuida dos '+p.total+' passos e você acompanha aqui.');await pedidos()}catch(e){msg('e-out',traduzErroPj(e),true)}b.disabled=false};
  TIPOS_EVENTO.forEach(function(k){var o=document.createElement('option');o.value=k;o.textContent=NOMES_EVENTO[k];$('e-tipo').appendChild(o)});
- (async function(){await carrega();var sb=window.__SB_MOCK||(typeof supabase!=='undefined'&&typeof CONFIG!=='undefined'?supabase.createClient(CONFIG.url,CONFIG.chave):null),st=$('st');
+ (async function(){await carrega();var sb=window.__SB_MOCK||(typeof supabase!=='undefined'&&typeof CONFIG!=='undefined'?supabase.createClient(CONFIG.url,CONFIG.chave,{auth:{storage:CONFIG.armazenamento}}):null),st=$('st');
   // 12/12/2026 (Sublote 6B): Sair da conta (antes não havia como sair desta tela): encerra a sessão e apaga TUDO deste aparelho
   $('b-sair').onclick=async function(){try{if(sb&&sb.auth)await sb.auth.signOut()}catch(e){console.warn('[rs] sair sem rede',e)}try{localStorage.clear();sessionStorage.clear()}catch(e){}location.replace('entrar.html')};
   if(!sb){st.textContent='Não consegui conectar agora. Tente de novo em instantes.';return}

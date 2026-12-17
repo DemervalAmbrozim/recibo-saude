@@ -29,7 +29,7 @@ async function carrega(mais){
 function carregaLib(){return new Promise(function(res){if(window.__SB_MOCK||typeof supabase!=='undefined')return res();var s=document.createElement('script'),t=setTimeout(res,5000);s.integrity='sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT';s.crossOrigin='anonymous';s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js';s.onload=function(){clearTimeout(t);res()};s.onerror=function(){clearTimeout(t);res()};document.head.appendChild(s)})}
 async function init(){
   await carregaLib();
-  var sb=window.__SB_MOCK||(typeof supabase!=='undefined'&&typeof CONFIG!=='undefined'?supabase.createClient(CONFIG.url,CONFIG.chave):null);
+  var sb=window.__SB_MOCK||(typeof supabase!=='undefined'&&typeof CONFIG!=='undefined'?supabase.createClient(CONFIG.url,CONFIG.chave,{auth:{storage:CONFIG.armazenamento}}):null);
   if(!sb||typeof criaDados!=='function'){aviso('Não consegui ligar ao servidor.',true);return}
   DB=criaDados(sb);try{NOME=await DB.meuNome()}catch(x){console.warn('[gps] nome',x&&x.message)}mes=GpsLogica.mesPadrao(new Date().toISOString().slice(0,10));$('mes').value=mes.slice(0,7);
   $('atualiza').onclick=function(){var v=$('mes').value+'-01';if(!GpsLogica.mesValido(v)){aviso('Escolha um mês válido.',true);return}mes=v;carrega(false)};

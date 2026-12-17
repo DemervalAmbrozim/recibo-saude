@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-o3RKXJzBv4qVX52mE7EUwtOD6937TkeetWOtT1iPgbA=' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://yfcogdqahsmaynyggqnk.supabase.co; connect-src 'self' https://yfcogdqahsmaynyggqnk.supabase.co wss://yfcogdqahsmaynyggqnk.supabase.co; font-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-mG+w2DAj4WvesbfDHdaRRr9X1n2/jsXpG254vLeSeyo=' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://yfcogdqahsmaynyggqnk.supabase.co; connect-src 'self' https://yfcogdqahsmaynyggqnk.supabase.co wss://yfcogdqahsmaynyggqnk.supabase.co; font-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>Módulos do contador, Minha empresa</title>
@@ -555,7 +555,7 @@ function eventos(){var t=$('e-tipo').value,p=planoEvento(t,{registro:$('e-reg').
  async function empregados(){var s=$('bd-emp');s.innerHTML='';try{(await DB.empregados(EMP)).forEach(function(x){var o=document.createElement('option');o.value=x.id;o.textContent=x.nome;s.appendChild(o)})}catch(e){console.warn('[rs] modulos.html:479',e)}if(!s.options.length){var o=document.createElement('option');o.value='';o.textContent='(nenhum empregado cadastrado)';s.appendChild(o)}}
  async function escolhe(id){EMP=id;await passos();await empregados();window.__bdEmpregados=empregados;if(window.__bdLiga)await window.__bdLiga(DB,id)}
  function carrega(){return new Promise(function(res){if(window.__SB_MOCK||typeof supabase!=='undefined')return res();var s=document.createElement('script'),t=setTimeout(res,5000);s.integrity='sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT';s.crossOrigin='anonymous';s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js';s.integrity='sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT';s.crossOrigin='anonymous';s.onload=s.onerror=function(){clearTimeout(t);res()};document.head.appendChild(s)})}
- async function init(){await carrega();var sb=window.__SB_MOCK||(typeof supabase!=='undefined'&&typeof CONFIG!=='undefined'?supabase.createClient(CONFIG.url,CONFIG.chave):null),st=$('cx-st');
+ async function init(){await carrega();var sb=window.__SB_MOCK||(typeof supabase!=='undefined'&&typeof CONFIG!=='undefined'?supabase.createClient(CONFIG.url,CONFIG.chave,{auth:{storage:CONFIG.armazenamento}}):null),st=$('cx-st');
   if(!sb){st.textContent='modo exemplo (sem conexão com o banco)';return}
   try{var s=await sb.auth.getSession();if(!s.data||!s.data.session){st.innerHTML='modo exemplo. Para gravar, <a href="entrar.html">entre com o seu e-mail</a>.';return}
    DB=criaDados(sb);window.__bdDB=DB;var es=await DB.empresas();if(!es.length){st.textContent='você ainda não tem empresa cadastrada.';return}

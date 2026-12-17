@@ -1,7 +1,7 @@
 // Ligação da Folha da empresa com o banco (29/11/2026, SQL 117): um estado por empresa, com versão. Sem login, a tela segue no ensaio local.
 (function(){
 async function ligar(){
-  const sb=window.__SB_MOCK||(typeof supabase!=='undefined'&&typeof CONFIG!=='undefined'&&CONFIG.empresa!==false?supabase.createClient(CONFIG.url,CONFIG.chave):null);
+  const sb=window.__SB_MOCK||(typeof supabase!=='undefined'&&typeof CONFIG!=='undefined'&&CONFIG.empresa!==false?supabase.createClient(CONFIG.url,CONFIG.chave,{auth:{storage:CONFIG.armazenamento}}):null);
   if(!sb)return {modo:'sem-conexao'};
   const s=await sb.auth.getSession(),sessao=s.data&&s.data.session;
   if(!sessao)return {modo:'sem-login'};

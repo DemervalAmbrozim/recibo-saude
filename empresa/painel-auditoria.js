@@ -20,7 +20,7 @@ async function ia(){try{var e=await DB.iaEstado();$('ia-estado').textContent=e?(
   catch(x){$('ia-estado').textContent=traduz(x)}}
 function carregaLib(){return new Promise(function(res){if(window.__SB_MOCK||typeof supabase!=='undefined')return res();var s=document.createElement('script'),t=setTimeout(res,5000);s.integrity='sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT';s.crossOrigin='anonymous';s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js';s.onload=function(){clearTimeout(t);res()};s.onerror=function(){clearTimeout(t);res()};document.head.appendChild(s)})}
 async function init(){await carregaLib();
-  var sb=window.__SB_MOCK||(typeof supabase!=='undefined'&&typeof CONFIG!=='undefined'?supabase.createClient(CONFIG.url,CONFIG.chave):null);
+  var sb=window.__SB_MOCK||(typeof supabase!=='undefined'&&typeof CONFIG!=='undefined'?supabase.createClient(CONFIG.url,CONFIG.chave,{auth:{storage:CONFIG.armazenamento}}):null);
   if(!sb||typeof criaDados!=='function'){aviso('Não consegui ligar ao servidor.',true);return}
   DB=criaDados(sb);var p=L.periodoPadrao(new Date().toISOString().slice(0,10),30);$('de').value=p.de;$('ate').value=p.ate;
   $('acao').insertAdjacentHTML('beforeend',Object.keys(L.ACOES).map(function(k){return '<option value="'+esc(k)+'">'+esc(L.ACOES[k])+'</option>'}).join(''));

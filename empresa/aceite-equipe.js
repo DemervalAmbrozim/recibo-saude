@@ -10,7 +10,7 @@ async function cliente(){
   if(window.__SB_MOCK)return window.__SB_MOCK;
   await carrega('../config.js',function(){return typeof CONFIG!=='undefined'});
   await carrega('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js',function(){return typeof supabase!=='undefined'},'sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT');   // 13/12/2026 (Lote 10B): versão fixa + SRI, igual às demais páginas
-  return typeof supabase!=='undefined'&&typeof CONFIG!=='undefined'?supabase.createClient(CONFIG.url,CONFIG.chave):null}
+  return typeof supabase!=='undefined'&&typeof CONFIG!=='undefined'?supabase.createClient(CONFIG.url,CONFIG.chave,{auth:{storage:CONFIG.armazenamento}}):null}
 function modal(onAceito){
   var d=document.createElement('div');d.id='aceite-equipe';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-labelledby','aceite-t');
   d.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px';
