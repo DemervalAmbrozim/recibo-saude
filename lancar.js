@@ -210,7 +210,7 @@ document.addEventListener('click',async e=>{const k=e.target.dataset&&e.target.d
   e.target.disabled=false});
 
 // ---------- Procuração, pacote Vire CNPJ e preferências (supabase/016; revisão de 28/10/2026) ----------
-let EX=null,CONTA=null,PROC_CORR=false,EXST=null,PROC_DIAS=null;   // EXST: null=carregando, 'ok', 'falhou' (auditor frio 14/12: trilha e cartao so desenham depois de saber o estado da procuracao)
+let EX=null,CONTA=null,PROC_CORR=false,EXST=null,PROC_DIAS=null,PROC_ST=null;   // EXST: null=carregando, 'ok', 'falhou' (auditor frio 14/12: trilha e cartao so desenham depois de saber o estado da procuracao)
 const TIT_PROC='Falta a sua procuração no e-CAC';   // titulo UNICO da procuracao (cartao do Início e secao)
 const guardaLocal={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 async function extrasTela(plano,tent){let r;try{r=await sb.rpc('meus_extras',{tok:TOK})}catch(e){r={error:e}}
@@ -221,6 +221,7 @@ async function extrasTela(plano,tent){let r;try{r=await sb.rpc('meus_extras',{to
   let ps=null;try{const q=await sb.rpc('link_status_procuracao',{tok:TOK});if(!q.error)ps=q.data}catch(e){console.warn('[rs] lancar.js:proc',e)}
   const corr0=!!ps&&(ps.status==='correcao_solicitada'||ps.status==='vencida');
   // 17/12 (Fernanda): a validade da procuração aparece no Início para sempre (não só nos 30 primeiros dias): verde = válida, amarelo = vence em até 30 dias, vermelho = venceu.
+  PROC_ST=ps?ps.status:'nao_informada';
   PROC_DIAS=ps&&ps.status==='aprovada'&&ps.validade?Math.round((new Date(ps.validade+'T12:00:00')-new Date(hojeISO()+'T12:00:00'))/864e5):null;
   const avencer=PROC_DIAS!==null&&PROC_DIAS>=0&&PROC_DIAS<=30,corr=corr0||avencer;
   {const ok=$('i-procok');if(ok){const v=PROC_DIAS!==null&&PROC_DIAS>30;ok.hidden=!v;if(v)$('procok-t').textContent='✓ Procuração válida até '+dBR(ps.validade)+'. Quando faltar 30 dias, avisamos aqui para você renovar.'}}
@@ -577,7 +578,10 @@ function telaIni(){telaDarf();
     <div style="text-align:right"><div class="num">${brl(x.valor)}</div><button class="small" data-cor="${x.id}" type="button">Corrigir</button> <button class="small" data-del="${x.id}" type="button">Apagar</button></div></div>`).join('')
     +`<div class="item"><b>Total marcado</b><b class="num">${brl(pend.filter(x=>SEL_PED.has(x.id)).reduce((s,x)=>s+ +x.valor,0))}</b></div>`
     :'<div class="sub">Nenhum pagamento para pedir recibo agora. Lance os atendimentos na aba Lançar.</div>';
-  {const n=pend.filter(x=>SEL_PED.has(x.id)).length,b=$('b-zap');b.disabled=!n;b.textContent=n?`Pedir recibo de ${n} pagamento${n>1?'s':''}`:'Marque os recibos que quer pedir'}
+  {const n=pend.filter(x=>SEL_PED.has(x.id)).length,b=$('b-zap'),sem=EXST==='ok'&&PROC_ST!==null&&PROC_ST!=='aprovada',av=$('ped-aviso-proc');
+   // 17/12 (Fernanda tocou várias vezes e nada foi pedido): o banco só aceita pedido de recibo com a procuração confirmada; o app avisa ANTES, na tela, em vez de deixar tocar e falhar
+   av.hidden=!sem||!pend.length;av.textContent=PROC_ST==='vencida'?'Você já pode lançar os atendimentos, mas ainda não conseguimos receber o pedido de recibo: a sua procuração venceu. Faça uma nova (veja o cartão da procuração acima) e a gente libera.':'Você já pode lançar os atendimentos e marcá-los. O pedido de recibo só é liberado depois que a Lado a Lado Saúde confirmar a sua procuração (veja o cartão da procuração acima). Assim que confirmarmos, o botão libera.';
+   b.disabled=!n||sem;b.textContent=sem?'Pedido libera quando a procuração for confirmada':n?`Pedir recibo de ${n} pagamento${n>1?'s':''}`:'Marque os recibos que quer pedir'}
   {const jp=pagos().filter(x=>!x.emitido&&x.em_pedido);$('ja-ped-t').hidden=$('ja-ped').hidden=!jp.length;
    $('ja-ped').innerHTML=jp.map(x=>`<div class="item"><div><b>${esc(x.paciente)}</b><div class="meta">pago em ${dBR(x.data)} · ${esc(x.forma)}</div></div><div style="text-align:right"><div class="num">${brl(x.valor)}</div><span class="pill">pedido enviado · você não precisa fazer nada</span></div></div>`).join('')}
   try{proximaAcao()}catch(e){console.warn('[rs] lancar.js:500',e)}
