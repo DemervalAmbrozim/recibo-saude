@@ -670,7 +670,9 @@ function posSalvo(nome,valor,data,extra){const p=$('pos');if(!p)return;
   else if(!LANCADOS.length)return;   // chamada sem dados (2ª, depois do pacote): só atualiza a tela
   $('pos-lista').innerHTML=LANCADOS.map(x=>`<li>✓ <b>${esc(x.nome)}</b> · ${brl(x.valor)} · ${dBR(x.data)}${x.extra?' · '+esc(x.extra):''}</li>`).join('');
   $('pos-n').textContent=`${LANCADOS.length} atendimento${LANCADOS.length>1?'s':''} salvo${LANCADOS.length>1?'s':''} agora, ${brl(LANCADOS.reduce((s,x)=>s+ +x.valor,0))}.`;
-  $('pos-pedir').textContent='Ir pedir os recibos';
+  {const sem=EXST==='ok'&&PROC_ST!==null&&PROC_ST!=='aprovada';   // 17/12: sem procuração confirmada o recibo NÃO pode ser pedido; a confirmação não pode convidar a pedir
+   $('pos-txt').innerHTML=sem?'<b>O atendimento está guardado.</b> O <b>pedido do recibo ainda não está liberado</b>: depende da confirmação da sua procuração pela Lado a Lado Saúde (veja o cartão da procuração no Início). Continue lançando; quando a procuração for confirmada, você pede todos de uma vez.':'Já está em <b>"Recibos para pedir"</b> (aba Início). <b>Você escolhe quando pedir</b>: pode continuar lançando outros atendimentos agora e pedir todos os recibos de uma vez depois. Nada é enviado até você tocar em Pedir.';
+   $('pos-pedir').textContent=sem?'Ver a procuração':'Ir pedir os recibos'}
   p.hidden=false;p.scrollIntoView({behavior:'smooth',block:'center'})}
 function pagoTela(){const p=$('pago').checked;$('l-data').textContent=p?'Data do pagamento':'Data do atendimento';$('pago-dica').hidden=p}
 $('pago').onchange=pagoTela;
@@ -1177,7 +1179,7 @@ $('b-emp-dmed').onclick=async()=>{const r=await exporta('link_exportar');if(r.er
 $('data').addEventListener('input',diasAutoTela);$('data').addEventListener('change',diasAutoTela);['dias-s','data','pac-n','valor'].forEach(id=>{const e=$(id);if(e)e.addEventListener('input',diasPrevTela)});
 
 $('pos-outro').onclick=()=>{$('pos').hidden=true;const f=$('pac');if(f){f.scrollIntoView({behavior:'smooth',block:'center'});f.focus()}};   // 17/12: continuar lançando, sem ser levada ao pedido
-$('pos-pedir').onclick=()=>{$('pos').hidden=true;LANCADOS.length=0;const b=document.querySelector('nav button[data-t=t-ini]');if(b)b.click();setTimeout(()=>$('i-pendcard').scrollIntoView({behavior:'smooth',block:'start'}),200)}; // 17/12: leva à lista para a pessoa MARCAR o que pedir (não pede tudo de uma vez)
+$('pos-pedir').onclick=()=>{$('pos').hidden=true;if(EXST==='ok'&&PROC_ST!==null&&PROC_ST!=='aprovada'){const b=document.querySelector('nav button[data-t=t-ini]');if(b)b.click();setTimeout(()=>{const e=$('i-proc');if(e&&!e.hidden)e.scrollIntoView({behavior:'smooth',block:'start'})},200);return}LANCADOS.length=0;const b=document.querySelector('nav button[data-t=t-ini]');if(b)b.click();setTimeout(()=>$('i-pendcard').scrollIntoView({behavior:'smooth',block:'start'}),200)}; // 17/12: leva à lista para a pessoa MARCAR o que pedir (não pede tudo de uma vez)
 $('pos-ver').onclick=()=>{$('pos').hidden=true;document.querySelector('nav button[data-t=t-ini]').click();setTimeout(()=>$('i-pendcard').scrollIntoView({behavior:'smooth'}),150)};
 $('pos-fecha').onclick=()=>{$('pos').hidden=true};
 
