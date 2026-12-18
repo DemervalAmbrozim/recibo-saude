@@ -281,6 +281,7 @@ details>summary{min-height:44px;display:flex;align-items:center;cursor:pointer}<
     </div>
     <div class="card" id="i-pendcard">
       <h2>Recibos para pedir</h2>
+      <div id="faixa3" class="sub" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-weight:600" aria-label="Andamento dos recibos"></div>
       <div class="sub">Estes pagamentos <b>ainda não foram pedidos</b>. Marque os que quer e toque em <b>Pedir recibo</b>. Depois de pedir, eles saem daqui e vão para "Já pedidos".</div>
       <div class="list" id="pend"></div>
       <div id="ped-aviso-proc" class="sub" hidden style="font-weight:600;color:var(--warn,#8a5a00)"></div>
@@ -296,6 +297,12 @@ details>summary{min-height:44px;display:flex;align-items:center;cursor:pointer}<
 
   <!-- LANÇAR: atendimento -->
   <section id="t-lan" hidden style="display:grid;gap:16px">
+    <div class="card" id="l-primeira" hidden>
+      <h2>Como pedir um recibo</h2>
+      <ol class="sub" style="margin:0;padding-left:20px;display:grid;gap:4px"><li><b>Preencha e salve</b> o atendimento aqui embaixo.</li><li>Na aba <b>Início</b>, em <b>"Recibos para pedir"</b>, <b>confira</b> e <b>marque</b> os que quer.</li><li>Toque em <b>Pedir recibo</b>. Você recebe o recibo, ou o motivo de não termos conseguido, em até 1 dia útil.</li></ol>
+      <div class="sub">Pode lançar vários atendimentos antes de pedir. Este aviso some depois do seu primeiro pedido.</div>
+      <button class="small" id="l-primeira-fecha" type="button">Entendi</button>
+    </div>
     <form class="card" id="f-at">
       <h2>Novo atendimento</h2>
       <label>Paciente <select id="pac"></select></label>
@@ -658,7 +665,7 @@ details>summary{min-height:44px;display:flex;align-items:center;cursor:pointer}<
 <script src="plano.js?v=1"></script>
 <script src="importar.js?v=53"></script>
 <script src="convenio.js?v=52"></script>
-<script src="csv-seguro.js"></script><script src="shared/dinheiro.js"></script><script src="colar-pedido.js?v=3"></script><script src="lancar.js?v=97"></script>
+<script src="csv-seguro.js"></script><script src="shared/dinheiro.js"></script><script src="colar-pedido.js?v=3"></script><script src="lancar.js?v=98"></script>
 <script src="instalar.js?v=63"></script>
 </body>
 </html>

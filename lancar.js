@@ -582,6 +582,9 @@ function telaIni(){telaDarf();
    // 17/12 (Fernanda tocou várias vezes e nada foi pedido): o banco só aceita pedido de recibo com a procuração confirmada; o app avisa ANTES, na tela, em vez de deixar tocar e falhar
    av.hidden=!sem||!pend.length;av.textContent=PROC_ST==='vencida'?'Você já pode lançar os atendimentos, mas ainda não conseguimos receber o pedido de recibo: a sua procuração venceu. Faça uma nova (veja o cartão da procuração acima) e a gente libera.':'Você já pode lançar os atendimentos e marcá-los. O pedido de recibo só é liberado depois que a Lado a Lado Saúde confirmar a sua procuração (veja o cartão da procuração acima). Assim que confirmarmos, o botão libera.';
    b.disabled=!n||sem;b.textContent=sem?'Pedido libera quando a procuração for confirmada':n?`Pedir recibo de ${n} pagamento${n>1?'s':''}`:'Marque os recibos que quer pedir'}
+  {const pg=pagos(),np=pg.filter(x=>!x.emitido&&!x.em_pedido).length,nq=pg.filter(x=>!x.emitido&&x.em_pedido).length,ne=pg.filter(x=>x.emitido).length;
+   $('faixa3').innerHTML=`<span>① Lançado e ainda não pedido: ${np}</span> <span aria-hidden="true">→</span> <span>② Pedido enviado: ${nq}</span> <span aria-hidden="true">→</span> <span>③ Recibo emitido: ${ne}</span>`;
+   const lp=$('l-primeira');if(lp)lp.hidden=!!guardaLocal.get('rs_primeira_ok')||D.atendimentos.some(x=>x.em_pedido||x.emitido)}   // 17/12: aviso da 1ª vez; some depois do 1º pedido ou do "Entendi"
   {const jp=pagos().filter(x=>!x.emitido&&x.em_pedido);$('ja-ped-t').hidden=$('ja-ped').hidden=!jp.length;
    $('ja-ped').innerHTML=jp.map(x=>`<div class="item"><div><b>${esc(x.paciente)}</b><div class="meta">pago em ${dBR(x.data)} · ${esc(x.forma)}</div></div><div style="text-align:right"><div class="num">${brl(x.valor)}</div><span class="pill">pedido enviado · você não precisa fazer nada</span></div></div>`).join('')}
   try{proximaAcao()}catch(e){console.warn('[rs] lancar.js:500',e)}
@@ -876,6 +879,7 @@ function erroRegraPedido(m){m=String(m||'');
   if(/possivel duplicidade/i.test(m))return 'O pedido não foi aberto: parece que um desses pagamentos já teve recibo emitido fora do sistema. Confirme abaixo, em "Antes de pedir o recibo".';
   if(/ja emitido|ja esta (no|em um) pedido/i.test(m))return 'Não precisa pedir de novo: um desses pagamentos já tem recibo emitido ou já está em um pedido aberto. Veja o andamento em "Pedido de recibo".';
   return null}
+$('l-primeira-fecha').onclick=()=>{guardaLocal.set('rs_primeira_ok','1');$('l-primeira').hidden=true};
 let pedindoRecibo=false;
 // 17/12 (Fernanda): a pessoa MARCA quais recibos pedir (ou "Marcar todos"); só os marcados vão no pedido; depois aparece confirmação fixa na tela.
 document.addEventListener('change',e=>{const t=e.target;if(!t||!t.matches)return;

@@ -40,14 +40,25 @@ async function inicio(){
   $('c-email').textContent=r.data.email||'';mostra('e-cad');
 }
 
+// 17/12: autopreenchimento do e-mail (o último usado neste aparelho) e botão para abrir a caixa de entrada do provedor certo
+const lerEmail=()=>{try{return localStorage.getItem('rs_ultimo_email')||''}catch(e){return ''}};
+if($('email')&&!$('email').value)$('email').value=lerEmail();
+function provedorMail(em){let d=String(em||'').split('@')[1]||'';d=d.toLowerCase();
+  if(/^(gmail|googlemail)\.com$/.test(d))return {n:'Gmail',u:'https://mail.google.com/'};
+  if(/^(hotmail|outlook|live|msn)\./.test(d))return {n:'Outlook',u:'https://outlook.live.com/mail/'};
+  if(/^yahoo\./.test(d))return {n:'Yahoo Mail',u:'https://mail.yahoo.com/'};
+  if(/^(icloud|me|mac)\.com$/.test(d))return {n:'iCloud Mail',u:'https://www.icloud.com/mail'};
+  return null}
 $('e-email').onsubmit=async e=>{e.preventDefault();
   const r=await sb.auth.signInWithOtp({email:$('email').value.trim(),options:{emailRedirectTo:new URL('entrar.html',location.href).href,data:{origem:ORIGEM}}});
   const ok=$('email-ok');ok.hidden=false;ok.className='msg'+(r.error?' err':'');
+  if(!r.error){try{localStorage.setItem('rs_ultimo_email',$('email').value.trim())}catch(x){console.warn('[rs] guardar e-mail',x)}}
   // Sem servidor de e-mail próprio o Supabase manda poucos e-mails por hora: o erro de limite vira orientação
   if(!r.error&&CONFIG.codigo){$('cod-box').hidden=false;$('cod').focus()}
   ok.textContent=!r.error?(CONFIG.codigo?'E-mail enviado. Digite o código de 6 números ou toque no link do e-mail (veja também o spam).':'Link enviado. Abra seu e-mail neste celular e toque no link (veja também o spam).')
     :/rate|limit|seconds/i.test(r.error.message)?'Muitos pedidos agora. Espere alguns minutos e tente de novo, ou fale com a Lado a Lado Saúde pelo WhatsApp.'
     :'Não consegui enviar o link. Confira o e-mail e tente de novo.';
+  {const pv=r.error?null:provedorMail($('email').value);let a=$('abrir-mail');if(!a){a=document.createElement('a');a.id='abrir-mail';a.className='cta sec';a.rel='noopener';a.target='_blank';ok.after(a)}a.hidden=!pv;if(pv){a.href=pv.u;a.textContent='Abrir o meu '+pv.n}}
 };
 
 // Código do e-mail (Resend no domínio): serve quando o link abre em outro navegador, como o do app do Gmail
