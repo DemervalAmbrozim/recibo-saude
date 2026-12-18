@@ -314,6 +314,8 @@ $('b-lgpd-excluir').onclick=async()=>{const b=$('b-lgpd-excluir');
 $('pf-recpac').onchange=async e=>{const r=await sb.rpc('link_recibo_paciente',{tok:TOK,p_ok:e.target.checked});  // reunião o contador consultor 31/10, item 50
   if(r.error){e.target.checked=!e.target.checked;avisa('Não consegui salvar.',true);return}EX.recibo_paciente=e.target.checked;   // marcar = declaração de consentimento (223): o banco grava a data; desmarcar revoga
   avisa(e.target.checked?'Declaração registrada: o recibo vai aos números que você cadastrar na ficha de cada paciente (com PARAR permanente). Confira os números: o que for digitado errado chega a outra pessoa.':'Desligado: os recibos voltam a vir só para você.')};
+// 18/12 (Termos v1.9): a cl. 4.5 só vale para quem já era usuário a partir de 02/01/2027 (aviso de 15 dias, cl. 12.1); até lá a caixa não aparece
+const HIST_DESDE='2027-01-02';if(new Date().toISOString().slice(0,10)<HIST_DESDE){const l=$('pf-hist').closest('label');if(l)l.hidden=true}
 $('pf-hist').onchange=async e=>{const r=await sb.rpc('link_historico_receita',{tok:TOK,p_ok:e.target.checked});   // 17/12: cl. 4.5 (opt-in expresso, desmarcado por padrão; o banco grava data, versão e período)
   if(r.error){e.target.checked=!e.target.checked;avisa('Não consegui salvar a sua escolha. Tente de novo.',true);return}
   $('pf-hist-st').textContent=r.data&&r.data.consentido?'Autorização registrada em '+new Date(r.data.em).toLocaleDateString('pt-BR')+' (últimos '+r.data.periodo_meses+' meses). A equipe avisa quando os pacientes estiverem cadastrados.':'Sem autorização.';
