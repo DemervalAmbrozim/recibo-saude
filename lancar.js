@@ -210,7 +210,7 @@ document.addEventListener('click',async e=>{const k=e.target.dataset&&e.target.d
   e.target.disabled=false});
 
 // ---------- Procuração, pacote Vire CNPJ e preferências (supabase/016; revisão de 28/10/2026) ----------
-let EX=null,CONTA=null,PROC_CORR=false,EXST=null;   // EXST: null=carregando, 'ok', 'falhou' (auditor frio 14/12: trilha e cartao so desenham depois de saber o estado da procuracao)
+let EX=null,CONTA=null,PROC_CORR=false,EXST=null,PROC_DIAS=null;   // EXST: null=carregando, 'ok', 'falhou' (auditor frio 14/12: trilha e cartao so desenham depois de saber o estado da procuracao)
 const TIT_PROC='Falta a sua procuração no e-CAC';   // titulo UNICO da procuracao (cartao do Início e secao)
 const guardaLocal={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 async function extrasTela(plano,tent){let r;try{r=await sb.rpc('meus_extras',{tok:TOK})}catch(e){r={error:e}}
@@ -219,12 +219,16 @@ async function extrasTela(plano,tent){let r;try{r=await sb.rpc('meus_extras',{to
   // Procuração: todo plano precisa (nós emitimos); conferida some
   // 13/12/2026 (Lote 12): a conferência da Assessoria (167) pode PEDIR CORREÇÃO ou marcar como VENCIDA: o Início mostra o motivo e a orientação (antes só a tela procuracao.html mostrava)
   let ps=null;try{const q=await sb.rpc('link_status_procuracao',{tok:TOK});if(!q.error)ps=q.data}catch(e){console.warn('[rs] lancar.js:proc',e)}
-  const corr=!!ps&&(ps.status==='correcao_solicitada'||ps.status==='vencida');
+  const corr0=!!ps&&(ps.status==='correcao_solicitada'||ps.status==='vencida');
+  // 17/12 (Fernanda): a validade da procuração aparece no Início para sempre (não só nos 30 primeiros dias): verde = válida, amarelo = vence em até 30 dias, vermelho = venceu.
+  PROC_DIAS=ps&&ps.status==='aprovada'&&ps.validade?Math.round((new Date(ps.validade+'T12:00:00')-new Date(hojeISO()+'T12:00:00'))/864e5):null;
+  const avencer=PROC_DIAS!==null&&PROC_DIAS>=0&&PROC_DIAS<=30,corr=corr0||avencer;
+  {const ok=$('i-procok');if(ok){const v=PROC_DIAS!==null&&PROC_DIAS>30;ok.hidden=!v;if(v)$('procok-t').textContent='✓ Procuração válida até '+dBR(ps.validade)+'. Quando faltar 30 dias, avisamos aqui para você renovar.'}}
   $('i-proc').hidden=EX.procuracao==='conferida'&&!corr;
   const env=EX.procuracao==='enviada'&&!corr;$('b-proc').hidden=env;$('proc-passos').open=(!env&&!$('proc-passos').dataset.visto)||corr;
-  $('proc-sit').textContent=corr?(ps.status==='vencida'?'A sua procuração venceu. Cadastre uma nova no e-CAC e toque em "Já fiz a procuração".':'Precisamos de um ajuste na sua procuração'+(ps.motivo?': '+ps.motivo+'.':'.')+(ps.orientacao?' '+ps.orientacao:'')+' Depois de corrigir, toque em "Já fiz a procuração".'):env?`Recebemos o seu aviso${EX.procuracao_em?' em '+new Date(EX.procuracao_em).toLocaleDateString('pt-BR'):''}. A Lado a Lado Saúde confere no e-CAC em até 1 dia útil.`
+  $('proc-sit').textContent=avencer?`A sua procuração vence ${PROC_DIAS===0?'hoje':PROC_DIAS===1?'amanhã':'em '+PROC_DIAS+' dias'} (${dBR(ps.validade)}). Depois dessa data não conseguimos emitir os seus recibos. Faça uma nova no e-CAC com o passo a passo abaixo e toque em "Já fiz a procuração".`:corr?(ps.status==='vencida'?'A sua procuração venceu. Cadastre uma nova no e-CAC e toque em "Já fiz a procuração".':'Precisamos de um ajuste na sua procuração'+(ps.motivo?': '+ps.motivo+'.':'.')+(ps.orientacao?' '+ps.orientacao:'')+' Depois de corrigir, toque em "Já fiz a procuração".'):env?`Recebemos o seu aviso${EX.procuracao_em?' em '+new Date(EX.procuracao_em).toLocaleDateString('pt-BR'):''}. A Lado a Lado Saúde confere no e-CAC em até 1 dia útil.`
     :'Com ela a Lado a Lado Saúde emite os seus recibos no Receita Saúde. Leva 5 minutos.';
-  $('i-proc').querySelector('h2').textContent=corr?(ps.status==='vencida'?'Sua procuração venceu':'Ajuste na sua procuração'):env?'Procuração em conferência':TIT_PROC;
+  $('i-proc').querySelector('h2').textContent=avencer?'Sua procuração vai vencer':corr?(ps.status==='vencida'?'Sua procuração venceu':'Ajuste na sua procuração'):env?'Procuração em conferência':TIT_PROC;
   $('pf-novidades').checked=!!EX.aceita_novidades;$('pf-recpac').checked=!!EX.recibo_paciente;if(D)cnpjTela($('i-mes').value);
   PROC_CORR=corr;try{trilhaTela();proximaAcao()}catch(e){console.warn('[rs] lancar.js:165',e)}}   // 14/12/2026 (Lote 16): so DEPOIS de resolver link_status_procuracao (antes rodava com o Início ainda desatualizado)
 $('proc-passos').ontoggle=()=>$('proc-passos').dataset.visto=1;
@@ -489,6 +493,7 @@ $('pl-limpa').onclick=()=>{const ano=String(new Date().getFullYear());orcGrava(a
 // ---------- Primeiros passos (20/11/2026, pedido do Demerval: "bem rápido, intuitivo, para a pessoa não cancelar em 7 dias") ----------
 // Cada passo se marca SOZINHO com o que o app já sabe (atendimento lançado, procuração, recibo, orçado, plano); só o "mandar oi" é manual.
 // Aparece no Início para conta nova (até 30 dias) e some quando tudo está feito ou quando ela esconde.
+const tPrTrilha=()=>($('i-proc')&&$('i-proc').querySelector('h2')?$('i-proc').querySelector('h2').textContent:'Procuração');
 function trilhaPassos(){
   const pg=pagos(),ano=String(new Date().getFullYear()),emite=true; // 29/11: em todos os planos nós emitimos
   const temRecibo=D.atendimentos.some(x=>x.emitido||x.em_pedido),   // 14/12 (auditor frio): recibo ja PEDIDO conta como passo feito (o cartao ja exclui em_pedido)
@@ -497,7 +502,7 @@ function trilhaPassos(){
   const L=[
    {id:'lancar',t:'Lance o seu primeiro atendimento',d:'Paciente, valor e forma de pagamento. Leva 1 minuto e você já vê o seu mês.',ok:pg.length>0,rot:'Lançar agora',fn:()=>document.querySelector('nav button[data-t=t-lan]').click()},
    {id:'zap',t:'Salve o nosso número no WhatsApp',d:'Leva 10 segundos. É por ele que você lança, pede o recibo e recebe os avisos.',ok:guardaLocal.get('rs_trilha_zap')==='1',opc:true,rot:'Mandar oi',fn:()=>{guardaLocal.set('rs_trilha_zap','1');window.open('https://wa.me/5527995253255?text='+encodeURIComponent('Oi! Acabei de criar a minha conta.'),'_blank','noopener');setTimeout(()=>{trilhaTela();proximaAcao()},300)}}];
-  if(emite&&EXST==="ok")L.push({id:'proc',t:'Dê a procuração para a gente emitir os seus recibos',d:'Leva 5 minutos e você cancela quando quiser.',ok:!!procOk,rot:'Ver o passo a passo',fn:()=>{const e=$('i-proc');if(e){e.hidden=false;e.scrollIntoView({behavior:'smooth',block:'start'});const d=$('proc-passos');if(d)d.open=true}}});
+  if(emite&&EXST==="ok")L.push({id:'proc',t:PROC_CORR?tPrTrilha():'Dê a procuração para a gente emitir os seus recibos',d:PROC_CORR?($('proc-sit')?$('proc-sit').textContent:''):'Leva 5 minutos e você cancela quando quiser.',ok:!!procOk,rot:'Ver o passo a passo',fn:()=>{const e=$('i-proc');if(e){e.hidden=false;e.scrollIntoView({behavior:'smooth',block:'start'});const d=$('proc-passos');if(d)d.open=true}}});
   L.push({id:'recibo',t:emite?'Peça o seu primeiro recibo':'Veja o arquivo dos seus recibos para importar',d:emite?'Você recebe o recibo, ou o motivo de não termos conseguido, em até 1 dia útil.':'O seu plano inclui o arquivo pronto para importar no Receita Saúde.',ok:temRecibo,rot:emite?'Pedir o recibo':'Ver',fn:()=>{const e=$('i-pendcard');if(e)e.scrollIntoView({behavior:'smooth',block:'start'})}});
   L.push({id:'ano',t:'Defina o seu plano do ano',d:'Quanto você pretende receber por mês. Você acompanha o orçado e o realizado.',ok:orcTem(orcLer(ano)),rot:'Definir',fn:()=>{const e=$('i-plano');if(e){e.scrollIntoView({behavior:'smooth',block:'start'});const d=$('pl-ajuste');if(d)d.open=true}}});
   if(teste)L.push({id:'plano',t:'Escolha o seu plano',d:'A primeira cobrança só vence no fim do teste. Você pausa ou cancela quando quiser.',ok:!!(PL&&PL.plano&&PL.situacao!=='teste'),rot:'Escolher',fn:()=>{const b=document.querySelector('nav button[data-t=t-aj]');if(b)b.click();setTimeout(()=>{const e=$('aj-plano')||document.querySelector('[id*=plano-escolha]');if(e)e.scrollIntoView({behavior:'smooth'})},200)}});
@@ -655,7 +660,14 @@ function diasPrevTela(){diasChips();const r=diasSessoes($('dias-s').value,$('dat
   const dp=$('data').value,hoje=dp===hojeISO(),antes=r.lista.length&&r.lista.some(x=>x<dp.slice(0,7)+'-01');
   b.innerHTML='<b>Assim vai sair no recibo. Confira antes de salvar:</b><div style="margin-top:6px">'+esc(t)+'</div><div style="margin-top:8px"><b>Data do pagamento: '+dBR(dp)+'</b>'+(hoje?' (hoje)':'')+'</div>'+(hoje&&antes?'<div style="margin-top:6px;color:#b3261e"><b>Atenção:</b> as sessões foram em mês anterior e a data do pagamento está como hoje. Se o paciente pagou antes, troque a data acima para o dia do pagamento.</div>':'')}
 // 14/11 (Fernanda não achou como pedir o recibo nem como apagar): depois de salvar, aparece o que fazer a seguir
-function posSalvo(){const p=$('pos');if(!p)return;p.hidden=false;p.scrollIntoView({behavior:'smooth',block:'center'})}
+const LANCADOS=[];   // 17/12: o que a pessoa salvou nesta visita; fica na confirmação para ela ter certeza do que foi gravado
+function posSalvo(nome,valor,data,extra){const p=$('pos');if(!p)return;
+  if(nome!==undefined){LANCADOS.push({nome,valor,data,extra})}
+  else if(!LANCADOS.length)return;   // chamada sem dados (2ª, depois do pacote): só atualiza a tela
+  $('pos-lista').innerHTML=LANCADOS.map(x=>`<li>✓ <b>${esc(x.nome)}</b> · ${brl(x.valor)} · ${dBR(x.data)}${x.extra?' · '+esc(x.extra):''}</li>`).join('');
+  $('pos-n').textContent=`${LANCADOS.length} atendimento${LANCADOS.length>1?'s':''} salvo${LANCADOS.length>1?'s':''} agora, ${brl(LANCADOS.reduce((s,x)=>s+ +x.valor,0))}.`;
+  $('pos-pedir').textContent='Ir pedir os recibos';
+  p.hidden=false;p.scrollIntoView({behavior:'smooth',block:'center'})}
 function pagoTela(){const p=$('pago').checked;$('l-data').textContent=p?'Data do pagamento':'Data do atendimento';$('pago-dica').hidden=p}
 $('pago').onchange=pagoTela;
 $('f-at').onsubmit=async e=>{e.preventDefault();
@@ -663,9 +675,10 @@ $('f-at').onsubmit=async e=>{e.preventDefault();
   if(!(v>0)){avisa('Valor inválido. Use, por exemplo, 150,00.',true);return}
   let pac=$('pac').value;
   if(!pac){avisa('Escolha o paciente.',true);return}
+  const nomeSalvo=pac==='novo'?$('n-nome').value.trim():(($('pac').selectedOptions[0]||{}).text||'').trim();   // 17/12: para a confirmação fixa
   if(pac==='novo'){
     const nome=$('n-nome').value.trim(), cpf=so($('n-cpf').value), pag=so($('n-pag').value);
-    if(!nome){avisa('Escreva o nome do paciente.',true);return}
+    if(!/^\S{2,}(\s+\S+)+$/.test(nome)||nome.length<5){avisa('Escreva o nome completo do paciente (nome e sobrenome).',true);return}   // 17/12: mesma regra do servidor (236)
     if(!cpfOk(cpf)){avisa('CPF do paciente inválido. Confira os números.',true);return}
     if(pag&&!cpfOk(pag)){avisa('CPF de quem paga inválido.',true);return}
     if(pag&&pag!==cpf&&$('n-pag-nome').value.trim().length<3){avisa('Informe o nome de quem paga (primeiro o pagador, depois o paciente).',true);return}
@@ -711,8 +724,8 @@ $('f-at').onsubmit=async e=>{e.preventDefault();
   if(pn&&!r.error&&ds.lista.length&&r.data&&r.data.atendimento){const q=await sb.rpc('link_dias_atendimento',{tok:TOK,p_atendimento:r.data.atendimento,p_dias:ds.lista});if(q.error)avisa('Pacote salvo, mas não consegui gravar os dias. Avise a Lado a Lado Saúde.',true)}
   if(r.error){avisa(pn&&semRede(r.error)?'Pacote precisa de internet. Sem internet, lance a sessão como atendimento comum.':/Sem espaço no aparelho/.test(r.error.message||'')?r.error.message:'Não consegui salvar. Confira a data e tente de novo.',true);return}
   if(r.fila){$('valor').value='';$('dias-s').value='';diasAuto='';diasAutoTela();$('pago').checked=true;pagoTela();await carrega();$('pac').value=pac;contatoTela();avisa('Sem internet: guardado no celular. Vai sozinho quando a internet voltar.');return}
-  if(pn){$('pac-n').value='';$('valor').value='';await carrega();posSalvo();avisa(`Pacote de ${pn} sessões salvo. Um recibo só, na data do pagamento.`);return}
-  posSalvo();const pg=$('pago').checked;$('dias-s').value='';diasAuto='';diasAutoTela();$('valor').value='';$('pago').checked=true;pagoTela();await carrega();$('pac').value=pac;contatoTela();const cv=pg&&carneVencido(dt0);avisa(pg?(cv?`Atendimento salvo. Atenção: o Carnê-Leão deste mês venceu em ${cv.toLocaleDateString('pt-BR')}; se houver imposto, vai com multa e juros. Veja com o contador.`:'Atendimento salvo.'):'Salvo em "A receber". Marque quando o paciente pagar.');
+  if(pn){posSalvo(nomeSalvo,v,dt0,`pacote de ${pn} sessões`);$('pac-n').value='';$('valor').value='';await carrega();posSalvo();avisa(`Pacote de ${pn} sessões salvo. Um recibo só, na data do pagamento.`);return}
+  posSalvo(nomeSalvo,v,dt0);const pg=$('pago').checked;$('dias-s').value='';diasAuto='';diasAutoTela();$('valor').value='';$('pago').checked=true;pagoTela();await carrega();$('pac').value=pac;contatoTela();const cv=pg&&carneVencido(dt0);avisa(pg?(cv?`Atendimento salvo. Atenção: o Carnê-Leão deste mês venceu em ${cv.toLocaleDateString('pt-BR')}; se houver imposto, vai com multa e juros. Veja com o contador.`:'Atendimento salvo.'):'Salvo em "A receber". Marque quando o paciente pagar.');
 };
 
 // ---------- Despesas ----------
@@ -1159,7 +1172,8 @@ $('b-emp-dmed').onclick=async()=>{const r=await exporta('link_exportar');if(r.er
 ['valor','d-valor'].forEach(id=>{const e=$(id);if(e)e.addEventListener('input',()=>{const v=e.value.replace(/[^\d.,]/g,'');if(v!==e.value)e.value=v})});
 $('data').addEventListener('input',diasAutoTela);$('data').addEventListener('change',diasAutoTela);['dias-s','data','pac-n','valor'].forEach(id=>{const e=$(id);if(e)e.addEventListener('input',diasPrevTela)});
 
-$('pos-pedir').onclick=()=>{$('pos').hidden=true;const b=document.querySelector('nav button[data-t=t-ini]');if(b)b.click();setTimeout(()=>$('i-pendcard').scrollIntoView({behavior:'smooth',block:'start'}),200)}; // 17/12: leva à lista para a pessoa MARCAR o que pedir (não pede tudo de uma vez)
+$('pos-outro').onclick=()=>{$('pos').hidden=true;const f=$('pac');if(f){f.scrollIntoView({behavior:'smooth',block:'center'});f.focus()}};   // 17/12: continuar lançando, sem ser levada ao pedido
+$('pos-pedir').onclick=()=>{$('pos').hidden=true;LANCADOS.length=0;const b=document.querySelector('nav button[data-t=t-ini]');if(b)b.click();setTimeout(()=>$('i-pendcard').scrollIntoView({behavior:'smooth',block:'start'}),200)}; // 17/12: leva à lista para a pessoa MARCAR o que pedir (não pede tudo de uma vez)
 $('pos-ver').onclick=()=>{$('pos').hidden=true;document.querySelector('nav button[data-t=t-ini]').click();setTimeout(()=>$('i-pendcard').scrollIntoView({behavior:'smooth'}),150)};
 $('pos-fecha').onclick=()=>{$('pos').hidden=true};
 
