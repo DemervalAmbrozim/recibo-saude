@@ -50,6 +50,7 @@ const localDe=id=>D.locais.find(l=>l.id===id);
 const opLocais=(soDedutiveis,vazio)=>(vazio?`<option value="">${vazio}</option>`:'')+D.locais.filter(l=>!soDedutiveis||TIPOS[l.tipo][1]>0)
   .map(l=>`<option value="${l.id}">${esc(l.nome)} (${TIPOS[l.tipo][0]})</option>`).join('');
 const totMes=m=>D.atendimentos.filter(a=>a.pago!==false&&a.data.startsWith(m)).reduce((s,a)=>s+ +a.valor,0);
+const SEL_PED=new Set(); // 17/12: recibos que a pessoa marcou para pedir
 const pagos=()=>D.atendimentos.filter(a=>a.pago!==false); // regime de caixa: só o que já entrou
 const despMes=m=>D.despesas.filter(d=>d.data.startsWith(m));
 
@@ -262,7 +263,7 @@ function proximaAcao(){const t=$('px-t'),sub=$('px-s'),b=$('px-b');if(!t)return;
   // 14/12/2026 (alinhado com o agy): a ordem e a da trilha. Conta sem nenhum atendimento lancado: LANCAR vem antes da procuracao (resultado em 1 minuto); a procuracao sobe antes so quando ha atendimento ou correcao pedida
   const totalPag=(typeof pagos==='function'?pagos().length:0);
   if(proc&&(PROC_CORR||totalPag>0))return vai(tProc(),'É o que permite à Lado a Lado Saúde emitir os recibos em seu nome. Leva poucos minutos e você cancela quando quiser.','Ver o passo a passo',()=>{$('i-proc').scrollIntoView({behavior:'smooth',block:'start'});const d=$('proc-passos');if(d)d.open=true});
-  if(pend.length)return vai(`${pend.length} atendimento${pend.length>1?'s':''} aguardando recibo`,`Total de ${brl(pend.reduce((s,x)=>s+ +x.valor,0))}. Peça o recibo e você recebe em até 1 dia útil.`,'Pedir o recibo agora',()=>$('i-pendcard').scrollIntoView({behavior:'smooth',block:'start'}));
+  if(pend.length)return vai(`${pend.length} atendimento${pend.length>1?'s':''} ainda sem pedido de recibo`,`Total de ${brl(pend.reduce((s,x)=>s+ +x.valor,0))}. Peça o recibo e você recebe em até 1 dia útil.`,'Pedir o recibo agora',()=>$('i-pendcard').scrollIntoView({behavior:'smooth',block:'start'}));
   if(!dosMes.length)return vai(totalPag===0?'Lance o seu primeiro atendimento':'Lance o primeiro atendimento do mês','É rápido: paciente, valor e forma de pagamento. O resto a gente organiza.','Lançar agora',()=>document.querySelector('nav button[data-t=t-lan]').click());
   vai('Tudo em dia por aqui ✅','Seus atendimentos do mês estão lançados e sem recibo pendente. Veja abaixo o seu mês.','',null)}
 // Meus recibos (18/11/2026): lista os PDFs já emitidos, por mês, com os links de 1 hora que a função zap devolve (os mesmos do "baixar tudo")
@@ -282,7 +283,7 @@ $('b-meus-rec').onclick=async()=>{const box=$('meus-rec'),b=$('b-meus-rec');b.di
   b.disabled=false};
 // Índice da Ajuda (18/11/2026): rola até o bloco, sem mexer na URL (o # guarda o código do link)
 document.querySelectorAll('#aj-indice [data-vai]').forEach(b=>b.onclick=()=>{const e=$(b.dataset.vai);if(e){e.scrollIntoView({behavior:'smooth',block:'start'});const d=e.querySelector&&e.querySelector('details');if(d)d.open=true}});
-// Início: blocos de apoio recolhíveis (abertos só se tiver algo a fazer); "Seu mês" e "Aguardando recibo" ficam sempre abertos
+// Início: blocos de apoio recolhíveis (abertos só se tiver algo a fazer); "Seu mês" e "Recibos para pedir" ficam sempre abertos
 (function(){const alvo=['i-recibos'];alvo.forEach(id=>{const c=$(id);if(!c)return;const h=c.querySelector('h2');if(!h)return;
   const corpo=[...c.children].filter(x=>x!==h);const b=document.createElement('button');b.type='button';b.className='small recolhe-b';b.setAttribute('aria-expanded','false');b.textContent='Abrir';
   const fecha=v=>{corpo.forEach(x=>x.style.display=v?'none':'');b.textContent=v?'Abrir':'Fechar';b.setAttribute('aria-expanded',String(!v))};
@@ -564,10 +565,16 @@ function telaIni(){telaDarf();
     <div style="text-align:right"><div class="num">${brl(x.valor)}</div><button class="small" data-rec="${x.id}" type="button">Recebi</button> <button class="small" data-cor="${x.id}" type="button">Corrigir</button> <button class="small" data-del="${x.id}" type="button">Apagar</button></div></div>`).join('')
     +(rec.length?`<div class="item"><b>Total a receber</b><b class="num">${brl(rec.reduce((s,x)=>s+ +x.valor,0))}</b></div>`:'');
   const pend=pagos().filter(x=>!x.emitido&&!x.em_pedido);
-  $('pend').innerHTML=pend.length?pend.map(x=>`<div class="item"><div><b>${esc(x.paciente)}</b><div class="meta">pago em ${dBR(x.data)} · ${esc(x.forma)}</div></div>
+  for(const id of [...SEL_PED])if(!pend.some(x=>x.id===id))SEL_PED.delete(id);   // 17/12: o que deixou de estar "para pedir" sai da marcação
+  const todos=pend.length>0&&pend.every(x=>SEL_PED.has(x.id));
+  $('pend').innerHTML=pend.length?`<label class="item" style="cursor:pointer"><span><input type="checkbox" id="ped-todos" ${todos?'checked':''} style="width:22px;height:22px;vertical-align:middle;margin-right:10px"> <b>Marcar todos</b></span><span class="meta">${pend.length} pagamento${pend.length>1?'s':''}</span></label>`
+    +pend.map(x=>`<div class="item"><label style="display:flex;gap:10px;align-items:flex-start;cursor:pointer;flex:1"><input type="checkbox" data-sel="${x.id}" ${SEL_PED.has(x.id)?'checked':''} style="width:22px;height:22px;margin-top:2px" aria-label="Pedir recibo de ${esc(x.paciente)}"><span><b>${esc(x.paciente)}</b><div class="meta">pago em ${dBR(x.data)} · ${esc(x.forma)}</div></span></label>
     <div style="text-align:right"><div class="num">${brl(x.valor)}</div><button class="small" data-cor="${x.id}" type="button">Corrigir</button> <button class="small" data-del="${x.id}" type="button">Apagar</button></div></div>`).join('')
-    +`<div class="item"><b>Total</b><b class="num">${brl(pend.reduce((s,x)=>s+ +x.valor,0))}</b></div>`
-    :'<div class="sub">Nada aguardando recibo. Lance os atendimentos na aba Lançar.</div>';
+    +`<div class="item"><b>Total marcado</b><b class="num">${brl(pend.filter(x=>SEL_PED.has(x.id)).reduce((s,x)=>s+ +x.valor,0))}</b></div>`
+    :'<div class="sub">Nenhum pagamento para pedir recibo agora. Lance os atendimentos na aba Lançar.</div>';
+  {const n=pend.filter(x=>SEL_PED.has(x.id)).length,b=$('b-zap');b.disabled=!n;b.textContent=n?`Pedir recibo de ${n} pagamento${n>1?'s':''}`:'Marque os recibos que quer pedir'}
+  {const jp=pagos().filter(x=>!x.emitido&&x.em_pedido);$('ja-ped-t').hidden=$('ja-ped').hidden=!jp.length;
+   $('ja-ped').innerHTML=jp.map(x=>`<div class="item"><div><b>${esc(x.paciente)}</b><div class="meta">pago em ${dBR(x.data)} · ${esc(x.forma)}</div></div><div style="text-align:right"><div class="num">${brl(x.valor)}</div><span class="pill">pedido enviado · você não precisa fazer nada</span></div></div>`).join('')}
   try{proximaAcao()}catch(e){console.warn('[rs] lancar.js:500',e)}
   $('b-zap').hidden=!pend.length;
   telaConc();
@@ -606,7 +613,7 @@ function telaLan(){
   const lsel=$('a-local').value;$('a-local').innerHTML=opLocais(false,D.locais.length?'':'Cadastre seus locais na aba Despesas');
   if(lsel)$('a-local').value=lsel;$('l-local').hidden=!D.locais.length;
   $('feitos').innerHTML=D.atendimentos.slice(0,30).map(x=>`<div class="item"><div><b>${esc(x.paciente)}</b><div class="meta">${dBR(x.data)} · ${brl(x.valor)}${x.local_id&&localDe(x.local_id)?' · '+esc(localDe(x.local_id).nome):''}</div></div>
-    <div style="text-align:right"><span class="pill ${x.emitido||x.em_pedido?'':'pend'}">${x.fila?'⏳ aguardando internet':x.emitido?'recibo emitido':x.em_pedido?'recibo pedido':x.pago===false?'a receber':'aguardando'}</span>${x.emitido||x.fila?'':`<div style="margin-top:6px"><button class="small" data-del="${x.id}" type="button">Apagar</button></div>`}</div></div>`).join('')||'<div class="sub">Nenhum atendimento ainda.</div>';
+    <div style="text-align:right"><span class="pill ${x.emitido||x.em_pedido?'':'pend'}">${x.fila?'⏳ aguardando internet':x.emitido?'recibo emitido':x.em_pedido?'pedido enviado: aguarde o retorno':x.pago===false?'a receber':'ainda não pedido'}</span>${x.emitido||x.fila?'':`<div style="margin-top:6px"><button class="small" data-del="${x.id}" type="button">Apagar</button></div>`}</div></div>`).join('')||'<div class="sub">Nenhum atendimento ainda.</div>';
 }
 // WhatsApp e e-mail do paciente, para a Lado a Lado Saúde mandar o recibo (ponto 3 do contador consultor)
 function contatoTela(){const v=$('pac').value,p=D.pacientes.find(x=>x.id===v);
@@ -814,7 +821,7 @@ document.addEventListener('click',async e=>{const t=e.target.dataset||{};
     if(!(v>0)||v>+a.valor){avisa(`Valor inválido: informe até o total de ${brl(a.valor)}.`,true);return}
     if(!d||d>hojeISO()||d<a.data){avisa('Escolha a data em que recebeu: não pode ser no futuro nem antes do atendimento.',true);return}
     const b=e.target;b.disabled=true;const r=await sb.rpc('link_receber',{tok:TOK,p_atendimento:id,p_valor:v,p_data:d});b.disabled=false;if(r.error){avisa(/conta so para consulta|somente leitura/i.test(String(r.error.message))?'Conta só para consulta: regularize o plano em Ajuda > Seu plano.':'Não consegui registrar o pagamento.',true);return}
-    await carrega();avisa(v<+a.valor?`Parcela de ${brl(v)} registrada. Faltam ${brl(a.valor-v)}.`:'Pagamento registrado. Já está em Aguardando recibo.');return}
+    await carrega();avisa(v<+a.valor?`Parcela de ${brl(v)} registrada. Faltam ${brl(a.valor-v)}.`:'Pagamento registrado. Já está em Recibos para pedir.');return}
   if(t.exdesp){mostra('t-desp');$('d-valor').value=String(t.exdesp).replace('.',',');$('d-data').value=t.exdd;$('d-obs').value=t.exdo;prevDesp();$('d-cod').focus();
     avisa('Escolha o tipo de despesa e o local, confira e toque em Salvar.');return}
   if(e.target.id==='b-desp-ext'){mostra('t-lan');$('ex-card').open=true;$('ex-card').scrollIntoView();return}
@@ -851,18 +858,29 @@ function erroRegraPedido(m){m=String(m||'');
   if(/ja emitido|ja esta (no|em um) pedido/i.test(m))return 'Não precisa pedir de novo: um desses pagamentos já tem recibo emitido ou já está em um pedido aberto. Veja o andamento em "Pedido de recibo".';
   return null}
 let pedindoRecibo=false;
+// 17/12 (Fernanda): a pessoa MARCA quais recibos pedir (ou "Marcar todos"); só os marcados vão no pedido; depois aparece confirmação fixa na tela.
+document.addEventListener('change',e=>{const t=e.target;if(!t||!t.matches)return;
+  if(t.matches('[data-sel]')){t.checked?SEL_PED.add(t.dataset.sel):SEL_PED.delete(t.dataset.sel);telaIni()}
+  else if(t.id==='ped-todos'){pagos().filter(x=>!x.emitido&&!x.em_pedido).forEach(x=>t.checked?SEL_PED.add(x.id):SEL_PED.delete(x.id));telaIni()}});
+function pedMsg(t,erro){const m=$('ped-msg');m.textContent=t;m.hidden=!t;m.style.color=erro?'var(--bad,#b00020)':'var(--ok,#0a6b3d)'}
 $('b-zap').onclick=async()=>{
-  if(pedindoRecibo)return;pedindoRecibo=true;
-  let ref='',txt='status';
-  try{const r=await sb.rpc('link_pedir_recibo',{tok:TOK,p_obs:'Pedido pelo app: pedir o recibo agora',p_origem:'app'});
-    if(!r.error){ref=r.data&&r.data.referencia||'';avisa('Pedido registrado'+(ref?' (ref. '+ref+')':'')+'. Você recebe o recibo, ou o motivo de não termos conseguido, em até 1 dia útil. Abrindo o WhatsApp.');try{carrega()}catch(e){console.warn("[rs] carrega apos pedido",e)}}
+  if(pedindoRecibo)return;
+  const ids=pagos().filter(x=>!x.emitido&&!x.em_pedido&&SEL_PED.has(x.id)).map(x=>x.id),sel=pagos().filter(x=>ids.includes(x.id));
+  if(!ids.length){pedMsg('Marque pelo menos um recibo para pedir.',true);return}
+  pedindoRecibo=true;pedMsg('');
+  let ref='',falhou=false;
+  try{const r=await sb.rpc('link_pedir_recibo',{tok:TOK,p_obs:'Pedido pelo app: recibos marcados pela pessoa',p_origem:'app',p_atendimentos:ids});
+    if(!r.error){ref=r.data&&r.data.referencia||'';
+      const resumo=sel.map(x=>x.paciente+' '+brl(x.valor)).join('; ');
+      sel.forEach(x=>SEL_PED.delete(x.id));
+      pedMsg(`Transmitido${ref?' (pedido '+ref+')':''}: ${resumo}. Agora é só aguardar o retorno: você recebe o recibo, ou o motivo de não termos conseguido, em até 1 dia útil.`);
+      try{await carrega()}catch(e){console.warn("[rs] carrega apos pedido",e)}}
     else{const regra=erroRegraPedido(r.error.message);
-      if(regra){console.warn('[rs] pedir recibo recusado',r.error);avisa(regra,true,15000);pedindoRecibo=false;retroDepoisDoErro(r.error.message);return}
-      console.warn('[rs] pedir recibo',r.error);avisa('Não consegui registrar o pedido no app agora. Vou abrir o WhatsApp: mande a mensagem lá para garantir.',true);txt='pedir recibo'}
-  }catch(e){console.warn('[rs] pedir recibo',e);avisa('Sem conexão para registrar o pedido no app. Vou abrir o WhatsApp: mande a mensagem lá para garantir.',true);txt='pedir recibo'}
-  // 14/12/2026 (Lote 17): navegacao IMEDIATA depois do await (sem setTimeout: no iPhone a espera fazia o Safari tratar como abertura sem toque). O link visivel abaixo e a reserva se o Safari barrar.
-  {const url=`https://wa.me/${ZAP}?text=${encodeURIComponent(txt)}`,a=$('b-zap-wa');if(a){a.href=url;a.hidden=false}location.href=url}
-  setTimeout(()=>{pedindoRecibo=false},6000); // só libera o botão depois de a página já ter saído para o WhatsApp (e se a pessoa voltar com o botão do navegador)
+      if(regra){console.warn('[rs] pedir recibo recusado',r.error);pedMsg(regra,true);avisa(regra,true,15000);pedindoRecibo=false;retroDepoisDoErro(r.error.message);return}
+      console.warn('[rs] pedir recibo',r.error);falhou=true}
+  }catch(e){console.warn('[rs] pedir recibo',e);falhou=true}
+  if(falhou){pedMsg('NÃO consegui registrar o pedido no app. Nada foi transmitido. Toque em "Falar pelo WhatsApp" e mande a mensagem lá.',true);const a=$('b-zap-wa');if(a){a.href=`https://wa.me/${ZAP}?text=${encodeURIComponent('pedir recibo')}`;a.textContent='Falar pelo WhatsApp';a.hidden=false}}
+  pedindoRecibo=false;
 };
 
 // 09/12 (telas 165/166, achado do agy): "este pagamento antigo já teve recibo?" e "possível duplicidade" com os botões que o banco já oferece.
@@ -1141,7 +1159,7 @@ $('b-emp-dmed').onclick=async()=>{const r=await exporta('link_exportar');if(r.er
 ['valor','d-valor'].forEach(id=>{const e=$(id);if(e)e.addEventListener('input',()=>{const v=e.value.replace(/[^\d.,]/g,'');if(v!==e.value)e.value=v})});
 $('data').addEventListener('input',diasAutoTela);$('data').addEventListener('change',diasAutoTela);['dias-s','data','pac-n','valor'].forEach(id=>{const e=$(id);if(e)e.addEventListener('input',diasPrevTela)});
 
-$('pos-pedir').onclick=()=>{$('pos').hidden=true;$('b-zap').click()};
+$('pos-pedir').onclick=()=>{$('pos').hidden=true;const b=document.querySelector('nav button[data-t=t-ini]');if(b)b.click();setTimeout(()=>$('i-pendcard').scrollIntoView({behavior:'smooth',block:'start'}),200)}; // 17/12: leva à lista para a pessoa MARCAR o que pedir (não pede tudo de uma vez)
 $('pos-ver').onclick=()=>{$('pos').hidden=true;document.querySelector('nav button[data-t=t-ini]').click();setTimeout(()=>$('i-pendcard').scrollIntoView({behavior:'smooth'}),150)};
 $('pos-fecha').onclick=()=>{$('pos').hidden=true};
 

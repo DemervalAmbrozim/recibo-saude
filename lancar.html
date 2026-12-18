@@ -279,9 +279,13 @@ details>summary{min-height:44px;display:flex;align-items:center;cursor:pointer}<
       <div class="list" id="retro-lista" aria-live="polite"></div>
     </div>
     <div class="card" id="i-pendcard">
-      <h2>Aguardando recibo</h2>
+      <h2>Recibos para pedir</h2>
+      <div class="sub">Estes pagamentos <b>ainda não foram pedidos</b>. Marque os que quer e toque em <b>Pedir recibo</b>. Depois de pedir, eles saem daqui e vão para "Já pedidos".</div>
       <div class="list" id="pend"></div>
-      <button class="pri" id="b-zap" type="button">Transmitir para a Lado a Lado Saúde emitir os recibos</button>
+      <div id="ped-msg" class="sub" role="status" aria-live="polite" hidden style="font-weight:600"></div>
+      <button class="pri" id="b-zap" type="button" disabled>Marque os recibos que quer pedir</button>
+      <h3 id="ja-ped-t" hidden style="margin:16px 0 4px">Já pedidos: agora é com a Lado a Lado Saúde</h3>
+      <div class="list" id="ja-ped" hidden></div>
       <p><a id="b-zap-wa" class="cta sec" hidden rel="noopener">Se o WhatsApp não abriu, toque aqui</a></p>
       <p class="so-leitura" id="b-zap-leitura">Conta só para consulta: para pedir recibos, regularize o plano em <a href="#" data-ir-plano>Ajuda &gt; Seu plano</a>.</p>
       <div class="sub">O pedido fica registrado aqui no app e o WhatsApp abre com a mensagem <b>status</b> pronta (toque em Enviar para ver o andamento). A Lado a Lado Saúde emite no Receita Saúde e devolve os PDFs para você encaminhar. O paciente também vê o recibo no app Receita Saúde (gov.br), com o CPF dele. Lançou errado? Toque em <b>Corrigir</b> ou Apagar <b>antes</b> de transmitir: depois de emitido, o cancelamento na Receita só pode ser feito em até 10 dias após a emissão.</div>
@@ -650,7 +654,7 @@ details>summary{min-height:44px;display:flex;align-items:center;cursor:pointer}<
 <script src="plano.js?v=1"></script>
 <script src="importar.js?v=53"></script>
 <script src="convenio.js?v=52"></script>
-<script src="csv-seguro.js"></script><script src="shared/dinheiro.js"></script><script src="colar-pedido.js?v=3"></script><script src="lancar.js?v=93"></script>
+<script src="csv-seguro.js"></script><script src="shared/dinheiro.js"></script><script src="colar-pedido.js?v=3"></script><script src="lancar.js?v=94"></script>
 <script src="instalar.js?v=63"></script>
 </body>
 </html>
