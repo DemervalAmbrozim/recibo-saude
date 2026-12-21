@@ -34,6 +34,12 @@ async function copia(txt,el){try{await navigator.clipboard.writeText(txt);avisa(
 function baixa(nome,txt){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csvNeutro(txt)+'\r\n'],{type:'text/csv'}));
   a.download=nome;document.body.appendChild(a);a.click();a.remove();}
 // Erro do banco vira mensagem clara; devolve true se deu erro
+/*FONE-LOG-INI*/ // 21/12/2026: histórico de QUEM e QUANDO mexeu no telefone do paciente (tabela pacientes_fone_log, SQL 235). Nunca busca nem mostra o número; valor desconhecido nunca é impresso.
+const FONE_CAMPO={telefone:'WhatsApp',telefone2:'2º WhatsApp'},FONE_ACAO={incluido:'incluído',alterado:'alterado',removido:'removido'},FONE_QUEM={conta:'pela conta',link:'pelo link do paciente',sistema:'pelo sistema'};
+function linhasFoneLog(rows){if(!Array.isArray(rows))return[];return rows.map(r=>{
+  let quando='data inválida';const d=new Date(r&&r.em);if(!isNaN(d)){const o={};new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(d).forEach(x=>o[x.type]=x.value);quando=`${o.day}/${o.month}/${o.year} ${o.hour}:${o.minute}`}
+  return `${quando} · ${FONE_CAMPO[r&&r.campo]||'telefone'} ${FONE_ACAO[r&&r.acao]||'mudou'} ${FONE_QUEM[r&&r.quem_tipo]||''}${r&&r.equipe?' (equipe Lado a Lado)':''}`.trim()})}
+/*FONE-LOG-FIM*/
 function falhou(r,oque){if(!r.error)return false;console.error(r.error);avisa(`Não consegui ${oque}. Confira a internet e tente de novo.`,true);return true}
 
 // Estado em memória do profissional aberto
@@ -133,8 +139,8 @@ function render(){
     :'<div class="sub">Nenhum atendimento neste mês. Registre o primeiro acima.</div>';
   $('l-pac').innerHTML=pacs.length?pacs.map(p=>`<div class="item"><div><b>${esc(p.nome)}</b>
     <div class="meta mono">${fmtCpf(p.cpf)}${p.cpf_pagador?' · paga: '+(p.nome_pagador?esc(p.nome_pagador)+' ':'')+fmtCpf(p.cpf_pagador):''}</div>
-    <div class="meta">${[p.telefone&&fmtTel(p.telefone),p.email&&esc(p.email)].filter(Boolean).join(' · ')||'sem WhatsApp nem e-mail'}</div></div>
-    <div class="btns"><button class="small" data-cpac="${p.id}" type="button">Contato</button><button class="small" data-ppac="${p.id}" type="button">Pagador</button><button class="small" data-dpac="${p.id}" type="button">Excluir</button></div></div>`).join('')
+    <div class="meta">${[p.telefone&&fmtTel(p.telefone),p.email&&esc(p.email)].filter(Boolean).join(' · ')||'sem WhatsApp nem e-mail'}</div><div class="meta" id="hf-${p.id}" hidden></div></div>
+    <div class="btns"><button class="small" data-cpac="${p.id}" type="button">Contato</button><button class="small" data-hfone="${p.id}" type="button">Histórico do telefone</button><button class="small" data-ppac="${p.id}" type="button">Pagador</button><button class="small" data-dpac="${p.id}" type="button">Excluir</button></div></div>`).join('')
     :'<div class="sub">Cadastre o primeiro paciente acima.</div>';
 }
 document.addEventListener('click',async e=>{
@@ -172,6 +178,10 @@ document.addEventListener('click',async e=>{
     const novo={telefone:tel.trim()?telLimpo(tel):null,email:em.trim()||null};
     if(falhou(await sb.from('pacientes').update(novo).eq('id',p.id),'salvar o contato'))return;
     Object.assign(p,novo);render();fech();avisa('Contato salvo.');}
+  if(t.hfone){const box=$('hf-'+t.hfone);if(!box)return;if(!box.hidden){box.hidden=true;return}
+    const r=await sb.from('pacientes_fone_log').select('campo,acao,quem_tipo,equipe,em').eq('paciente_id',t.hfone).order('em',{ascending:false}).limit(30);
+    if(falhou(r,'abrir o histórico do telefone'))return;
+    const L=linhasFoneLog(r.data);box.innerHTML=L.length?L.map(x=>'<div>'+esc(x)+'</div>').join(''):'Nenhuma mudança de telefone registrada ainda.';box.hidden=false;}
   if(t.ddesp){if(falhou(await sb.from('despesas').delete().eq('id',t.ddesp),'excluir a despesa'))return;
     S.desp=S.desp.filter(d=>d.id!==t.ddesp);despTela();}
   if(t.tirar){if(falhou(await sb.from('acessos').delete().eq('profissional_id',S.prof.id).eq('user_id',t.tirar),'tirar o acesso'))return;acessosTela();}

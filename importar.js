@@ -31,13 +31,16 @@ function impTabela(txt){const linhas=String(txt).split(/\r?\n/).filter(l=>l.trim
     return {nome:impNome(c.find(x=>/[a-zà-ú]{2}/i.test(x)&&!/@/.test(x))||''),cpf:cpfs[0]||'',cpf_pagador:cpfs[1]||'',
       telefone:impTel(c.find(x=>impTel(x)&&!impCpfOk(x))||''),email:impMail(c.find(x=>/@/.test(x))||'')}})}
 
-function impLer(txt,ja){const brutos=/BEGIN:VCARD/i.test(txt)?impVcf(txt):impTabela(txt),vistos=new Set(ja||[]),r={ok:[],semCpf:[],repetidos:0};
+// 21/12/2026 (Prontidão 05:20): mesma regra do banco (SQL 236, nome_completo_ok): 5+ letras, 1ª palavra com 2+ e ao menos uma outra palavra. Antes a prévia aceitava "Ana" e o banco recusava na hora de gravar.
+function impNomeCompleto(n){n=String(n||'').trim();return n.length>=5&&/^\S{2,}(\s+\S+)+$/.test(n)}
+function impLer(txt,ja){const brutos=/BEGIN:VCARD/i.test(txt)?impVcf(txt):impTabela(txt),vistos=new Set(ja||[]),r={ok:[],semCpf:[],semNomeCompleto:[],repetidos:0};
   for(const p of brutos){if(!p.nome||p.nome.length<3)continue;
+    if(!impNomeCompleto(p.nome)){r.semNomeCompleto.push(p.nome);continue}
     if(!impCpfOk(p.cpf)){r.semCpf.push(p.nome);continue}
     if(vistos.has(p.cpf)){r.repetidos++;continue}vistos.add(p.cpf);
     if(!impCpfOk(p.cpf_pagador)||p.cpf_pagador===p.cpf)p.cpf_pagador='';r.ok.push(p)}
   return r}
-if(typeof module!=='undefined')module.exports={impLer,impVcf,impTabela};
+if(typeof module!=='undefined')module.exports={impLer,impVcf,impTabela,impNomeCompleto};
 
 // Agenda (revisão item 11): eventos do .ics (Google Agenda: endereço secreto iCal ou arquivo exportado) viram atendimentos para confirmar.
 // Casa o título do evento com a paciente pelo nome inteiro, ou 1º nome + sobrenome; sem casar (ou com 2 iguais) fica de fora.

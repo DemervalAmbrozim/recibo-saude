@@ -119,6 +119,7 @@ details>summary{min-height:44px;display:flex;align-items:center;cursor:pointer}<
 .trilha li.curta{grid-template-columns:34px 1fr;padding:4px 10px}.trilha button.linha{background:transparent;border:0;text-align:left;font:inherit;font-weight:600;font-size:15px;color:var(--fg);min-height:44px;padding:8px 0;white-space:normal;width:100%}.trilha li.curta .bola{opacity:.75}
 .trilha button{min-height:44px;padding:8px 14px;white-space:nowrap}
 @media (max-width:420px){.trilha li.agora{grid-template-columns:30px 1fr}.trilha li.agora button{grid-column:1/-1;width:100%}}
+.cta.sec{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:44px;padding:10px 18px;border:1px solid var(--accent,#0f6b55);border-radius:10px;background:transparent;color:var(--accent,#0f6b55);font-weight:700;text-decoration:none}   /* 21/12/2026 (Prontidão): classe usada em #abrir-mail, #b-zap-wa e #p-voltar não tinha estilo (virava link sublinhado sem alvo de toque) */
 </style>
 <meta name="apple-mobile-web-app-title" content="Lado a Lado">
 </head>
@@ -344,6 +345,13 @@ details>summary{min-height:44px;display:flex;align-items:center;cursor:pointer}<
         <button type="button" class="small" id="b-cp-ler">Ler o pedido</button>
         <div id="cp-prev" aria-live="polite"></div>
         <button class="pri" type="button" id="b-cp-ok" hidden>Lançar os conferidos</button>
+      </div>
+    </details>
+    <details class="card" id="pacs-card">
+      <summary><b>Meus pacientes</b> (corrigir o nome ou excluir da lista)</summary>
+      <div style="display:grid;gap:12px;margin-top:12px">
+        <div class="sub">Excluir tira o paciente da sua lista, mas os atendimentos e recibos já feitos continuam guardados (guarda fiscal de 5 anos). Paciente com atendimento sem recibo só sai depois de emitir o recibo ou excluir o atendimento.</div>
+        <div id="l-pacs" aria-live="polite"></div>
       </div>
     </details>
     <details class="card" id="imp-card">

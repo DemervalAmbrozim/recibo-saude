@@ -120,11 +120,11 @@ async function carrega(){
   if(!off)try{const Dc={...D,pacientes:(D.pacientes||[]).map(x=>({id:x.id,nome:x.nome}))};localStorage.setItem(CACHE_D,JSON.stringify({em:new Date().toISOString(),tid:tokId(TOK),D:Dc}))}catch(e){}   // 12/12: o link (tok) não é mais copiado para o cache offline
   filaAplica();redeTela(off,D.em);
   if(TOK)guarda.set(TOK);if(location.hash)history.replaceState(null,'',location.pathname);
-  if(!off)contaTela();
+  if(!off){contaTela();histEstado()}
   $('nome').textContent=D.nome||'Lado a Lado Saúde';$('nav').hidden=false;
   if(ABRE_NOVO){ABRE_NOVO=false;setTimeout(()=>document.querySelector('nav button[data-t=t-lan]').click())} // 29/11: botão "Abrir formulário" do WhatsApp
   if(!document.querySelector('section:not([hidden])'))mostra('t-ini');
-  telaIni();telaLan();telaDesp();telaAg();pacotesTela();indTela();irAnos();
+  telaIni();telaLan();telaDesp();telaAg();pacotesTela();indTela();irAnos();pacsTela();
   if(!off&&!window.__planoNuvem){window.__planoNuvem=1;planoNuvem()}
   if(!off){if(!filaSessao)envia();cvCarrega()} // 08/12: com a fila parada por sessão vencida não reenvia em ciclo (envia -> carrega -> envia)
 }
@@ -231,7 +231,7 @@ async function extrasTela(plano,tent){let r;try{r=await sb.rpc('meus_extras',{to
     :'Com ela a Lado a Lado Saúde emite os seus recibos no Receita Saúde. Leva 5 minutos.';
   $('i-proc').querySelector('h2').textContent=avencer?'Sua procuração vai vencer':corr?(ps.status==='vencida'?'Sua procuração venceu':'Ajuste na sua procuração'):env?'Procuração em conferência':TIT_PROC;
   $('pf-novidades').checked=!!EX.aceita_novidades;$('pf-recpac').checked=!!EX.recibo_paciente;if(D)cnpjTela($('i-mes').value);
-  PROC_CORR=corr;try{trilhaTela();proximaAcao()}catch(e){console.warn('[rs] lancar.js:165',e)}}   // 14/12/2026 (Lote 16): so DEPOIS de resolver link_status_procuracao (antes rodava com o Início ainda desatualizado)
+  PROC_CORR=corr;try{trilhaTela();proximaAcao();if(D)telaIni()}catch(e){console.warn('[rs] lancar.js:165',e)}}   // 21/12: telaIni() também aqui, senão #ped-aviso-proc só aparecia depois de um clique (corrida com carrega())   // 14/12/2026 (Lote 16): so DEPOIS de resolver link_status_procuracao (antes rodava com o Início ainda desatualizado)
 $('proc-passos').ontoggle=()=>$('proc-passos').dataset.visto=1;
 $('b-proc').onclick=async()=>{if(!confirm('Você cadastrou a procuração no e-CAC para o CPF do responsável pela Lado a Lado Saúde, com o serviço IRPF - Carnê Leão Web?'))return;
   const r=await sb.rpc('link_pedido',{tok:TOK,p_tipo:'procuracao',p_media:null,p_economia:null,p_origem:'app'});
@@ -320,7 +320,8 @@ $('pf-hist').onchange=async e=>{const r=await sb.rpc('link_historico_receita',{t
   if(r.error){e.target.checked=!e.target.checked;avisa('Não consegui salvar a sua escolha. Tente de novo.',true);return}
   $('pf-hist-st').textContent=r.data&&r.data.consentido?'Autorização registrada em '+new Date(r.data.em).toLocaleDateString('pt-BR')+' (últimos '+r.data.periodo_meses+' meses). A equipe avisa quando os pacientes estiverem cadastrados.':'Sem autorização.';
   avisa(e.target.checked?'Autorização registrada. Assim que a sua procuração estiver ativa, a equipe cadastra os seus pacientes e avisa.':'Autorização desfeita. Para eliminar o que já foi cadastrado, peça pela aba Ajuda.')};
-(async()=>{try{const r=await sb.rpc('link_historico_receita_estado',{tok:TOK});if(!r.error&&r.data){$('pf-hist').checked=!!r.data.consentido;$('pf-hist-st').textContent=r.data.consentido?'Autorização registrada em '+new Date(r.data.em).toLocaleDateString('pt-BR')+' (últimos '+r.data.periodo_meses+' meses).':''}}catch(e){console.warn('[rs] estado do historico',e)}})();
+// 21/12/2026 (Prontidão 05:20): antes rodava no carregamento do script, ANTES da sessão/TOK existirem; agora é chamada por carrega() depois que os dados chegam
+async function histEstado(){try{const r=await sb.rpc('link_historico_receita_estado',{tok:TOK});if(!r.error&&r.data){$('pf-hist').checked=!!r.data.consentido;$('pf-hist-st').textContent=r.data.consentido?'Autorização registrada em '+new Date(r.data.em).toLocaleDateString('pt-BR')+' (últimos '+r.data.periodo_meses+' meses).':''}}catch(e){console.warn('[rs] estado do historico',e)}}
 $('pf-inss20').checked=guardaLocal.get('rs_inss20')==='1';$('pf-inss20').onchange=e=>{guardaLocal.set('rs_inss20',e.target.checked?'1':'0');if(D)cnpjTela($('i-mes').value)};
 $('pf-novidades').onchange=async e=>{const r=await sb.rpc('link_preferencias',{tok:TOK,p_cnpj:null,p_novidades:e.target.checked});
   if(r.error){e.target.checked=!e.target.checked;avisa('Não consegui salvar a preferência.',true);return}avisa(e.target.checked?'Combinado: avisamos as novidades no WhatsApp.':'Pronto: sem avisos de novidades.')};
@@ -986,10 +987,23 @@ $('b-sair').onclick=async()=>{const n=fila.get().length;if(n&&!confirm(`Há ${n}
   try{localStorage.clear();sessionStorage.clear()}catch(e){}   // 12/12 (Sublote 6A): ao sair, NADA fica no aparelho (cache, fila, chaves, preferências)
   try{await sb.auth.signOut()}catch(e){console.warn('signOut sem rede',e)}location.replace('entrar.html')};
 
+// ---------- Meus pacientes: corrigir o nome e excluir da lista (21/12/2026, SQL 239; Termos v1.9 cl. 4.5(f) promete poder excluir pacientes). Nunca apaga: o paciente sai da lista, o histórico fiscal fica ----------
+function pacsTela(){const el=$('l-pacs');if(!el)return;const L=(D&&D.pacientes||[]).slice().sort((a,b)=>String(a.nome).localeCompare(String(b.nome),'pt-BR'));
+  el.innerHTML=L.length?L.map(p=>`<div class="item"><div><b>${esc(p.nome)}</b></div><div class="btns"><button class="small" type="button" data-pnome="${esc(p.id)}">Corrigir nome</button><button class="small" type="button" data-pdel="${esc(p.id)}">Excluir da lista</button></div></div>`).join(''):'<div class="sub">Nenhum paciente cadastrado ainda.</div>'}
+const msgPac=(r,oque)=>{const m=(r.error&&r.error.message)||'';return semRede(r.error)?'Sem internet. Tente de novo quando voltar.':/atendimento sem recibo/.test(m)?'Esse paciente tem atendimento sem recibo. Emita o recibo ou exclua o atendimento antes.':/nome incompleto/.test(m)?'Escreva o nome completo (nome e sobrenome).':/somente leitura/.test(m)?'A sua conta está só para consulta agora (plano vencido ou pausado). Regularize o plano para alterar pacientes.':/nao encontrado/.test(m)?'Esse paciente não está mais na lista.':'Não consegui '+oque+'. Tente de novo.'};
+if($('l-pacs'))$('l-pacs').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const p=(D.pacientes||[]).find(x=>x.id===(b.dataset.pnome||b.dataset.pdel));if(!p)return;
+  if(b.dataset.pnome){const n=prompt(`Nome completo de ${p.nome} (nome e sobrenome):`,p.nome);if(n===null)return;
+    if(!/^\S{2,}(\s+\S+)+$/.test(n.trim())||n.trim().length<5){avisa('Escreva o nome completo do paciente (nome e sobrenome).',true);return}
+    const r=await sb.rpc('link_paciente_nome',{tok:TOK,p_paciente:p.id,p_nome:n.trim()});if(r.error){avisa(msgPac(r,'corrigir o nome'),true);return}
+    await carrega();avisa('Nome corrigido.');return}
+  if(!confirm(`Excluir ${p.nome} da sua lista de pacientes?\n\nOs atendimentos e recibos já feitos continuam guardados (guarda fiscal de 5 anos). Só o cadastro sai da lista.`))return;
+  const r=await sb.rpc('link_paciente_inativar',{tok:TOK,p_paciente:p.id});if(r.error){avisa(msgPac(r,'excluir o paciente'),true);return}
+  await carrega();avisa('Paciente excluído da lista. O histórico fica guardado.')};
 // ---------- Importar pacientes (revisão item 10, importar.js): prévia antes de gravar, um por um pelo link_paciente ----------
 let IMP=null;
 function impPrevia(txt){IMP=impLer(txt); /* quem já está cadastrado (mesmo CPF) só completa o contato, no banco */const r=IMP;
   $('imp-prev').innerHTML=!txt.trim()?'':`<b>${r.ok.length}</b> para importar (quem já está cadastrado só ganha o contato)`+(r.repetidos?` · ${r.repetidos} repetido${r.repetidos>1?'s':''} na lista`:'')
+    +(r.semNomeCompleto&&r.semNomeCompleto.length?`<br>${r.semNomeCompleto.length} sem sobrenome (ficam de fora; escreva nome e sobrenome): ${esc(r.semNomeCompleto.slice(0,8).join(', '))}${r.semNomeCompleto.length>8?'...':''}`:'')
     +(r.semCpf.length?`<br>${r.semCpf.length} sem CPF válido (ficam de fora): ${esc(r.semCpf.slice(0,8).join(', '))}${r.semCpf.length>8?'...':''}`:'');
   $('b-imp').hidden=!r.ok.length;$('b-imp').textContent=`Importar ${r.ok.length} paciente${r.ok.length>1?'s':''}`}
 $('imp-txt').oninput=e=>impPrevia(e.target.value);
@@ -1109,12 +1123,15 @@ $('b-ag-salvar').onclick=async()=>{const b=$('b-ag-salvar');b.disabled=true;let 
   avisa(`${feitos} atendimento${feitos===1?'':'s'} salvo${feitos===1?'':'s'}`+(erro?`; ${erro} sem valor ou com erro: ficaram na lista, confira e toque de novo (o que já entrou não duplica).`:'.'),!!erro);await carrega()};
 if(window.ColarPedido)ColarPedido.ligar({$,esc,avisa,D:()=>D,sb,grava,getTok:()=>TOK||'',recarrega:()=>carrega()}); // Lote 3: Colar pedido do WhatsApp (app/colar-pedido.js)
 $('imp-arq').onchange=async e=>{const f=e.target.files[0];if(!f)return;const t=await f.text();$('imp-txt').value=t;impPrevia(t)};
-$('b-imp').onclick=async()=>{if(!IMP||!IMP.ok.length)return;const b=$('b-imp');b.disabled=true;let feitos=0,erro=0;
+$('b-imp').onclick=async()=>{if(!IMP||!IMP.ok.length)return;const b=$('b-imp');b.disabled=true;let feitos=0,erro=0;const motivos=new Set();
   for(const p of IMP.ok){b.textContent=`Importando ${feitos+erro+1} de ${IMP.ok.length}...`;
     const r=await sb.rpc('link_paciente',{tok:TOK,p_nome:p.nome,p_cpf:p.cpf,p_cpf_pagador:p.cpf_pagador,p_telefone:p.telefone,p_email:p.email});
-    if(r.error)erro++;else feitos++}
-  b.disabled=false;$('imp-txt').value='';$('imp-arq').value='';$('imp-prev').textContent='';b.hidden=true;IMP=null;await carrega();
-  avisa(`${feitos} paciente${feitos===1?'':'s'} importado${feitos===1?'':'s'} ou atualizado${feitos===1?'':'s'}.`+(erro?` ${erro} não foram (tente de novo).`:''),!!erro)};
+    if(r.error){erro++;const m=r.error.message||'';motivos.add(/nome incompleto/.test(m)?'nome sem sobrenome':/conta so para consulta/.test(m)?'conta só para consulta (plano vencido)':'falha ao salvar')}else feitos++}
+  b.disabled=false;
+  // 21/12/2026: com erro, o texto colado NÃO é apagado (antes sumia e o que falhou se perdia); sem erro, limpa como antes
+  if(!erro){$('imp-txt').value='';$('imp-arq').value='';$('imp-prev').textContent='';b.hidden=true;IMP=null}
+  const t0=$('imp-txt').value;await carrega();if(erro){$('imp-txt').value=t0;impPrevia(t0)}
+  avisa(`${feitos} paciente${feitos===1?'':'s'} importado${feitos===1?'':'s'} ou atualizado${feitos===1?'':'s'}.`+(erro?` ${erro} não foram (${[...motivos].join('; ')}). O texto continua na caixa para você corrigir e tentar de novo.`:''),!!erro)};
 
 // ---------- Indicação (revisão item 19, supabase/019) ----------
 async function indTela(){const r=await sb.rpc('minha_indicacao',{tok:TOK});if(r.error||!r.data){$('aj-ind').hidden=true;return}const x=r.data;
