@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-3DCUyD1UosgtSHddbK+gl7ykb0ADIfkQT8rpf3rB8Kk=' 'sha256-SENDvZAqNSMDk7TGQrAW5g3vA4zsWK5SQsFAZLUq4R4=' 'sha256-BPrw50gvdxzfQfDwIGu/ro4TKcgnWKknxmHztXejf5A='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://yfcogdqahsmaynyggqnk.supabase.co; connect-src 'self' https://yfcogdqahsmaynyggqnk.supabase.co wss://yfcogdqahsmaynyggqnk.supabase.co; font-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-3DCUyD1UosgtSHddbK+gl7ykb0ADIfkQT8rpf3rB8Kk=' 'sha256-d4kqON49f8jjg/KFSlbwkHm3xR1XfWWpgIGDYJWBYbw=' 'sha256-BPrw50gvdxzfQfDwIGu/ro4TKcgnWKknxmHztXejf5A='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://yfcogdqahsmaynyggqnk.supabase.co; connect-src 'self' https://yfcogdqahsmaynyggqnk.supabase.co wss://yfcogdqahsmaynyggqnk.supabase.co; font-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Lado a Lado Saúde: recibo do Receita Saúde e Carnê-Leão pelo WhatsApp</title>
 <meta name="description" content="Recibo do Receita Saúde, Carnê-Leão e lembretes pelo WhatsApp para fisioterapeutas, psicólogos e profissionais da saúde. Teste grátis, sem cartão.">
@@ -230,7 +230,7 @@ nav.indice a{display:inline-flex;align-items:center;padding:0 6px}
   <section id="ponte-empresa" hidden>
     <div class="card" style="gap:10px">
       <h2 style="margin:0">Vai abrir seu CNPJ? Entre na lista de espera</h2>
-      <p class="sub" style="margin:0">A abertura de CNPJ e o plano Empresa dependem do contador parceiro com CRC, que ainda vamos assinar: você entra na lista de espera, sem cobrança, e avisamos. Quando a sua empresa abrir, o seu histórico vem junto e você passa para o plano Empresa: assessoria completa, folha e um resumo de uma página por mês. Se já atende com empresa, pode ir direto.</p>
+      <p class="sub" style="margin:0">A abertura de CNPJ e o plano Empresa dependem do contador parceiro com CRC, que ainda vamos assinar: você entra na lista de espera, sem cobrança, e avisamos. Quando a sua empresa abrir, o seu histórico vem junto e você passa para o plano Empresa: gestão fiscal e operacional, folha e um resumo de uma página por mês. Se já atende com empresa, pode ir direto.</p>
       <div style="display:flex;gap:10px;flex-wrap:wrap"><a class="cta" href="empresa/entrar.html">Entrar na lista de espera</a><a class="cta sec" href="empresa/index.html">Ver o plano para empresa</a></div>
     </div>
   </section>
@@ -315,7 +315,7 @@ document.getElementById('cj-rec').oninput=()=>{faixa.value=numBR(document.getEle
 document.getElementById('cj-desp').oninput=conta;document.getElementById('cj-20').onchange=conta;conta();
 </script>
 <script>// Indicação: leva o ?ind= da venda para o cadastro
-(()=>{const q=new URLSearchParams(location.search),i=q.get('ind'),o=(q.get('o')||'').toLowerCase().replace(/[^a-z0-9_-]/g,'').slice(0,20),p=[];if(i)p.push('ind='+encodeURIComponent(i));if(o)p.push('o='+o);if(p.length)document.querySelectorAll('a[href="entrar.html"]').forEach(a=>a.href='entrar.html?'+p.join('&'))})();</script>
+(()=>{const q=new URLSearchParams(location.search),i=(q.get('ind')||'').toUpperCase().replace(/[^A-Z0-9]/g,''),o=(q.get('o')||'').toLowerCase().replace(/[^a-z0-9_-]/g,'').slice(0,20),p=[];if(i)p.push('ind='+i);if(o)p.push('o='+o);if(p.length)document.querySelectorAll('a[href="entrar.html"],a[href="empresa/entrar.html"],a[href="empresa/index.html"]').forEach(a=>{const h=a.getAttribute('href');a.setAttribute('href',h+'?'+p.join('&'))})})();</script>
 <script>if(typeof CONFIG!=='undefined'&&CONFIG.empresa){var pe=document.getElementById('ponte-empresa');if(pe)pe.hidden=false}</script>
 <script src="nosubmit.js" defer></script>
 <script src="perfil.js" defer></script>
