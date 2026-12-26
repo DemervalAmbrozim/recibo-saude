@@ -68,7 +68,7 @@ function atualizaEmpresa(){const ponte=entrada()==='ponte';$('x-cnpj-box').hidde
   if(emp>3)t='Com 4 funcionários ou mais, o valor da folha é informado antes da contratação.';
   else if(reg==='presumido')t='Lucro presumido ou real fica fora por enquanto. Fale com a equipe.';
   else if(mun==='outro')t='Atendemos todo o Brasil, com foco inicial no Espírito Santo. Para outras cidades, a equipe confirma antes de você contratar quais serviços municipais (nota fiscal e abertura) já estão disponíveis na sua.';
-  else if(reg==='mei')t='Atenção: nenhuma profissão de saúde regulamentada cabe no MEI. Quando o contador parceiro com CRC estiver ativo (lista de espera), ele conversa com você sobre o enquadramento.';
+  else if(reg==='mei')t='Atenção: nenhuma profissão de saúde regulamentada cabe no MEI. Quando o contador parceiro com CRC estiver ativo (sob consulta pelo WhatsApp), ele conversa com você sobre o enquadramento.';
   av.textContent=t;av.hidden=!t;$('e-emp').dataset.bloqueia=(reg==='presumido')?'1':'';}
 ['x-emp','x-reg','x-mun'].forEach(i=>$(i).addEventListener('change',atualizaEmpresa));
 document.querySelectorAll('input[name="x-entrada"]').forEach(i=>i.addEventListener('change',atualizaEmpresa));
@@ -80,8 +80,8 @@ $('e-emp').onsubmit=async e=>{e.preventDefault();atualizaEmpresa();
   const r=await sb.rpc('pj_cadastrar_empresa',{p_cnpj:ponte?'':cnpj,p_razao:ponte?'':$('x-razao').value.trim(),p_cnae:ponte?'':$('x-cnae').value.trim(),p_abertura:ponte?null:($('x-abre').value||null),p_regime:$('x-reg').value,
     p_municipio:$('x-mun').value,p_empregados:+$('x-emp').value,p_ciclo:$('x-ciclo').value,p_entrada:entrada(),p_contador_anterior:$('x-ant').checked,p_origem:ORIGEM,p_aceite:TERMOS});
   if(r.error){const m=String(r.error.message||'');avisa(/fora do escopo/.test(m)&&+$('x-emp').value>3?'Com 4 funcionários ou mais, as condições e o valor da folha são combinados com a equipe antes. Fale com a gente pelo WhatsApp.':traduz(m),true);return}   // Lote 15: o bloqueio por nº de funcionários não diz mais "só Simples Nacional"
-  $('ok-titulo').textContent='Você entrou na lista de espera.';
-  // 13/12/2026 (Lote 15): captação PJ = LISTA DE ESPERA clara, sem cobrança agora e sem prometer etapas enquanto não houver contador parceiro com CRC
+  $('ok-titulo').textContent='Recebemos o seu cadastro. Atendimento sob consulta pelo WhatsApp.';
+  // 13/12/2026 (Lote 15): captação PJ = atendimento sob consulta, sem cobrança automática e sem prometer etapas enquanto não houver contador parceiro com CRC
   $('ok-texto').textContent='Sem cobrança agora. A gente avisa no WhatsApp quando o contador parceiro com CRC estiver ativo, e aí combinamos os próximos passos com você.';
   mostra('e-ok')};
 $('b-oi').onclick=()=>{location.href=`https://wa.me/${ZAP}?text=${encodeURIComponent('Olá! Acabei de cadastrar minha empresa na Lado a Lado Saúde.')}`};

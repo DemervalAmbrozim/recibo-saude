@@ -92,7 +92,7 @@ fieldset{border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-w
 </head>
 <body>
 <main>
-  <div class="rasc">Área da empresa em lista de espera (sem cobrança e sem teste de contabilidade agora). Antes de cadastrar a sua, <a href="https://wa.me/5527995253255?text=Ol%C3%A1!%20Quero%20saber%20da%20%C3%A1rea%20da%20empresa.">fale com a gente no WhatsApp</a>.</div>
+  <div class="rasc">Área da empresa sob consulta pelo WhatsApp (sem cobrança automática e sem teste de contabilidade). Antes de cadastrar a sua, <a href="https://wa.me/5527995253255?text=Ol%C3%A1!%20Quero%20saber%20da%20%C3%A1rea%20da%20empresa.">fale com a gente no WhatsApp</a>.</div>
   <header class="head">
     <h1 class="marca" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><a class="logo-voltar" href="/" aria-label="Lado a Lado Saúde: página inicial"><picture><img class="logo-marca" src="logo-saude-claro.png" alt="" style="height:34px;width:auto;display:block"></picture></a><span class="vh">Lado a Lado Saúde · </span><span style="font-size:15px;font-weight:600">Minha empresa</span></h1>
     <a class="sub" href="../entrar.html">Sou autônoma</a>
@@ -134,7 +134,7 @@ fieldset{border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-w
     <h2>Sua empresa</h2>
     <fieldset><legend>Em que ponto você está?</legend>
       <label><input type="radio" name="x-entrada" value="ja_tenho_cnpj" checked> Já tenho CNPJ</label>
-      <label><input type="radio" name="x-entrada" value="ponte"> Quero abrir meu CNPJ (lista de espera: avisamos quando abrir)</label>
+      <label><input type="radio" name="x-entrada" value="ponte"> Quero abrir meu CNPJ (sob consulta pelo WhatsApp)</label>
     </fieldset>
     <div id="x-cnpj-box">
       <label>CNPJ <input id="x-cnpj" inputmode="numeric" maxlength="18" autocomplete="off" placeholder="00.000.000/0000-00"></label>
@@ -150,16 +150,16 @@ fieldset{border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-w
     </div>
     <div class="row">
       <label>Funcionários <select id="x-emp"><option value="0">Nenhum</option><option>1</option><option>2</option><option>3</option><option value="4">4 ou mais</option></select></label>
-      <input type="hidden" id="x-ciclo" value="mensal"><p class="sub" style="margin:0">Sem escolha de plano e sem cobrança agora: o cadastro entra na lista de espera e avisamos quando o contador parceiro com CRC estiver ativo.</p>
+      <input type="hidden" id="x-ciclo" value="mensal"><p class="sub" style="margin:0">Sem escolha de plano e sem cobrança agora: o cadastro é analisado e confirmamos o atendimento pelo WhatsApp antes de qualquer cobrança.</p>
     </div>
     <label class="chk"><input type="checkbox" id="x-ant"> Já tenho contador</label>
     <div id="x-aviso" class="msg err" hidden></div>
     <details><summary>Como funciona (resumo)</summary>
-      <p>Assessoria completa para empresa de saúde no Simples Nacional com ou sem funcionários, conferida por contador parceiro registrado no CRC (lista de espera até a parceria ser assinada). Nada é enviado à Receita antes de o contrato estar assinado.</p>
-      <p>Lista de espera, sem cobrança agora e sem teste de contabilidade. Não guardamos dado clínico: só valores, notas e o que a lei exige. Taxas públicas de abertura (Junta, alvará, conselho, certificado) são pagas por você, com o valor mostrado antes. <a href="../termos.html" target="_blank" rel="noopener">Termos de uso</a> · <a href="../privacidade.html" target="_blank" rel="noopener">Política de privacidade</a>.</p>
+      <p>Gestão e organização para profissionais da saúde com CNPJ (com ou sem clínica) no Simples Nacional com ou sem funcionários, conferida por contador parceiro registrado no CRC (sob consulta pelo WhatsApp). Nada é enviado à Receita antes de o contrato estar assinado.</p>
+      <p>Sob consulta pelo WhatsApp, sem cobrança automática e sem teste de contabilidade. Não guardamos dado clínico: só valores, notas e o que a lei exige. Taxas públicas de abertura (Junta, alvará, conselho, certificado) são pagas por você, com o valor mostrado antes. <a href="../termos.html" target="_blank" rel="noopener">Termos de uso</a> · <a href="../privacidade.html" target="_blank" rel="noopener">Política de privacidade</a>.</p>
     </details>
     <label class="chk"><input type="checkbox" id="x-aceite"> Li e aceito os <a href="../termos.html" target="_blank" rel="noopener">Termos de uso</a> e a <a href="../privacidade.html" target="_blank" rel="noopener">Política de privacidade</a></label>
-    <button class="pri" type="submit">Entrar na lista de espera (cadastrar minha empresa)</button>
+    <button class="pri" type="submit">Solicitar atendimento (cadastrar minha empresa)</button>
   </form>
 
   <section id="e-ok" class="card" hidden>
