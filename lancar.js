@@ -194,7 +194,7 @@ async function planoTela(){const r=await sb.rpc('minha_cobranca',{tok:TOK});if(r
   const ciclo=(document.querySelector('[name=pl-ciclo]:checked')||{}).value||'mensal';
   $('as-lista').innerHTML=PL.planos.filter(p=>!['empresa','clinica'].includes(p.codigo)).map(p=>{const atual=PL.situacao==='ativa'&&PL.plano===p.codigo,v=ciclo==='anual'?p.anual:p.mensal;
     return `<div class="item" style="grid-template-columns:1fr;gap:6px"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(p.nome)}</b><b class="num">${p.codigo==='contador'?'<span class="sub">a partir de </span>':''}${brl(v)}<span class="sub">/${ciclo==='anual'?'ano':'mês'}</span></b></div>
-      <div class="sub">${esc(p.resumo)}</div>${atual?'<div class="sub"><b>Seu plano atual</b></div>':p.codigo==='contador'?'<div class="sub"><b>Em lista de espera</b> até assinarmos o contador parceiro com CRC. Sem cobrança agora; avisamos quando abrir.</div>':`<button type="button" data-plano="${p.codigo}">${PL.plano_pedido===p.codigo&&c&&c.status!=='paga'?'Ver cobrança':'Quero este'}</button>`}</div>`}).join('')}
+      <div class="sub">${esc(p.resumo)}</div>${atual?'<div class="sub"><b>Seu plano atual</b></div>':p.codigo==='contador'?'<div class="sub"><b>Sob consulta pelo WhatsApp.</b> Depende de contador habilitado no CRC. Sem cobrança agora; a equipe combina com você antes de começar.</div>':`<button type="button" data-plano="${p.codigo}">${PL.plano_pedido===p.codigo&&c&&c.status!=='paga'?'Ver cobrança':'Quero este'}</button>`}</div>`}).join('')}
 document.querySelectorAll('[name=pl-ciclo]').forEach(r=>r.onchange=planoTela);
 document.addEventListener('click',async e=>{const k=e.target.dataset&&e.target.dataset.plano;if(!k)return;
   const ciclo=document.querySelector('[name=pl-ciclo]:checked').value,p=PL.planos.find(x=>x.codigo===k);
@@ -206,7 +206,7 @@ document.addEventListener('click',async e=>{const k=e.target.dataset&&e.target.d
     if(j.ensaio){if(w)w.close();avisa(`Modo de teste: nenhuma cobrança real foi criada (${brl(j.valor)}, vencimento ${dBR(j.vencimento)}).`)}
     else if(w)w.location=j.link;else location.href=j.link;
     await planoTela()}
-  catch(err){if(w)w.close();avisa(/lista de espera/.test(String(err&&err.message))?String(err.message):'Não consegui abrir o pagamento agora. Tente de novo ou fale com a Lado a Lado Saúde.',true,10000)}
+  catch(err){if(w)w.close();avisa(/sob consulta|lista de espera/i.test(String(err&&err.message))?String(err.message):'Não consegui abrir o pagamento agora. Tente de novo ou fale com a Lado a Lado Saúde.',true,10000)}
   e.target.disabled=false});
 
 // ---------- Procuração, pacote Vire CNPJ e preferências (supabase/016; revisão de 28/10/2026) ----------
@@ -241,8 +241,8 @@ $('b-proc').onclick=async()=>{if(!confirm('Você cadastrou a procuração no e-C
 let CJ=null;
 function cnpjTela(m){CJ=cnpjAviso(pagos(),D.despesas,m,guardaLocal.get('rs_inss20')==='1');const ate=+guardaLocal.get('rs_cnpj_nao')||0,pedido=EX&&EX.pedido_cnpj;
   $('i-cnpj').hidden=!(CJ?.mostra||pedido)||(!pedido&&Date.now()<ate);if($('i-cnpj').hidden)return;
-  $('cj-txt').textContent=pedido?'Você está na lista de espera para abrir o CNPJ: a gente avisa no WhatsApp quando o contador parceiro com CRC estiver ativo. Sem cobrança agora.'
-    :`Talvez compense virar empresa em 2027. Pela sua média dos últimos 3 meses (${brl(CJ.R)}), como CNPJ no Simples você pagaria cerca de ${brl(CJ.eco)} a menos por mês, já contando o contador. É uma estimativa: quem decide é você, com um contador. A abertura do CNPJ está em lista de espera até o contador parceiro com CRC estar ativo.`;
+  $('cj-txt').textContent=pedido?'Seu pedido de CNPJ está sob consulta: a equipe fala com você no WhatsApp para combinar o escopo (depende de contador habilitado no CRC). Sem cobrança agora.'
+    :`Talvez compense virar empresa em 2027. Pela sua média dos últimos 3 meses (${brl(CJ.R)}), como CNPJ no Simples você pagaria cerca de ${brl(CJ.eco)} a menos por mês, já contando o contador. É uma estimativa: quem decide é você, com um contador. A abertura do CNPJ é sob consulta pelo WhatsApp e depende de contador habilitado no CRC.`;
   $('cj-btns').hidden=!!pedido;$('cj-conta').textContent=CJ?CJ.txt+' Quando a abertura estiver disponível, quem abre o CNPJ antes da virada do ano pode escolher o Simples já na abertura (a equipe confirma o prazo na época).':''}
 $('b-cj-conta').onclick=()=>$('cj-conta').hidden=!$('cj-conta').hidden;
 $('b-cj-nao').onclick=()=>{guardaLocal.set('rs_cnpj_nao',String(Date.now()+30*864e5));$('i-cnpj').hidden=true};
@@ -454,7 +454,7 @@ async function planoNuvem(){const ano=String(new Date().getFullYear());
     else if(orcTem(orcLer(ano)))await planoPush(ano);                       // só existia neste aparelho: leva para a conta
     else planoSync('conta')
   }catch(e){planoSync('aparelho')}}
-const numOuVazio=v=>{const x=String(v==null?'':v).replace(/\./g,'').replace(',','.').trim();return x===''||isNaN(+x)||+x<0?'':+x};
+const numOuVazio=v=>{if(String(v==null?'':v).trim()==='')return '';const x=num(v);return isNaN(x)||x<0?'':x};   // 27/12: ponto decimal colado ("5000.50") não vira 500050
 function orcEfetivo(o){const e={rec:{},desp:{}};for(let n=1;n<=12;n++)for(const c of['rec','desp']){const i=o[c][n];e[c][n]=i!==undefined&&i!==''?+i:(o.pad[c]!==''&&o.pad[c]!==undefined?+o.pad[c]:null)}return e}
 function planoResumo(){
   const d=new Date(),ano=String(d.getFullYear()),o=orcLer(ano),P=planoAno(pagos(),D.despesas,ano,dISO(d),orcEfetivo(o));
@@ -486,7 +486,7 @@ function planoGrafico(P){const el=$('pl-graf');if(!el)return;
 function telaPlano(){
   const ano=String(new Date().getFullYear()),o=orcLer(ano);
   const ae=document.activeElement;if(ae&&$('i-plano').contains(ae)&&ae.tagName==='INPUT'){planoResumo();return}   // não refaz os campos enquanto ela digita
-  $('pl-pad-rec').value=o.pad.rec;$('pl-pad-desp').value=o.pad.desp;
+  $('pl-pad-rec').value=fmtDin(String(o.pad.rec==null?'':o.pad.rec));$('pl-pad-desp').value=fmtDin(String(o.pad.desp==null?'':o.pad.desp));
   const A=['<span class="m">Mês</span><span class="h">Receita</span><span class="h">Despesas</span>'];
   for(let n=1;n<=12;n++)A.push(`<span class="m">${MES3[n-1]}</span><input data-c="rec" data-n="${n}" inputmode="decimal" aria-label="Receita orçada de ${MESN[n-1]}" value="${o.rec[n]??''}" placeholder="padrão"><input data-c="desp" data-n="${n}" inputmode="decimal" aria-label="Despesas orçadas de ${MESN[n-1]}" value="${o.desp[n]??''}" placeholder="padrão">`);
   $('pl-aj').innerHTML=A.join('');
@@ -496,7 +496,7 @@ function telaPlano(){
 $('pl-pad-rec').onchange=$('pl-pad-desp').onchange=()=>{const ano=String(new Date().getFullYear()),a=orcLer(ano);a.pad={rec:numOuVazio($('pl-pad-rec').value),desp:numOuVazio($('pl-pad-desp').value)};orcGrava(ano,a);planoResumo()};
 $('pl-sug').onclick=()=>{const d=new Date(),ano=String(d.getFullYear()),P=planoAno(pagos(),D.despesas,ano,dISO(d),{rec:{},desp:{}});
   if(!P.suficiente){avisa('Preciso de 3 meses fechados com recebimentos para sugerir.',true);return}
-  const a=orcLer(ano);a.pad={rec:Math.round(P.base.rec),desp:Math.round(P.base.desp)};orcGrava(ano,a);$('pl-pad-rec').value=a.pad.rec;$('pl-pad-desp').value=a.pad.desp;planoResumo()};
+  const a=orcLer(ano);a.pad={rec:Math.round(P.base.rec),desp:Math.round(P.base.desp)};orcGrava(ano,a);$('pl-pad-rec').value=fmtDin(String(a.pad.rec));$('pl-pad-desp').value=fmtDin(String(a.pad.desp));planoResumo()};
 $('pl-limpa').onclick=()=>{const ano=String(new Date().getFullYear());orcGrava(ano,{pad:{rec:'',desp:''},rec:{},desp:{}});telaPlano()};
 
 // ---------- Primeiros passos (20/11/2026, pedido do Demerval: "bem rápido, intuitivo, para a pessoa não cancelar em 7 dias") ----------
@@ -839,7 +839,7 @@ const AJUDA=[
 $('aj-lista').innerHTML='<h2>Perguntas frequentes</h2>'+AJUDA.map(([p,r])=>`<details><summary>${esc(p)}</summary><p>${esc(r)}</p></details>`).join('');
 // 13/12/2026 (Lote 12): a mensagem começa com "suporte" para o bot abrir um PEDIDO HUMANO (antes caía no parser de lançamentos)
 $('b-duvida').onclick=()=>location.href=`https://wa.me/${ZAP}?text=${encodeURIComponent(`suporte Sou ${D?D.nome:''} e tenho uma dúvida:`)}`;
-$('b-contador').onclick=()=>location.href=`https://wa.me/${ZAP}?text=${encodeURIComponent(`suporte Sou ${D?D.nome:''} e preciso de ajuda de contador, além do que o app faz (o contador parceiro está em lista de espera). Quero conversar sobre:`)}`;
+$('b-contador').onclick=()=>location.href=`https://wa.me/${ZAP}?text=${encodeURIComponent(`suporte Sou ${D?D.nome:''} e preciso de ajuda de contador, além do que o app faz (contador habilitado no CRC: sob consulta). Quero conversar sobre:`)}`;
 
 // ---------- Ações nas listas ----------
 document.addEventListener('click',async e=>{const t=e.target.dataset||{};
@@ -852,7 +852,7 @@ document.addEventListener('click',async e=>{const t=e.target.dataset||{};
     if(!d||d>hojeISO()||d<a.data){avisa('Escolha a data em que recebeu: não pode ser no futuro nem antes do atendimento.',true);return}
     const b=e.target;b.disabled=true;const r=await sb.rpc('link_receber',{tok:TOK,p_atendimento:id,p_valor:v,p_data:d});b.disabled=false;if(r.error){avisa(/conta so para consulta|somente leitura/i.test(String(r.error.message))?'Conta só para consulta: regularize o plano em Ajuda > Seu plano.':'Não consegui registrar o pagamento.',true);return}
     await carrega();avisa(v<+a.valor?`Parcela de ${brl(v)} registrada. Faltam ${brl(a.valor-v)}.`:'Pagamento registrado. Já está em Recibos para pedir.');return}
-  if(t.exdesp){mostra('t-desp');$('d-valor').value=String(t.exdesp).replace('.',',');$('d-data').value=t.exdd;$('d-obs').value=t.exdo;prevDesp();$('d-cod').focus();
+  if(t.exdesp){mostra('t-desp');$('d-valor').value=fmtDin(String(t.exdesp).replace('.',','));$('d-data').value=t.exdd;$('d-obs').value=t.exdo;prevDesp();$('d-cod').focus();
     avisa('Escolha o tipo de despesa e o local, confira e toque em Salvar.');return}
   if(e.target.id==='b-desp-ext'){mostra('t-lan');$('ex-card').open=true;$('ex-card').scrollIntoView();return}
   if(t.cor){corEditor(t.cor);return}
@@ -872,7 +872,7 @@ document.addEventListener('click',async e=>{const t=e.target.dataset||{};
   if(t.dfixa){if(!confirm('Remover esta conta fixa? As despesas já lançadas continuam.'))return;
     const r=await sb.rpc('link_fixa_desligar',{tok:TOK,p_fixa:t.dfixa});if(r.error){avisa('Não consegui remover.',true);return}carrega()}
   if(t.lfixa){const f=D.fixas.find(x=>x.id===t.lfixa);fixaAtual=f.id;$('d-cod').value=f.codigo;$('d-local').value=f.local_id||'';
-    $('d-valor').value=String(f.valor).replace('.',',');$('d-data').value=hojeISO();$('d-obs').value='';prevDesp();scrollTo(0,0);$('d-valor').focus();
+    $('d-valor').value=fmtDin(String(f.valor).replace('.',','));$('d-data').value=hojeISO();$('d-obs').value='';prevDesp();scrollTo(0,0);$('d-valor').focus();
     avisa('Confira o valor da conta deste mês e toque em Salvar.')}
 });
 // 08/12 (auditoria do agy): o botão registra o PEDIDO no banco ANTES de abrir o WhatsApp e espera a resposta (abrir primeiro derrubava a requisição no iPhone e o pedido ficava só no texto).
@@ -1220,9 +1220,9 @@ async function recStatus(){try{const r=await sb.rpc('link_status_recibo',{tok:TO
   $('rec-st').hidden=false}catch(e){console.warn('[rs] lancar.js:1004',e)}}
 
 // ===== 15/11 (supabase/041): serviços à parte e questionário do profissional =====
-const SERVICOS=[['ir','Imposto de Renda (lista de espera)','Em lista de espera até assinarmos o contador parceiro com CRC. R$ 197 por declaração, uma vez por ano. A declaração completa é feita pelo contador parceiro com CRC; casos com várias fontes de renda ou CNPJ têm valor combinado após a análise.'],
-  ['cnpj_avulso','Abertura de CNPJ (avulsa) (lista de espera)','Em lista de espera até assinarmos o contador parceiro com CRC. R$ 297, mais as taxas públicas. Enquadramento no Simples, Junta Comercial e Receita, prefeitura, conselho e orientação do certificado. Termina com o CNPJ aberto e os documentos entregues.'],
-  ['cnpj_plano12','Abertura de CNPJ com o plano Empresa de 12 meses (lista de espera)','Em lista de espera até assinarmos o contador parceiro com CRC. Sem custo de serviço (só as taxas públicas) para quem contrata a rotina mensal da empresa por 12 meses.'],
+const SERVICOS=[['ir','Imposto de Renda (sob consulta)','Sob consulta pelo WhatsApp: depende de contador habilitado no CRC e de confirmação prévia. R$ 197 por declaração, uma vez por ano. A declaração completa é feita pelo contador parceiro com CRC; casos com várias fontes de renda ou CNPJ têm valor combinado após a análise.'],
+  ['cnpj_avulso','Abertura de CNPJ (avulsa) (sob consulta)','Sob consulta pelo WhatsApp: depende de contador habilitado no CRC e de confirmação prévia. R$ 297, mais as taxas públicas. Enquadramento no Simples, Junta Comercial e Receita, prefeitura, conselho e orientação do certificado. Termina com o CNPJ aberto e os documentos entregues.'],
+  ['cnpj_plano12','Abertura de CNPJ com o plano Empresa de 12 meses (sob consulta)','Sob consulta pelo WhatsApp: depende de contador habilitado no CRC e de confirmação prévia. Sem custo de serviço (só as taxas públicas) para quem contrata a rotina mensal da empresa por 12 meses.'],
   ['redes_base','Presença nas redes: Base','R$ 197 por mês. Instagram, 8 carrosséis por mês da sua especialidade, ajuste do perfil, calendário e revisão mensal. Sem fidelidade, sem promessa de seguidores, pacientes ou faturamento.'],
   ['redes_completa','Presença nas redes: Completa','R$ 347 por mês. Instagram e LinkedIn (ou Facebook), 12 carrosséis e 4 roteiros de stories por mês, perfil, calendário, revisão mensal e trimestral. Sem fidelidade e sem promessa de resultado.'],
   ['apoio_diag','Consultoria de apoio: Diagnóstico','R$ 297, uma vez. Questionário, conversa de 30 a 40 minutos e Raio-X do profissional com a Matriz GUT. Se depois do Raio-X você achar que não valeu, devolvemos.'],
@@ -1239,13 +1239,13 @@ const QUEST=[['Sobre você',[['q1','Nome, profissão e número no conselho (CRP,
  ['Objetivos',[['q20','Onde você quer estar em 12 meses (mais pacientes, mais renda, menos burocracia, ter o próprio espaço, virar empresa, organizar o que já tem)?'],['q21','O que mais incomoda hoje na sua atuação?'],['q22','O que você já tentou e não funcionou?']]],
  ['Presença nas redes e combinados',[['q23','O que você quer ou não quer mostrar (rosto, local de atendimento, valores)?'],['q24','Há assuntos que o seu conselho proíbe ou limita que você já conhece?'],['q25','Quanto tempo por semana você consegue dedicar às respostas e às aprovações? Qual o melhor dia e horário?']]]];
 function servTela(){const L=$('serv-lista');if(!L||L.dataset.ok)return;L.dataset.ok='1';
-  L.innerHTML=SERVICOS.map(([c,t,d])=>`<div class="item"><div><b>${esc(t)}</b><div class="sub">${esc(d)}</div><div class="sub" data-sv-st="${c}"></div></div><div><button class="small" type="button" data-serv="${c}">${['ir','cnpj_avulso','cnpj_plano12'].includes(c)?'Entrar na lista de espera':'Quero contratar'}</button></div></div>`).join('')}
+  L.innerHTML=SERVICOS.map(([c,t,d])=>`<div class="item"><div><b>${esc(t)}</b><div class="sub">${esc(d)}</div><div class="sub" data-sv-st="${c}"></div></div><div><button class="small" type="button" data-serv="${c}">${['ir','cnpj_avulso','cnpj_plano12'].includes(c)?'Solicitar pelo WhatsApp':'Quero contratar'}</button></div></div>`).join('')}
 document.addEventListener('click',async e=>{const c=e.target.dataset&&e.target.dataset.serv;if(!c)return;
   if(!$('serv-aceite').checked){$('serv-msg').textContent='Marque a caixa de aceite antes de contratar.';return}
   const r=await sb.rpc('link_contratar_servico',{tok:TOK,p_servico:c,p_obs:'Pedido pelo app',p_aceite:true});
   if(r.error){console.warn('[rs] lancar.js:servico',r.error);$('serv-msg').textContent='Não consegui registrar agora. Tente de novo em instantes ou escreva *suporte* no WhatsApp.';return}
   const st=document.querySelector(`[data-sv-st="${c}"]`);if(st)st.textContent='Pedido registrado ✅ A Lado a Lado Saúde chama você no WhatsApp para combinar os próximos passos.';
-  $('serv-msg').textContent='Pedido registrado. Você não paga nada agora: se o serviço depender do contador parceiro, você fica na lista de espera e avisamos quando abrir; combinamos escopo e valor por escrito antes de começar.'});
+  $('serv-msg').textContent='Pedido registrado. Você não paga nada agora: se o serviço depender do contador parceiro, o atendimento fica sob consulta: a equipe fala com você no WhatsApp; combinamos escopo e valor por escrito antes de começar.'});
 async function questTela(){const box=$('q-campos');if(!box||box.dataset.ok)return;box.dataset.ok='1';
   box.innerHTML=QUEST.map(([t,qs])=>`<h3 style="margin:8px 0 0">${esc(t)}</h3>`+qs.map(([id,p])=>`<label>${esc(p)}<textarea id="${id}" rows="2" maxlength="1500"></textarea></label>`).join('')).join('');
   try{const r=await sb.rpc('link_questionario_ler',{tok:TOK});const x=r.error?null:r.data;if(x&&x.respostas){for(const [k,v] of Object.entries(x.respostas)){const el=$(k);if(el)el.value=v}
@@ -1316,10 +1316,10 @@ function limpaDin(v){v=String(v||'').replace(/[^\d.,]/g,'');
   else v=v.replace(/\./g,'').slice(0,9);
   return v}
 function fmtDin(v){v=limpaDin(v);if(!v||v===',')return '';try{const c=Dinheiro.centavosDeDigitado(v.endsWith(',')?v.slice(0,-1):v),r=Math.floor(c/100),f=String(c%100).padStart(2,'0');return String(r).replace(/\B(?=(\d{3})+(?!\d))/g,'.')+','+f}catch(e){return v}}
-document.addEventListener('input',e=>{const t=e.target;if(t&&t.matches&&t.matches('input[data-din]')&&!t.dataset.fmt){const n=limpaDigita(t.value);if(n!==t.value)t.value=n}},true);
+// 27/12/2026 (pedido do dono): digitando, os números entram da direita para a esquerda e a vírgula e o ponto aparecem sozinhos (180 -> 1,80; 18000 -> 180,00). Colar "920,00" ou "920" segue a regra antiga (completa ao sair do campo).
+document.addEventListener('input',e=>{const t=e.target;if(t&&t.matches&&t.matches('input[data-din]')&&!t.dataset.fmt){const n=(e.inputType&&/paste|drop/i.test(e.inputType))?limpaDigita(t.value):Dinheiro.mascaraDigitada(t.value);if(n!==t.value)t.value=n}},true);
 document.addEventListener('focusout',e=>{const t=e.target;if(t&&t.matches&&t.matches('input[data-din]')){const n=fmtDin(t.value);if(n!==t.value){t.value=n;t.dataset.fmt='1';t.dispatchEvent(new Event('input',{bubbles:true}));delete t.dataset.fmt}}},true);
-// ao voltar ao campo, tira o ponto de milhar para editar (1.250,00 -> 1250,00)
-document.addEventListener('focusin',e=>{const t=e.target;if(t&&t.matches&&t.matches('input[data-din]')&&t.value.includes('.')&&t.value.includes(','))t.value=t.value.replace(/\./g,'')},true);
+// (27/12/2026: com a máscara o ponto de milhar fica; não se tira mais ao voltar ao campo)
 // salvar com Enter (sem sair do campo): completa os valores antes de qualquer leitura
 document.addEventListener('submit',e=>{e.target.querySelectorAll&&e.target.querySelectorAll('input[data-din]').forEach(t=>{const n=fmtDin(t.value);if(n!==t.value)t.value=n});
   if(e.target.id==='f-at'){const v=$('dia-add').value,pg=$('data').value;if(v&&pg&&v!==pg&&v<pg){const r=diasSessoes($('dias-s').value,pg);if(r.ok&&!r.lista.includes(v)&&confirm('Você escolheu o dia '+dBR(v)+' mas não tocou em "+ Somar dia". Somar esse dia ao recibo?'))$('dia-mais').click()}}},true);

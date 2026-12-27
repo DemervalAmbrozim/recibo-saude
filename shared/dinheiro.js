@@ -67,6 +67,13 @@
   function arred2(n){ return centavosDeCalculo(n)/100; }
   // number finito de reais OU string decimal válida -> centavos (null, '', NaN, boolean etc. dão erro)
   function centavosDeReais(v){ if(typeof v==='string') return centavosDeDigitado(v); if(typeof v!=='number') throw new TypeError('Valor monetário inválido'); return centavosDeCalculo(v); }
-  const API={centavosDeDecimal,centavosDeDigitado,centavosDeCalculo,centavosDeProduto,mult2,centavosDeInteiro,decimalParaPostgres,somarCentavos,arred2,centavosDeReais};
+  // MÁSCARA DE DIGITAÇÃO (27/12/2026, pedido do dono): só os dígitos contam e entram da direita para a esquerda; "18000" -> "180,00", "123456789" -> "1.234.567,89". Vazio/zeros -> "" (a tela mostra o 0,00 como dica).
+  function mascaraDigitada(texto){
+    const d=String(texto==null?'':texto).replace(/\D/g,'').replace(/^0+/,'').slice(0,11);
+    if(!d) return '';
+    const p=d.padStart(3,'0');
+    return p.slice(0,-2).replace(/\B(?=(\d{3})+(?!\d))/g,'.')+','+p.slice(-2);
+  }
+  const API={mascaraDigitada,centavosDeDecimal,centavosDeDigitado,centavosDeCalculo,centavosDeProduto,mult2,centavosDeInteiro,decimalParaPostgres,somarCentavos,arred2,centavosDeReais};
   if(typeof module!=='undefined'&&module.exports) module.exports=API; else raiz.Dinheiro=API;
 })(typeof window!=='undefined'?window:globalThis);

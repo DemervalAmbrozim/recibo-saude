@@ -82,7 +82,7 @@ $('e-emp').onsubmit=async e=>{e.preventDefault();atualizaEmpresa();
   if(r.error){const m=String(r.error.message||'');avisa(/fora do escopo/.test(m)&&+$('x-emp').value>3?'Com 4 funcionários ou mais, as condições e o valor da folha são combinados com a equipe antes. Fale com a gente pelo WhatsApp.':traduz(m),true);return}   // Lote 15: o bloqueio por nº de funcionários não diz mais "só Simples Nacional"
   $('ok-titulo').textContent='Recebemos o seu cadastro. Atendimento sob consulta pelo WhatsApp.';
   // 13/12/2026 (Lote 15): captação PJ = atendimento sob consulta, sem cobrança automática e sem prometer etapas enquanto não houver contador parceiro com CRC
-  $('ok-texto').textContent='Sem cobrança agora. A gente avisa no WhatsApp quando o contador parceiro com CRC estiver ativo, e aí combinamos os próximos passos com você.';
+  $('ok-texto').textContent='Recebemos os dados da sua empresa. Sem cobrança agora — fale com a equipe no WhatsApp para alinharmos o atendimento sob consulta.';
   mostra('e-ok')};
 $('b-oi').onclick=()=>{location.href=`https://wa.me/${ZAP}?text=${encodeURIComponent('Olá! Acabei de cadastrar minha empresa na Lado a Lado Saúde.')}`};
 $('b-sair').onclick=async()=>{await sb.auth.signOut();location.reload()};

@@ -248,7 +248,7 @@ details>summary{min-height:44px;display:flex;align-items:center;cursor:pointer}<
       <div class="sub" id="pl-sync" role="status" style="margin-top:8px"></div>
       <details id="pl-ajuste" style="margin-top:10px"><summary>Definir o meu orçado</summary>
         <div class="sub" style="margin:6px 0">Quanto você pretende receber e gastar por mês. O valor padrão vale para todos os meses; ajuste um mês específico se precisar. Fica guardado neste aparelho.</div>
-        <div class="row"><label>Receita por mês (R$)<input id="pl-pad-rec" data-din inputmode="decimal" autocomplete="off" placeholder="ex.: 6000"></label><label>Despesas por mês (R$)<input id="pl-pad-desp" data-din inputmode="decimal" autocomplete="off" placeholder="ex.: 1500"></label></div>
+        <div class="row"><label>Receita por mês (R$)<input id="pl-pad-rec" data-din inputmode="numeric" autocomplete="off" placeholder="0,00"></label><label>Despesas por mês (R$)<input id="pl-pad-desp" data-din inputmode="numeric" autocomplete="off" placeholder="0,00"></label></div>
         <div class="btns" style="margin-top:8px"><button type="button" class="small" id="pl-sug">Usar a média dos meus últimos 3 meses</button><button type="button" class="small" id="pl-limpa">Limpar orçado</button></div>
         <div class="plano-aj" id="pl-aj"></div>
       </details>
@@ -321,8 +321,8 @@ details>summary{min-height:44px;display:flex;align-items:center;cursor:pointer}<
       <label id="l-local">Onde foi o atendimento <select id="a-local"></select></label>
       <div class="row">
         <label><span id="l-data">Data do pagamento</span> <input id="data" type="date" required></label>
-        <label>Valor (R$) <input id="valor" data-din inputmode="decimal" autocomplete="off" placeholder="150,00" required></label>
-        <div class="sub" style="grid-column:1/-1;margin-top:-6px">Escreva com vírgula e centavos, ex.: <b>920,00</b>. Se esquecer, o app completa.</div>
+        <label>Valor (R$) <input id="valor" data-din inputmode="numeric" autocomplete="off" placeholder="0,00" required></label>
+        
       </div>
       <label>Dias das sessões (o dia do pagamento já vem; some os outros abaixo) <input id="dias-s" autocomplete="off" placeholder="ex.: 3/11, 10/11 e 17/11"></label>
       <div class="row" style="align-items:end"><label>Somar outro dia de sessão <input type="date" id="dia-add"></label><button type="button" class="small" id="dia-mais" style="min-height:44px">+ Somar dia</button></div>
@@ -428,7 +428,7 @@ details>summary{min-height:44px;display:flex;align-items:center;cursor:pointer}<
       <label id="l-dcomp" hidden>Mês a que se refere (competência) <input id="d-comp" type="month"></label>
       <div class="row">
         <label>Data do pagamento <input id="d-data" type="date" required></label>
-        <label>Valor da conta (R$) <input id="d-valor" data-din inputmode="decimal" autocomplete="off" placeholder="312,40" required></label>
+        <label>Valor da conta (R$) <input id="d-valor" data-din inputmode="numeric" autocomplete="off" placeholder="0,00" required></label>
       </div>
       <label>Observação (opcional) <input id="d-obs" placeholder="ex.: conta de outubro (sem dado clínico)"></label>
       <div class="sub" id="d-prev"></div>
@@ -459,7 +459,7 @@ details>summary{min-height:44px;display:flex;align-items:center;cursor:pointer}<
           <label>Tipo <select id="x-cod"></select></label>
           <label>Local <select id="x-local"></select></label>
           <div class="row">
-            <label>Valor de costume (R$) <input id="x-valor" data-din inputmode="decimal" autocomplete="off" required></label>
+            <label>Valor de costume (R$) <input id="x-valor" data-din inputmode="numeric" autocomplete="off" placeholder="0,00" required></label>
             <label>Dia do vencimento <input id="x-dia" type="text" inputmode="numeric" maxlength="2" min="1" max="31" required></label>
           </div>
           <button class="pri" type="submit">Salvar conta fixa</button>
@@ -513,14 +513,14 @@ details>summary{min-height:44px;display:flex;align-items:center;cursor:pointer}<
       <summary><b>Como funciona</b> (as 9 etapas)</summary>
       <div style="display:grid;gap:10px;margin-top:12px">
         <div class="sub"><b>Começar:</b> 1. cadastro e termos · 2. primeiro lançamento · 3. procuração no e-CAC (só o Carnê-Leão Web, revogável) · 4. primeiro recibo e conta do mês.</div>
-        <div class="sub"><b>Rotina mensal:</b> 5. lançar e pedir o recibo · 6. emissão e entrega em até 1 dia útil, ou o motivo no mesmo prazo · 7. controle do mês · 8. fechamento: Carnê-Leão e DARF, com contador parceiro (lista de espera) · 9. acompanhamento e melhoria.</div>
+        <div class="sub"><b>Rotina mensal:</b> 5. lançar e pedir o recibo · 6. emissão e entrega em até 1 dia útil, ou o motivo no mesmo prazo · 7. controle do mês · 8. fechamento: Carnê-Leão e DARF, com contador habilitado no CRC (sob consulta) · 9. acompanhamento e melhoria.</div>
         <div class="sub">Imposto de Renda, abertura de CNPJ, presença nas redes e consultoria de apoio são serviços à parte (veja "Serviços à parte"). <a href="como-funciona.html" target="_blank" rel="noopener">Ver o passo a passo completo</a>.</div>
       </div>
     </details>
     <details class="card" id="aj-serv">
       <summary><b>Serviços à parte</b> (só se você quiser)</summary>
       <div style="display:grid;gap:12px;margin-top:12px">
-        <div class="sub">Não estão incluídos em nenhum plano. Nenhum promete resultado e, onde dependemos de informações suas, o andamento depende do seu retorno. Clientes dos planos Completo e Completo + Contador (lista de espera) têm 20% de desconto em redes e consultoria de apoio.</div>
+        <div class="sub">Não estão incluídos em nenhum plano. Nenhum promete resultado e, onde dependemos de informações suas, o andamento depende do seu retorno. Clientes dos planos Completo e Completo + Contador (sob consulta) têm 20% de desconto em redes e consultoria de apoio.</div>
         <div id="serv-lista" style="display:grid;gap:10px"></div>
         <label style="display:flex;gap:8px;align-items:flex-start;font-weight:400"><input type="checkbox" id="serv-aceite" style="width:auto;margin-top:3px"> Entendi: o serviço não promete resultado, depende do meu retorno e é cobrado à parte do meu plano.</label>
         <div class="sub" id="serv-msg"></div>
@@ -608,7 +608,7 @@ details>summary{min-height:44px;display:flex;align-items:center;cursor:pointer}<
     </div>
     <div class="card" id="aj-empresa" hidden>
       <h2>Área da empresa (contabilidade PJ)</h2>
-      <div class="sub">Relatório do mês e pedidos da sua empresa; abertura do CNPJ e contabilidade em lista de espera até o contador parceiro com CRC. Se ainda não tem empresa, você pode cadastrar por lá. Não é o mesmo que "Tenho CNPJ" acima, que só informa o seu CNPJ para o resumo do Início.</div>
+      <div class="sub">Relatório do mês e pedidos da sua empresa; abertura do CNPJ e contabilidade sob consulta pelo WhatsApp, dependendo de contador habilitado no CRC. Se ainda não tem empresa, você pode cadastrar por lá. Não é o mesmo que "Tenho CNPJ" acima, que só informa o seu CNPJ para o resumo do Início.</div>
       <button type="button" class="small" id="b-empresa">Abrir a área da empresa</button>
     </div>
     <div class="card" id="aj-dados">
@@ -636,7 +636,7 @@ details>summary{min-height:44px;display:flex;align-items:center;cursor:pointer}<
         <div class="list" id="rm-cl-l"></div>
       </div>
       <div id="ir-prev" hidden style="display:grid;gap:10px;margin-top:6px">
-        <div class="sub">Confira cada número com o que está no seu gov.br (Receita Saúde e Carnê-Leão Web, menu Pagamentos). Digite o número de lá: eu mostro a diferença. Depois marque o que já está no gov.br e entra na declaração, e guarde isto como relatório de apoio. Este relatório não é a declaração: o serviço de declaração do IR está em lista de espera até o contador parceiro com CRC estar ativo.</div>
+        <div class="sub">Confira cada número com o que está no seu gov.br (Receita Saúde e Carnê-Leão Web, menu Pagamentos). Digite o número de lá: eu mostro a diferença. Depois marque o que já está no gov.br e entra na declaração, e guarde isto como relatório de apoio. Este relatório não é a declaração: o serviço de declaração do IR é sob consulta pelo WhatsApp e depende de contador habilitado no CRC.</div>
         <div class="list" id="ir-prev-l"></div>
         <label style="display:flex;gap:8px;font-weight:400"><input type="checkbox" class="ir-ck" style="width:auto"> Baixei os recibos em que eu sou a paciente (consultas, dentista, terapia): despesa médica da declaração</label>
         <label style="display:flex;gap:8px;font-weight:400"><input type="checkbox" class="ir-ck" style="width:auto"> Baixei o informe de rendimentos do banco e da previdência privada, se tiver</label>
@@ -654,7 +654,7 @@ details>summary{min-height:44px;display:flex;align-items:center;cursor:pointer}<
     <div class="card">
       <h2 id="aj-duvida">Ficou alguma dúvida?</h2>
       <button class="pri" id="b-duvida" type="button">Perguntar à Lado a Lado Saúde pelo WhatsApp</button>
-      <div class="sub" style="margin-top:14px">Precisa de um contador para algo além do que o app faz (contador parceiro: lista de espera)? Conte pelo WhatsApp: a gente avalia o seu caso e conversa com você, sem preço de tabela.</div>
+      <div class="sub" style="margin-top:14px">Precisa de um contador para algo além do que o app faz (contador habilitado no CRC: sob consulta)? Conte pelo WhatsApp: a gente avalia o seu caso e conversa com você, sem preço de tabela.</div>
       <button id="b-contador" type="button">Preciso de ajuda de contador</button>
       <button id="b-sair" type="button" hidden>Sair deste aparelho</button>
     </div>
@@ -674,7 +674,7 @@ details>summary{min-height:44px;display:flex;align-items:center;cursor:pointer}<
 <script src="plano.js?v=1"></script>
 <script src="importar.js?v=53"></script>
 <script src="convenio.js?v=52"></script>
-<script src="csv-seguro.js"></script><script src="shared/dinheiro.js"></script><script src="colar-pedido.js?v=3"></script><script src="lancar.js?v=100"></script>
+<script src="csv-seguro.js"></script><script src="shared/dinheiro.js?v=2"></script><script src="colar-pedido.js?v=3"></script><script src="lancar.js?v=101"></script>
 <script src="instalar.js?v=63"></script>
 </body>
 </html>

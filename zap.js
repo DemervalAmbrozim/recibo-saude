@@ -161,7 +161,7 @@ Pronto? Responda *fiz a procuração* que a Lado a Lado Saúde confere.`;
 // Perguntas livres (revisão item 15, 28/10): "posso deduzir o curso?". Regra do livro-caixa: RIR/2018 (Decreto 9.580/2018) art. 68,
 // conferido no Planalto em 28/10/2026: abate salário com carteira e encargos (I), emolumentos (II) e custeio necessário à atividade (III);
 // não abate depreciação de equipamento e arrendamento (§ ún. I) nem locomoção e transporte (§ ún. II). O que é parecer vai ao contador.
-const ART68='(Regulamento do IR, art. 68)',CONTADOR_Q=' Isso é parecer (contador parceiro em lista de espera; ou confirme com um contador de sua confiança): mande *suporte* que a Lado a Lado Saúde registra o seu pedido.';
+const ART68='(Regulamento do IR, art. 68)',CONTADOR_Q=' Isso é parecer (contador habilitado no CRC, sob consulta; ou confirme com um contador de sua confiança): mande *suporte* que a Lado a Lado Saúde registra o seu pedido.';
 const PERGUNTAS=[
   [/carro|combustivel|gasolina|estacionamento|uber|onibus|transporte|locomocao|pedagio|moto\b/,`Não abate. Carro, combustível, estacionamento e transporte ficam de fora para quem é da saúde ${ART68}.`],
   [/congresso|seminario|simposio|jornada|encontro cientifico|workshop|livro/,`Abate, se for da sua área e necessário ao trabalho: inscrição, livros e material, hospedagem e transporte da viagem, sem reembolso (Receita, Perguntas e Respostas IRPF 2026, nº 444 e 438). Guarde a nota e o certificado de presença. Lance em despesas.`],
@@ -445,8 +445,8 @@ async function zLinha(linha,D,api,est,hoje){const t=zNorm(linha);
   if(/^(pacote|novo pacote)$/.test(t))return fInicio('pac',D,api,est,hoje);
   if(/^(sessao|sessao do pacote|abater sessao)$/.test(t))return fInicio('ses',D,api,est,hoje);
   if(/^(novo|nova|paciente nova|novo paciente|nova paciente|cadastrar|cadastrar paciente)$/.test(t)){est.fluxo=null;est.guia={passo:'novo',so:true,ops:[]};return gPergunta(est.guia,D,hoje,est)}
-  // 21/12/2026 (Prontidão 05:20): o botão "Mandar oi" do cadastro da EMPRESA (empresa/entrar.js) manda "Acabei de cadastrar minha empresa"; isso não pode cair no parser de paciente. PJ está em lista de espera (mesma frase do funil de visitante).
-  if(/acabei de cadastrar (a |o )?(minha |nossa )?(empresa|clinica)/.test(t))return `Olá, ${(D.nome||'').split(' ')[0]}! 💚 Recebemos o cadastro da sua empresa na Lado a Lado Saúde.\n\nO plano com contador parceiro está *em lista de espera*: sem cobrança agora, avisamos quando abrir. Se precisar de algo enquanto isso, mande *suporte* e a sua dúvida.`;
+  // 21/12/2026 (Prontidão 05:20): o botão "Mandar oi" do cadastro da EMPRESA (empresa/entrar.js) manda "Acabei de cadastrar minha empresa"; isso não pode cair no parser de paciente. PJ é sob consulta (mesma frase do funil de visitante).
+  if(/acabei de cadastrar (a |o )?(minha |nossa )?(empresa|clinica)/.test(t))return `Olá, ${(D.nome||'').split(' ')[0]}! 💚 Recebemos o cadastro da sua empresa na Lado a Lado Saúde.\n\nProfissionais da saúde com CNPJ: gestão fiscal e organização *sob consulta pelo WhatsApp*. Sem cobrança agora; a equipe combina o escopo antes de começar (serviços privativos de contador dependem de contador habilitado no CRC). Se precisar de algo enquanto isso, mande *suporte* e a sua dúvida.`;
   // 13/12/2026 (Lote 15, adendo do robô): saudação simples ou "acabei de criar minha conta" (cliente recém-cadastrada, sem fluxo ativo) recebe BOAS-VINDAS com 3 atalhos, sem cair no parser de paciente; "ajuda"/"menu" seguem com o menu completo
   if((/^(oi|ola|bom dia|boa tarde|boa noite)\b/.test(t)&&t.split(' ').length<=3)||/acabei de (criar|fazer) (a |o )?(minha |meu )?(conta|cadastro)/.test(t))return `Olá, ${(D.nome||'').split(' ')[0]}! 💚 Que bom ter você aqui na Lado a Lado Saúde. Para começar, mande:\n• *lançar*: registrar um atendimento\n• *procuração*: o passo a passo do e-CAC\n• *ajuda*: tudo o que eu faço`;
   if(/^(ajuda|menu|\?)\b/.test(t)&&t.split(' ').length<=3)return `Olá, ${(D.nome||'').split(' ')[0]}! `+AJUDA;
@@ -471,7 +471,7 @@ Você em ${ano}: ${zBrl(rec)} recebidos (${Math.round(r.p*100)}% da linha). ${r.
   if(/^(quero cnpj|quero abrir( o)? cnpj)$/.test(t)){if(!api.pedido)return 'Anotado. A Lado a Lado Saúde vai chamar você aqui.';
     const c=cnpjAviso(D.atendimentos.filter(x=>x.pago!==false),D.despesas,hoje.slice(0,7));
     try{await api.pedido('cnpj',c?Math.round(c.R):null,c?c.eco:null)}catch(e){return zErro(String(e.message||e))}
-    return 'Anotado ✅ Você entrou na *lista de espera* para abrir o CNPJ: ainda estamos fechando a parceria com o contador registrado no CRC. A gente avisa aqui quando abrir. Sem cobrança agora e sem compromisso.'}
+    return 'Anotado ✅ Seu pedido sobre CNPJ está *sob consulta*: a equipe combina o escopo com você aqui antes de começar (serviços privativos de contador dependem de contador habilitado no CRC). Sem cobrança agora e sem compromisso.'}
   if(/^(procuracao|como faco a procuracao|procuracao e-?cac)$/.test(t))return PROCURACAO.replace('{CPF}',/^\d{3}\.?\d{3}\.?\d{3}-?\d{2}$/.test(api.procurador||'')&&!/^0+$/.test(String(api.procurador).replace(/\D/g,''))?'*'+api.procurador+'*':'o CPF que a Lado a Lado Saúde te manda aqui em seguida');
   if(/^(fiz|feita|pronto|ja fiz)( a)? procuracao$|^procuracao (feita|pronta|ok)$|^(a )?procuracao (autorizada|concluida|criada|gerada|cadastrada|enviada|assinada)$|^(ja )?(fiz|criei|autorizei|cadastrei|gerei)( a| minha)? (procuracao|autorizacao)( autorizada)?$|^autorizacao (feita|concluida|autorizada)$|^autorizada$/.test(t.replace(/^[^a-z0-9]+|[^a-z0-9]+$/g,''))){if(!api.pedido)return 'Recebido! A Lado a Lado Saúde confere no e-CAC.';
     try{await api.pedido('procuracao',null,null)}catch(e){return zErro(String(e.message||e))}
