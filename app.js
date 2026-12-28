@@ -799,3 +799,5 @@ async function indicadoresTela(){const box=$('adm-ind-lista');if(!box)return;
     lin(10,'Origem dos cadastros',Object.keys(orig).length?Object.entries(orig).map(([k,v])=>k+' '+v).join(' · '):'sem origem registrada ainda','acompanhar',null),
     lin(11,'Satisfação ("recomendaria a uma colega?")','a medir','acompanhar',null)].join('')}
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('nav button[data-t=t-adm]'))setTimeout(indicadoresTela,900)});
+// 28/12/2026 (pedido do dono): campos de dinheiro do painel com máscara: digita só números, vírgula e ponto entram sozinhos (já aparecem como 0,00)
+document.addEventListener('input',e=>{const t=e.target;if(t&&t.matches&&t.matches('input[data-din]')&&window.Dinheiro){const n=Dinheiro.mascaraDigitada(t.value);if(n!==t.value)t.value=n}},true);

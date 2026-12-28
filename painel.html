@@ -141,7 +141,7 @@ section button,nav button,summary{min-height:44px}
       <label>Paciente <select id="a-pac" required></select></label>
       <div class="row">
         <label>Data <input id="a-data" type="date" required></label>
-        <label>Valor (R$) <input id="a-valor" inputmode="decimal" placeholder="150,00" required></label>
+        <label>Valor (R$) <input id="a-valor" data-din inputmode="numeric" placeholder="0,00" required></label>
       </div>
       <label>Forma de pagamento
         <select id="a-forma"><option>Pix</option><option>Dinheiro</option><option>Cartão</option><option>Transferência</option></select>
@@ -162,7 +162,7 @@ section button,nav button,summary{min-height:44px}
       <label>CPF do paciente <input id="p-cpf" inputmode="numeric" placeholder="só números" required></label>
       <label>CPF de quem paga (só se for outra pessoa, ex.: mãe de criança) <input id="p-pag" inputmode="numeric" placeholder="deixe vazio se for o próprio paciente"></label>
       <label>Nome de quem paga (obrigatório se o CPF acima for de outra pessoa) <input id="p-pag-nome" autocomplete="off"></label>
-      <label>Valor combinado por sessão (opcional, para conferir o lote) <input id="p-valor" inputmode="decimal" placeholder="ex.: 180"></label>
+      <label>Valor combinado por sessão (opcional, para conferir o lote) <input id="p-valor" data-din inputmode="numeric" placeholder="0,00"></label>
       <div class="row">
         <label>WhatsApp do paciente (opcional) <input id="p-tel" inputmode="tel" placeholder="27 99999-9999"></label>
         <label>E-mail do paciente (opcional) <input id="p-email" type="email" autocomplete="off"></label>
@@ -182,7 +182,7 @@ section button,nav button,summary{min-height:44px}
       <label id="l-dcomp" hidden>Competência (mês a que o INSS se refere) <input id="d-comp" type="month"></label>
       <div class="row">
         <label>Data do pagamento <input id="d-data" type="date" required></label>
-        <label>Valor da conta (R$) <input id="d-valor" inputmode="decimal" placeholder="800,00" required></label>
+        <label>Valor da conta (R$) <input id="d-valor" data-din inputmode="numeric" placeholder="0,00" required></label>
       </div>
       <label>Observação <input id="d-obs" placeholder="ex.: aluguel de outubro"></label>
       <button class="pri" type="submit">Salvar despesa</button>
@@ -460,7 +460,7 @@ section button,nav button,summary{min-height:44px}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
 <script src="config.js"></script>
 <script src="regras.js"></script>
-<script src="csv-seguro.js"></script><script src="app.js?v=4"></script>
+<script src="shared/dinheiro.js?v=2"></script><script src="csv-seguro.js"></script><script src="app.js?v=5"></script>
 <script src="clinica.js"></script>
 <script src="clinica-tela.js"></script>
 <script src="painel-procuracao.js"></script>
