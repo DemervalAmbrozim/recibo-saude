@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'none'; font-src 'self'; media-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Simulador da Reforma Tributária · Lado a Lado Saúde</title>
+<meta name="description" content="Veja, em 4 respostas, se a Reforma Tributária (IBS e CBS) chega até você em 2027 e quanto aparece na nota. Estimativa para profissionais da saúde.">
+<meta name="robots" content="noindex,follow">
+<link rel="icon" href="favicon.ico" sizes="48x48"><link rel="icon" href="icone-saude-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="icone-saude-apple.png">
+<meta name="theme-color" content="#0f6b55">
+<style>
+:root{--bg:#f3f6f4;--card:#fff;--fg:#17231e;--muted:#4f6159;--line:#d9e2dd;--accent:#0f6b55;--accent-fg:#fff;--soft:#e2efe9;--warn:#8a5200;--warnbg:#fff3df;
+  --sans:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0f1714;--card:#17221e;--fg:#e4ede8;--muted:#a3b6ad;--line:#2a3833;--accent:#4cc3a0;--accent-fg:#06221a;--soft:#1d332b;--warn:#f0b04a;--warnbg:#2c2414;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1714;--card:#17221e;--fg:#e4ede8;--muted:#a3b6ad;--line:#2a3833;--accent:#4cc3a0;--accent-fg:#06221a;--soft:#1d332b;--warn:#f0b04a;--warnbg:#2c2414;color-scheme:dark}
+html,body{background:var(--bg);margin:0}
+body{color:var(--fg);font-family:var(--sans);font-size:16px;line-height:1.55;padding:16px max(16px,env(safe-area-inset-left,0px)) 48px}
+main{max-width:640px;margin:0 auto;display:grid;gap:16px}
+.logo{height:36px;width:auto;display:block}
+@media (prefers-color-scheme: dark){.logo{background:#fff;padding:6px 12px;border-radius:10px}}
+h1{font-size:26px;line-height:1.2;margin:4px 0 0;text-wrap:balance}
+h2{font-size:18px;margin:0}
+p{margin:4px 0}
+a{color:var(--accent)}
+.sub{color:var(--muted);font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;display:grid;gap:14px;min-width:0}
+label{display:grid;gap:6px;font-weight:600}
+select,input{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:48px;box-sizing:border-box;width:100%}
+select:focus-visible,input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.dica{font-weight:400;color:var(--muted);font-size:14px}
+button.cta,a.cta{display:inline-flex;align-items:center;justify-content:center;background:var(--accent);color:var(--accent-fg);font:inherit;font-weight:700;border:0;border-radius:10px;padding:12px 22px;min-height:48px;text-decoration:none;cursor:pointer}
+.res{display:grid;gap:10px}
+.res[hidden]{display:none}
+.num{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.num div{background:var(--soft);border-radius:12px;padding:12px}
+.num b{display:block;font-size:22px}
+.num span{font-size:14px;color:var(--muted)}
+.aviso{background:var(--warnbg);color:var(--warn);border-radius:10px;padding:10px 12px;font-size:14px}
+.erro{color:#b3261e;font-weight:600}
+@media (prefers-color-scheme: dark){.erro{color:#ffb4ab}}
+details{font-size:14px}
+summary{min-height:44px;display:flex;align-items:center;cursor:pointer}
+footer{font-size:13px;color:var(--muted);text-align:center}
+</style>
+</head>
+<body>
+<main>
+  <a href="/" aria-label="Lado a Lado Saúde: página inicial"><img class="logo" src="logo-saude-claro.png" alt="Lado a Lado Saúde" width="133" height="36"></a>
+  <h1>A Reforma Tributária chega até você em 2027?</h1>
+  <p class="sub">Responda 4 perguntas e veja o que a lei já diz para o seu caso. É uma estimativa, feita por regras fixas, sem guardar nada do que você digita.</p>
+
+  <form class="card" id="f" novalidate>
+    <label>Em que ano você quer ver?
+      <select id="ano"><option value="2026">2026</option><option value="2027" selected>2027</option><option value="2028">2028</option></select>
+    </label>
+    <label>Como você atende hoje?
+      <select id="regime">
+        <option value="pf">Pessoa física (autônomo(a), com recibo)</option>
+        <option value="mei">MEI</option>
+        <option value="simples">Empresa no Simples Nacional</option>
+        <option value="presumido">Empresa no Lucro Presumido</option>
+      </select>
+    </label>
+    <label>Qual é a sua profissão?
+      <select id="profissao">
+        <option value="fisioterapia">Fisioterapia</option><option value="psicologia">Psicologia</option><option value="fonoaudiologia">Fonoaudiologia</option>
+        <option value="nutricao">Nutrição</option><option value="odontologia">Odontologia</option><option value="medicina">Medicina</option><option value="enfermagem">Enfermagem</option>
+        <option value="terapia_ocupacional">Terapia ocupacional</option><option value="outra">Outra</option>
+      </select>
+    </label>
+    <label for="rec">Quanto você recebe por mês, em média? <span class="dica">Some tudo o que entra com atendimento.</span>
+      <input id="rec" inputmode="numeric" autocomplete="off" placeholder="0,00" aria-describedby="rec-erro">
+    </label>
+    <p class="erro" id="rec-erro" role="alert" hidden></p>
+    <button class="cta" type="submit">Ver o resultado</button>
+  </form>
+
+  <section class="res card" id="res" aria-live="polite" hidden>
+    <h2 id="res-titulo" tabindex="-1"></h2>
+    <div class="num" id="res-num" hidden></div>
+    <div id="res-avisos"></div>
+    <p class="sub" id="res-rodape"></p>
+    <a class="cta" href="https://wa.me/5527995253255?text=Quero%20tirar%20uma%20d%C3%BAvida%20sobre%20a%20Reforma%20Tribut%C3%A1ria" rel="noopener noreferrer">Tirar dúvida pelo WhatsApp</a>
+  </section>
+
+  <details class="card">
+    <summary>De onde vêm esses números</summary>
+    <p>Alíquota de referência da CBS em 2027: 10,5% (Resolução do Senado nº 61/2026, art. 1º), menos 0,1 ponto percentual (LC 214/2025, art. 347). IBS: 0,1% no total (art. 344). Redução de 60% para serviços de saúde do Anexo III (art. 130). Limite de quem não é contribuinte: menos de 50% do limite do MEI, que é de R$ 110.000 em 2027 e R$ 140.000 em 2028 (LC 238/2026; Decreto 12.955/2026, art. 25, IV). Normas lidas em 30/12/2026. A CBS e o IBS são arredondados cada um em separado, ao centavo: é uma premissa deste simulador, não um texto da lei.</p>
+    <p>Esta página não guarda e não envia o que você digita. Ela não é parecer contábil ou jurídico e não substitui o contador responsável.</p>
+  </details>
+  <footer>Lado a Lado Saúde · <a href="termos.html">Termos</a> · <a href="privacidade.html">Privacidade</a></footer>
+</main>
+<script src="shared/dinheiro.js"></script>
+<script src="reforma-parametros.js"></script>
+<script src="reforma-simulador.js"></script>
+<script src="simulador-reforma-tela.js"></script>
+</body>
+</html>
