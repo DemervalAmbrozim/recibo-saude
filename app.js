@@ -122,7 +122,7 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('.tab').forEach(s=>s.hidden=s.id!==b.dataset.t);
   document.querySelectorAll('nav button').forEach(x=>x===b?x.setAttribute('aria-current','page'):x.removeAttribute('aria-current'));
   if(b.dataset.t==='t-fech')S.prof?abrir(S.prof.id):fech();
-  if(b.dataset.t==='t-adm'){cobsCarrega().then(admTela);pedTela();convitesTela()}}); // recarrega: a profissional pode ter lançado pelo link
+  if(b.dataset.t==='t-adm'){cobsCarrega().then(admTela);metricasTela();pedTela();convitesTela()}}); // recarrega: a profissional pode ter lançado pelo link
 // Ao voltar para o app (celular), traz o que entrou pelo link enquanto ele estava aberto
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.prof)abrir(S.prof.id);});
 
@@ -494,6 +494,16 @@ const SIT={teste:'em teste',ativa:'ativa',pausada:'pausada',leitura:'só leitura
 const OCUP={'231':'Fisioterapeuta','255':'Psicólogo(a)','230':'Fonoaudiólogo(a)','232':'Terapeuta ocupacional','226':'Dentista','225':'Médico(a)'};
 // Cobranças (supabase/013): a última de cada profissional; teste vencido com cobrança aberta há até 10 dias segue em teste
 let COBS={};
+// Negócio (8a da Onda 2, app/metricas.js): só lê as cobranças PAGAS; a conta mora na função pura metricasNegocio (testes/metricas-negocio.test.js)
+async function metricasTela(){const box=document.getElementById('adm-met');if(!box)return;
+  const r=await sb.from('cobrancas').select('profissional_id,valor,vencimento,status,asaas_id').eq('status','paga').order('vencimento');
+  if(r.error){box.innerHTML='<div class="sub">Não consegui ler as cobranças agora.</div>';return}
+  const m=metricasNegocio({cobrancas:r.data||[],profs:profsUnicos(),hoje:hojeISO(),gastos:{}});
+  if(m.vazio){box.innerHTML='<div class="sub">'+m.motivo+'</div>';return}
+  const pct=x=>x==null?'—':(x*100).toFixed(1).replace('.',',')+'%',it=(a,b,n)=>`<div class="item"><div>${a}${n?`<div class="sub">${n}</div>`:''}</div><div class="num">${b}</div></div>`;
+  box.innerHTML=[it('Pagantes em '+m.mes,m.pagantes),it('Receita mensal recorrente (MRR)',brl(m.mrr)),it('Receita média por pagante (ARPA)',m.arpa==null?'—':brl(m.arpa)),
+    it('Novos / perdidos no mês',m.novos+' / '+m.perdidos),it('Churn do mês',pct(m.churn)),it('Churn médio dos 3 últimos meses',pct(m.churn3)),
+    it('LTV',m.ltv==null?'—':brl(m.ltv),m.motivos.ltv||''),it('CAC',m.cac==null?'—':brl(m.cac),m.motivos.cac||'')].join('')}
 async function cobsCarrega(){const r=await sb.from('cobrancas').select('profissional_id,valor,vencimento,status,link').neq('status','cancelada').order('vencimento');
   if(!r.error){COBS={};r.data.forEach(c=>COBS[c.profissional_id]=c)}}
 const cobAberta=p=>{const c=COBS[p.id],d=new Date(Date.now()-10*864e5).toISOString().slice(0,10);return c&&['pendente','vencida'].includes(c.status)&&c.vencimento>=d};
@@ -769,10 +779,11 @@ document.addEventListener('toggle',async e=>{const d=e.target;if(!d.dataset||!d.
   const o=r.data.respostas||{};d.dataset.o=JSON.stringify(o);if(!d.querySelector('[data-raiox]')){const b=document.createElement('button');b.type='button';b.className='small';b.dataset.raiox=d.dataset.qprof;b.textContent='Copiar rascunho do Raio-X';d.appendChild(b)}
   box.textContent=(r.data.concluido_em?'Enviado em '+new Date(r.data.concluido_em).toLocaleDateString('pt-BR')+'\n\n':'RASCUNHO (não enviado)\n\n')+Object.entries(o).sort((a,b)=>+a[0].slice(1)-+b[0].slice(1)).map(([k,v])=>k.toUpperCase()+': '+v).join('\n\n')},true);
 
-// Rascunho do Raio-X do profissional a partir das respostas: esqueleto para o Hexa/Demerval completar e auditar (nunca vai direto à profissional)
-document.addEventListener('click',e=>{const id=(e.target.dataset||{}).raiox;if(!id)return;const d=e.target.closest('details'),o=JSON.parse(d.dataset.o||'{}'),g=k=>o[k]?o[k]:'(sem resposta)';
-  const t=`RAIO-X DO PROFISSIONAL (RASCUNHO, a completar e auditar antes de enviar)\n\nO que você pediu: ${g('q20')}\n\nComo o seu trabalho funciona hoje: ${g('q2')} | ${g('q3')} por semana | ${g('q12')}\n\nPontos fortes: ${g('q9')} | Diferencial: ${g('q18')} | ${g('q19')}\n\nPontos de atenção: ${g('q13')} | ${g('q17')} | ${g('q21')} | Já tentou: ${g('q22')}\n\nOportunidades (no máximo 3): a definir a partir de: canais ${g('q6')}; redes ${g('q7')}; parcerias ${g('q11')}\n\nMATRIZ GUT (G x U x T, notas de 1 a 5): preencher 3 a 5 itens\n\nOpções de ação: ligar cada item a um serviço (plano, IR, CNPJ, redes ou apoio)\n\nO que depende de você: retorno nos prazos combinados. Não prometemos pacientes, seguidores ou faturamento.`;
-  (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>avisa('Rascunho copiado.'),()=>{prompt('Copie o rascunho:',t)})});
+// Rascunho do Raio-X do profissional (H3, 30/12/2026): app/raiox.js (montaRaioX) organiza as respostas e sugere a Matriz GUT; é rascunho para a equipe revisar (nunca vai direto à profissional)
+document.addEventListener('click',e=>{const id=(e.target.dataset||{}).raiox;if(!id)return;const d=e.target.closest('details'),o=JSON.parse(d.dataset.o||'{}'),x=montaRaioX(o);
+  if(!x.ok){avisa(x.motivo,true);return}
+  const t=x.texto;
+  (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>avisa('Rascunho copiado. Revise antes de enviar.'),()=>{prompt('Copie o rascunho:',t)})});
 
 // ===== Números do mês (Parte 6, item 5): indicadores fixos, calculados dos pedidos e das profissionais =====
 async function indicadoresTela(){const box=$('adm-ind-lista');if(!box)return;

@@ -373,6 +373,11 @@ section button,nav button,summary{min-height:44px}
       <a class="small" href="empresa/modulos.html" style="display:inline-block;padding:10px 4px">Abrir os módulos da contabilidade</a>
     </div>
     <div class="msg err" id="adm-mfa" hidden>Ligue o 2º fator em Ajustes: com ele, quem descobrir sua senha do e-mail não entra no painel.</div>
+    <div class="card" id="adm-metr">
+      <div class="head"><h2>Negócio: pagantes, receita recorrente, churn, LTV e CAC</h2></div>
+      <div id="adm-met" class="list"><div class="sub">Carregando…</div></div>
+      <div class="sub">Último mês fechado. Pagante = cobrança paga que cobre o mês (anual conta 12 meses, valor ÷ 12). Churn = pagantes do mês anterior que não pagaram neste. LTV = receita média por pagante ÷ churn dos 3 últimos meses (só com 3 meses de base e algum cancelamento). CAC = gasto de aquisição ÷ pagantes novos (precisa de gasto informado). Cobranças de ensaio não entram. Sem dado, o campo mostra o motivo, nunca zero.</div>
+    </div>
     <div class="card" id="adm-ind">
       <div class="head"><h2>Números do mês</h2></div>
       <div class="sub">Os indicadores fixos da governança (Parte 6), sempre na mesma ordem. Metas iniciais, calibradas no piloto.</div>
@@ -460,7 +465,7 @@ section button,nav button,summary{min-height:44px}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js" integrity="sha384-rwykjmWNwVxboyFmvK9OXN0wj9hnMHA2aAHtits54DuACyCq0M2PrSNxhRb+hvXT" crossorigin="anonymous"></script>
 <script src="config.js"></script>
 <script src="regras.js"></script>
-<script src="shared/dinheiro.js?v=2"></script><script src="csv-seguro.js"></script><script src="app.js?v=5"></script>
+<script src="shared/dinheiro.js?v=2"></script><script src="csv-seguro.js"></script><script src="raiox.js?v=1"></script><script src="metricas.js?v=1"></script><script src="app.js?v=7"></script>
 <script src="clinica.js"></script>
 <script src="clinica-tela.js"></script>
 <script src="painel-procuracao.js"></script>

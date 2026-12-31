@@ -121,6 +121,8 @@ const ANO_TABELA=Math.max(...Object.keys(TABELA_ANO).map(Number)), SM=TABELA_ANO
 const A3=[[180e3,.06,0],[360e3,.112,9360],[720e3,.135,17640],[1.8e6,.16,35640],[3.6e6,.21,125640],[4.8e6,.33,648000]]; // Anexo III, LC 155/2016, conferido no Planalto em 28/10
 // Anexo V (LC 123/2006, espelho de app/empresa/contab.js A5; nome próprio porque as páginas Empresa carregam os dois arquivos); 2027-2028: 6ª faixa 30,4% pela Res. CGSN 199/2026 (DOU 22/12/2026), art. 5º, efeitos de 1º/1/2027
 const A5_DAS=[[180e3,.155,0],[360e3,.18,4500],[720e3,.195,9900],[1.8e6,.205,17100],[3.6e6,.23,62100],[4.8e6,.305,540000]],A5_DAS_2027=A5_DAS.slice(0,5).concat([[4.8e6,.304,540000]]);
+// Anexo III em 2027-2028: só a 6ª faixa muda, para 32,9% (Res. CGSN 190/2026, art. 6º; espelho de contab.js A3_2027, nome próprio pelo mesmo motivo; o teste testes/empresa.test.js confere a paridade)
+const A3_DAS_2027=A3.slice(0,5).concat([[4.8e6,.329,648000]]);
 // INSS da PF: padrão = plano simplificado, 11% do salário mínimo (o contador consultor, 09/11/2026); p20=true usa 20% da receita (do mínimo ao teto), com aposentadoria por tempo de contribuição.
 function cnpjAviso(ats,ds,mes,p20){
   const [a,m]=mes.split('-').map(Number), ms=[1,2,3].map(k=>dISO(new Date(a,m-1-k,1)).slice(0,7));
@@ -137,7 +139,7 @@ function cnpjAviso(ats,ds,mes,p20){
 
 // Modo Empresa, 1ª parte (revisão item 34, supabase/020). Estimativas para ela se organizar; quem apura e assina é o contador.
 // RBT12 (Res. CGSN 140/2018, art. 22): no 1º mês de atividade, a receita do mês × 12; até o 12º, a média dos meses anteriores × 12;
-// depois, a soma dos 12 meses anteriores. DAS = receita do mês × alíquota efetiva do Anexo III (com Fator R de 28%, A3 acima).
+// depois, a soma dos 12 meses anteriores. DAS = receita do mês × alíquota efetiva do Anexo III (Fator R de 28% ou mais, ou folha não informada: A3 acima) ou do Anexo V (Fator R abaixo de 28%: A5_DAS).
 // Pró-labore do Fator R: 28% da receita do mês (mínimo de 1 salário mínimo), com INSS de 11% retido e IR pela tabela mensal.
 // DAS e INSS do pró-labore vencem no dia 20 do mês seguinte (LC 123, art. 21, III); dia sem expediente: confirmar com o contador.
 const SERVICO={'231':['4.08','Fisioterapia','040802','123019200'],'230':['4.08','Fonoaudiologia','040803','123019900'],'232':['4.08','Terapia ocupacional','040801','123019900'],'255':['4.16','Psicologia','041601','123019800'],
@@ -153,7 +155,7 @@ function empresaMes(ats,mes,desde,hist){const pagos=ats.filter(x=>x.pago!==false
   const venc=dISO(new Date(a,m,20));
   const comFolha=meses.filter(x=>H[x]&&H[x].folha!=null),folha12=comFolha.reduce((t,x)=>t+ +H[x].folha,0),fr=comFolha.length&&rbt>0?folha12/(rbt*comFolha.length/12):null;
   // Item 16 (30/12/2026): Fator R abaixo de 28% = Anexo V (LC 123 art. 18 §5º-J a §5º-M). Antes o DAS saía sempre pela tabela do Anexo III e subestimava o imposto. Sem folha informada (fr null) segue o Anexo III, que é a premissa do pró-labore de 28% acima.
-  const tab=fr!==null&&fr<.28?(a>=2027&&a<=2028?A5_DAS_2027:A5_DAS):A3,[,al,pd]=tab.find(f=>rbt<=f[0])||tab[tab.length-1],ef=rbt>0?Math.max(0,(rbt*al-pd)/rbt):tab[0][1];
+  const t27=a>=2027&&a<=2028,tab=fr!==null&&fr<.28?(t27?A5_DAS_2027:A5_DAS):(t27?A3_DAS_2027:A3),[,al,pd]=tab.find(f=>rbt<=f[0])||tab[tab.length-1],ef=rbt>0?Math.max(0,(rbt*al-pd)/rbt):tab[0][1];
   const folha11=meses.slice(0,11).reduce((t,x)=>t+(H[x]&&H[x].folha!=null?+H[x].folha:0),0),Pfr=comFolha.length>=11?Math.max(SM,Math.round((.28*rbt-folha11)*100)/100):null;
   return {R,rbt,ef,das:Math.round(R*ef*100)/100,venc,P,inss,ir,liquido:Math.round((P-inss-ir)*100)/100,primeiroAno:ant.length<12,
     anoTabela:ANO_TABELA,avisoAnoTabela:a!==ANO_TABELA?'Valores do salário mínimo e do teto de '+ANO_TABELA+': ainda não atualizados para '+a+'.':null,rbtFonte:meses.some(x=>H[x]&&H[x].receita!=null)?'contador':'app',fatorR:fr===null?null:Math.round(fr*1000)/1000,anexo:fr===null?null:fr>=.28?'III':'V',Pfr};
