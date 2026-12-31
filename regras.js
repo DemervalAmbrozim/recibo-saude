@@ -119,6 +119,8 @@ function reformaRitmo(ats,ano,meses){if(meses<1)return null;const rec=soma(ats.f
 const TABELA_ANO={2026:{SM:1621,TETO:8475.55,fonte:'Decreto 12.797/2025 (salário mínimo); Portaria Interministerial MPS/MF 13/2026 (teto do INSS)'}};
 const ANO_TABELA=Math.max(...Object.keys(TABELA_ANO).map(Number)), SM=TABELA_ANO[ANO_TABELA].SM, TETO=TABELA_ANO[ANO_TABELA].TETO, CONTADOR=400;
 const A3=[[180e3,.06,0],[360e3,.112,9360],[720e3,.135,17640],[1.8e6,.16,35640],[3.6e6,.21,125640],[4.8e6,.33,648000]]; // Anexo III, LC 155/2016, conferido no Planalto em 28/10
+// Anexo V (LC 123/2006, espelho de app/empresa/contab.js A5; nome próprio porque as páginas Empresa carregam os dois arquivos); 2027-2028: 6ª faixa 30,4% pela Res. CGSN 199/2026 (DOU 22/12/2026), art. 5º, efeitos de 1º/1/2027
+const A5_DAS=[[180e3,.155,0],[360e3,.18,4500],[720e3,.195,9900],[1.8e6,.205,17100],[3.6e6,.23,62100],[4.8e6,.305,540000]],A5_DAS_2027=A5_DAS.slice(0,5).concat([[4.8e6,.304,540000]]);
 // INSS da PF: padrão = plano simplificado, 11% do salário mínimo (o contador consultor, 09/11/2026); p20=true usa 20% da receita (do mínimo ao teto), com aposentadoria por tempo de contribuição.
 function cnpjAviso(ats,ds,mes,p20){
   const [a,m]=mes.split('-').map(Number), ms=[1,2,3].map(k=>dISO(new Date(a,m-1-k,1)).slice(0,7));
@@ -147,10 +149,11 @@ function empresaMes(ats,mes,desde,hist){const pagos=ats.filter(x=>x.pago!==false
   const [a,m]=mes.split('-').map(Number),ini=desde.slice(0,7);if(mes<ini)return null;
   const ant=[],meses=[];for(let k=1;k<=12;k++){const x=dISO(new Date(a,m-1-k,1)).slice(0,7);if(x>=ini){ant.push(rec(x));meses.push(x)}}
   const R=rec(mes),rbt=!ant.length?R*12:ant.length<12?ant.reduce((s,v)=>s+v,0)/ant.length*12:ant.reduce((s,v)=>s+v,0);
-  const [,al,pd]=A3.find(f=>rbt<=f[0])||A3[A3.length-1],ef=rbt>0?Math.max(0,(rbt*al-pd)/rbt):A3[0][1];
   const P=R>0?Math.max(SM,Math.round(.28*R*100)/100):0,inss=Math.round(.11*Math.min(P,TETO)*100)/100,ir=P?carneLeao(P,inss).devido:0;
   const venc=dISO(new Date(a,m,20));
   const comFolha=meses.filter(x=>H[x]&&H[x].folha!=null),folha12=comFolha.reduce((t,x)=>t+ +H[x].folha,0),fr=comFolha.length&&rbt>0?folha12/(rbt*comFolha.length/12):null;
+  // Item 16 (30/12/2026): Fator R abaixo de 28% = Anexo V (LC 123 art. 18 §5º-J a §5º-M). Antes o DAS saía sempre pela tabela do Anexo III e subestimava o imposto. Sem folha informada (fr null) segue o Anexo III, que é a premissa do pró-labore de 28% acima.
+  const tab=fr!==null&&fr<.28?(a>=2027&&a<=2028?A5_DAS_2027:A5_DAS):A3,[,al,pd]=tab.find(f=>rbt<=f[0])||tab[tab.length-1],ef=rbt>0?Math.max(0,(rbt*al-pd)/rbt):tab[0][1];
   const folha11=meses.slice(0,11).reduce((t,x)=>t+(H[x]&&H[x].folha!=null?+H[x].folha:0),0),Pfr=comFolha.length>=11?Math.max(SM,Math.round((.28*rbt-folha11)*100)/100):null;
   return {R,rbt,ef,das:Math.round(R*ef*100)/100,venc,P,inss,ir,liquido:Math.round((P-inss-ir)*100)/100,primeiroAno:ant.length<12,
     anoTabela:ANO_TABELA,avisoAnoTabela:a!==ANO_TABELA?'Valores do salário mínimo e do teto de '+ANO_TABELA+': ainda não atualizados para '+a+'.':null,rbtFonte:meses.some(x=>H[x]&&H[x].receita!=null)?'contador':'app',fatorR:fr===null?null:Math.round(fr*1000)/1000,anexo:fr===null?null:fr>=.28?'III':'V',Pfr};
